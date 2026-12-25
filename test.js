@@ -1,0 +1,96 @@
+// Runs the whole flow against a fake Sarvam API, so it needs no key and spends no credits.
+import { beforeEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import explain from './api/explain.js';
+import checkin from './api/checkin.js';
+import { indiaDate } from './lib/sarvam.js';
+
+process.env.SARVAM_API_KEY = 'fake';
+let calls, fake;
+
+beforeEach(() => {
+  calls = [];
+  fake = { job: 'completed', transcript: 'kal karunga', model: {}, voiceFails: false };
+});
+
+globalThis.fetch = async (url, options = {}) => {
+  const path = new URL(url).pathname;
+  calls.push({ path, body: options.body });
+  const ok = (body) => ({ ok: true, json: async () => body });
+  if (path.endsWith('/job/parse')) return ok({ job_id: 'j1' });
+  if (path.endsWith('/status')) return ok({ status: fake.job });
+  if (path.endsWith('/results')) {
+    return ok({ documents: [{ pages: [{ blocks: [
+      { text: 'second', reading_order: 2 }, { text: 'first', reading_order: 1 },
+    ] }] }] });
+  }
+  if (path === '/speech-to-text') return ok({ transcript: fake.transcript });
+  if (path === '/text-to-speech') {
+    return fake.voiceFails ? { ok: false, status: 500, statusText: 'down', json: async () => ({}) } : ok({ audios: ['bXAz'] });
+  }
+  return ok({ choices: [{ message: { content: JSON.stringify(fake.model) } }] });
+};
+
+async function post(handler, body) {
+  const res = { status(c) { this.code = c; return this; }, json(b) { this.body = b; } };
+  await handler({ method: 'POST', body }, res, { pollMs: 0 });
+  return res;
+}
+const paths = () => calls.map((c) => c.path);
+const upload = { data: 'aGk=', type: 'image/png', docLanguage: 'en-IN', language: 'hi-IN' };
+const task = { title: 'Power bill', summary: '', deadline: '', steps: [{ text: 'Find the number', done: false }] };
+
+test('explain: reads blocks in order and returns a task', async () => {
+  fake.model = { title: 'Bill', summary: 's', steps: ['a', 'b'], deadline: '2027-01-05', draft_reply: '' };
+  const res = await post(explain, upload);
+  assert.equal(res.code, 200);
+  assert.deepEqual(res.body, fake.model);
+  assert.match(JSON.parse(calls.at(-1).body).messages[1].content, /first\nsecond/);
+});
+
+test('explain: drops a deadline that is not a date', async () => {
+  fake.model = { title: 'Bill', summary: 's', steps: [], deadline: 'soon', draft_reply: '' };
+  assert.equal((await post(explain, upload)).body.deadline, '');
+});
+
+test('explain: a failed read stops before the model', async () => {
+  fake.job = 'failed';
+  assert.equal((await post(explain, upload)).code, 502);
+  assert.ok(!paths().includes('/v2/chat/completions'));
+});
+
+test('explain: rejects other file types', async () => {
+  assert.equal((await post(explain, { ...upload, type: 'text/plain' })).code, 400);
+});
+
+test('checkin: opens without listening, and speaks', async () => {
+  fake.model = { say: 'Namaste' };
+  const res = await post(checkin, { task, language: 'hi-IN' });
+  assert.deepEqual(paths(), ['/v2/chat/completions', '/text-to-speech']);
+  assert.equal(res.body.voice, 'bXAz');
+});
+
+test('checkin: a spoken "later" becomes a future date', async () => {
+  fake.model = { intent: 'later', remind_on: '2020-01-01', say: 'Theek hai' };
+  const res = await post(checkin, { task, language: 'hi-IN', audio: 'aGk=', audioType: 'audio/webm;codecs=opus' });
+  assert.deepEqual(paths(), ['/speech-to-text', '/v2/chat/completions', '/text-to-speech']);
+  assert.equal(calls[0].body.get('file').type, 'audio/webm');
+  assert.equal(res.body.heard, 'kal karunga');
+  assert.equal(res.body.remind_on, indiaDate(1));
+});
+
+test('checkin: silence is reported, not guessed at', async () => {
+  fake.transcript = '';
+  const res = await post(checkin, { task, language: 'hi-IN', audio: 'aGk=', audioType: 'audio/webm' });
+  assert.equal(res.code, 422);
+  assert.deepEqual(paths(), ['/speech-to-text']);
+});
+
+test('checkin: the answer still counts when the voice fails', async () => {
+  fake.voiceFails = true;
+  fake.model = { intent: 'step_done', remind_on: '', say: 'Badhiya' };
+  const res = await post(checkin, { task, language: 'hi-IN', answer: 'done' });
+  assert.equal(res.code, 200);
+  assert.equal(res.body.intent, 'step_done');
+  assert.equal(res.body.voice, null);
+});

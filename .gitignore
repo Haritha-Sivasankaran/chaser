@@ -1,0 +1,5 @@
+.env
+node_modules/
+.vercel/
+# keep real documents out of the public repo
+samples/

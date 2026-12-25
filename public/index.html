@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chaser</title>
+<style>
+  :root { --ink: #12312f; --soft: #55706d; --line: #cfdcda; --bg: #f1f6f5; --go: #0b5d56; --due: #ffc53d; --bad: #a4161a; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, "Nirmala UI", sans-serif; }
+  main { max-width: 38rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+  header { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: end; }
+  h1 { font-size: 2.25rem; line-height: 1; letter-spacing: -.03em; margin: 0 0 .35rem; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 .75rem; }
+  h3 { font-size: 1.05rem; margin: 0; }
+  p { margin: .4rem 0; }
+  .soft { color: var(--soft); }
+  label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .25rem; }
+  input:not([type=checkbox]), select, textarea { width: 100%; min-height: 44px; padding: .5rem .6rem; font: inherit; color: inherit; background: #fff; border: 1px solid var(--soft); border-radius: 6px; }
+  textarea { min-height: 7rem; }
+  button { min-height: 44px; padding: .5rem 1rem; font: inherit; font-weight: 600; color: var(--go); background: #fff; border: 1px solid var(--go); border-radius: 6px; cursor: pointer; }
+  button.main { color: #fff; background: var(--go); }
+  button.recording { color: #fff; background: var(--bad); border-color: var(--bad); }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 3px solid var(--due); outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .9rem; }
+  .fields { display: grid; gap: .9rem; }
+  #checkin { margin-top: 1.5rem; padding: 1.25rem; background: var(--due); border-radius: 10px; }
+  #say { font-size: 1.3rem; line-height: 1.4; font-weight: 600; }
+  #typed { display: flex; gap: .6rem; margin-top: .9rem; }
+  #typed input { flex: 1; min-width: 0; }
+  .panel, .task { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1rem; }
+  .task + .task { margin-top: .75rem; }
+  .task .top { display: flex; justify-content: space-between; gap: 1rem; }
+  .when { white-space: nowrap; font-weight: 600; font-size: .9rem; }
+  .steps { list-style: none; margin: .75rem 0; padding: 0; }
+  .steps label { display: flex; gap: .6rem; font-weight: 400; font-size: 1rem; margin: 0; padding: .35rem 0; cursor: pointer; }
+  .steps input { flex: none; width: 1.2rem; height: 1.2rem; margin: .15rem 0 0; accent-color: var(--go); }
+  .done { color: var(--soft); text-decoration: line-through; }
+  .error { color: var(--bad); font-weight: 600; }
+  .error:empty, .status:empty { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Chaser</h1>
+      <p class="soft">Follows up on your paperwork until it’s done.</p>
+    </div>
+    <div>
+      <label for="language">Talk to me in</label>
+      <select id="language"></select>
+    </div>
+  </header>
+
+  <section id="checkin" aria-label="Check-in" hidden>
+    <p id="about"></p>
+    <p id="say" aria-live="polite"></p>
+    <p id="heard"></p>
+    <p id="checkStatus" class="status" role="status"></p>
+    <p id="checkError" class="error" role="alert"></p>
+    <div class="row" id="openRow">
+      <button id="start" class="main" type="button">Start check-in</button>
+    </div>
+    <div id="answers" hidden>
+      <div class="row">
+        <button id="mic" class="main" type="button">Answer by voice</button>
+        <button data-answer="I finished this step." type="button">Done</button>
+        <button data-answer="Remind me tomorrow." type="button">Later</button>
+        <button data-answer="I am stuck on this step. Help me." type="button">I'm stuck</button>
+      </div>
+      <form id="typed">
+        <input id="answer" aria-label="Type your answer" placeholder="Or type your answer" autocomplete="off">
+        <button>Send</button>
+      </form>
+    </div>
+    <audio id="voice" hidden></audio>
+  </section>
+
+  <h2>To do</h2>
+  <div id="open"></div>
+
+  <h2>Add paperwork</h2>
+  <form id="add" class="panel fields">
+    <div>
+      <label for="file">Photo or PDF of a bill, notice or letter (up to 3 MB)</label>
+      <input id="file" type="file" accept="image/jpeg,image/png,application/pdf" required>
+    </div>
+    <div>
+      <label for="docLanguage">Language of the document</label>
+      <select id="docLanguage"></select>
+    </div>
+    <p id="addStatus" class="status" role="status"></p>
+    <p id="addError" class="error" role="alert"></p>
+    <button id="addButton" class="main">Turn it into a task</button>
+  </form>
+
+  <div id="finishedBox" hidden>
+    <h2>Finished</h2>
+    <div id="finished"></div>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const LANGUAGES = { 'en-IN': 'English', 'hi-IN': 'हिन्दी', 'ta-IN': 'தமிழ்', 'te-IN': 'తెలుగు', 'kn-IN': 'ಕನ್ನಡ',
+  'ml-IN': 'മലയാളം', 'mr-IN': 'मराठी', 'bn-IN': 'বাংলা', 'gu-IN': 'ગુજરાતી', 'pa-IN': 'ਪੰਜਾਬੀ' };
+
+// Tasks live only in this browser.
+const saved = JSON.parse(localStorage.getItem('chaser') || '{}');
+const state = { language: saved.language || 'en-IN', tasks: saved.tasks || [] };
+const save = () => localStorage.setItem('chaser', JSON.stringify(state));
+
+const today = () => new Date().toLocaleDateString('en-CA');
+const daysTo = (date) => Math.round((Date.parse(date) - Date.parse(today())) / 86400000);
+const niceDate = (date) => new Date(date + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+
+function dueText(task) {
+  if (!task.deadline) return 'No deadline';
+  const n = daysTo(task.deadline);
+  if (n < 0) return `${-n} day${n === -1 ? '' : 's'} overdue`;
+  return n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : `Due ${niceDate(task.deadline)}`;
+}
+
+const byDeadline = (a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999');
+const openTasks = () => state.tasks.filter((t) => !t.done).sort(byDeadline);
+const nextTask = () => openTasks().find((t) => !t.remindOn || t.remindOn <= today());
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+async function api(path, body) {
+  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.error || 'Something went wrong. Try again.');
+  return out;
+}
+
+const toBase64 = (blob) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result.split(',')[1]);
+  reader.onerror = () => reject(new Error('Could not open that file.'));
+  reader.readAsDataURL(blob);
+});
+
+/* ---------- task list ---------- */
+
+function taskCard(task) {
+  const steps = el('ul', { className: 'steps' }, ...task.steps.map((step) => {
+    const box = el('input', { type: 'checkbox', checked: step.done });
+    box.addEventListener('change', () => {
+      step.done = box.checked;
+      task.done = task.steps.every((s) => s.done);
+      update();
+    });
+    return el('li', {}, el('label', {}, box, el('span', { className: step.done ? 'done' : '', textContent: step.text })));
+  }));
+  const card = el('article', { className: 'task' },
+    el('div', { className: 'top' }, el('h3', { textContent: task.title }),
+      el('span', { className: 'when', textContent: task.done ? 'Finished' : dueText(task) })),
+    el('p', { className: 'soft', textContent: task.summary }), steps);
+  if (!task.done && task.remindOn > today()) {
+    card.append(el('p', { className: 'soft', textContent: `I'll bring this up again on ${niceDate(task.remindOn)}.` }));
+  }
+  if (task.draftReply) {
+    const reply = el('textarea', { value: task.draftReply, ariaLabel: 'Draft reply' });
+    reply.addEventListener('change', () => { task.draftReply = reply.value; save(); });
+    card.append(el('details', {}, el('summary', { textContent: 'Draft reply (check it before sending)' }), reply));
+  }
+
+  const row = el('div', { className: 'row' });
+  const button = (label, run) => { const b = el('button', { type: 'button', textContent: label }); b.addEventListener('click', run); row.append(b); };
+  if (!task.done) {
+    button('Talk about this', () => { openCheckin(task); turn({}); $('checkin').scrollIntoView({ block: 'start' }); });
+    if (task.deadline) button('Add to calendar', () => downloadReminder(task));
+  } else {
+    button('Not finished yet', () => { task.done = false; task.steps.at(-1).done = false; update(); });
+  }
+  button('Delete', () => {
+    if (!confirm(`Delete "${task.title}"? This can't be undone.`)) return;
+    state.tasks = state.tasks.filter((t) => t !== task);
+    if (active === task) closeCheckin();
+    update();
+  });
+  card.append(row);
+  return card;
+}
+
+function render() {
+  const open = openTasks();
+  const finished = state.tasks.filter((t) => t.done);
+  $('open').replaceChildren(...(open.length ? open.map(taskCard)
+    : [el('p', { className: 'soft', textContent: 'Nothing pending. Add a bill, notice or letter below.' })]));
+  $('finished').replaceChildren(...finished.map(taskCard));
+  $('finishedBox').hidden = !finished.length;
+}
+
+function update() {
+  save();
+  render();
+  if (!talking) offerCheckin();
+}
+
+function downloadReminder(task) {
+  const esc = (s) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//chaser//EN', 'BEGIN:VEVENT',
+    `UID:${task.id}`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, '')}`,
+    `DTSTART;VALUE=DATE:${task.deadline.replaceAll('-', '')}`, `SUMMARY:${esc(task.title)}`,
+    `DESCRIPTION:${esc(task.summary)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const link = el('a', { href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: 'reminder.ics' });
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+/* ---------- add paperwork ---------- */
+
+$('add').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const file = $('file').files[0];
+  $('addError').textContent = '';
+  if (file.size > 3 * 1024 * 1024) return void ($('addError').textContent = 'That file is over 3 MB. Choose a smaller one.');
+  $('addButton').disabled = true;
+  $('addStatus').textContent = 'Reading your document. This can take a minute.';
+  try {
+    const t = await api('/api/explain', {
+      data: await toBase64(file), type: file.type, docLanguage: $('docLanguage').value, language: state.language,
+    });
+    const steps = t.steps.length ? t.steps : [t.title];
+    state.tasks.push({ id: crypto.randomUUID(), title: t.title, summary: t.summary, deadline: t.deadline,
+      draftReply: t.draft_reply, steps: steps.map((text) => ({ text, done: false })), remindOn: '', done: false });
+    $('add').reset();
+    update();
+  } catch (err) {
+    $('addError').textContent = err.message;
+  } finally {
+    $('addButton').disabled = false;
+    $('addStatus').textContent = '';
+  }
+});
+
+/* ---------- check-in ---------- */
+
+let active = null;    // the task being discussed
+let talking = false;  // true once the conversation has started
+let lastSaid = '';
+let recorder = null;
+
+function openCheckin(task) {
+  active = task;
+  talking = false;
+  lastSaid = '';
+  $('about').textContent = `${task.title} · ${dueText(task)}`;
+  $('say').textContent = 'Got two minutes? Let’s do one small step.';
+  $('heard').textContent = $('checkError').textContent = '';
+  $('answers').hidden = true;
+  $('openRow').hidden = false;
+  $('start').textContent = 'Start check-in';
+  $('checkin').hidden = false;
+}
+
+function closeCheckin() {
+  active = null;
+  talking = false;
+  $('voice').pause();
+  $('checkin').hidden = true;
+}
+
+function offerCheckin() {
+  const task = nextTask();
+  if (task) openCheckin(task); else closeCheckin();
+}
+
+const setBusy = (busy) => $('checkin').querySelectorAll('button, input').forEach((b) => (b.disabled = busy));
+
+async function turn(input) {
+  const task = active;
+  talking = true;
+  $('checkError').textContent = '';
+  $('checkStatus').textContent = 'Thinking…';
+  $('voice').pause();
+  setBusy(true);
+  try {
+    const r = await api('/api/checkin', { task, language: state.language, lastSaid, ...input });
+    if (active !== task) return;
+    lastSaid = r.say;
+    $('say').textContent = r.say;
+    $('heard').textContent = r.heard && input.audio ? `You said: “${r.heard}”` : '';
+    if (r.voice) {
+      $('voice').src = `data:audio/mpeg;base64,${r.voice}`;
+      $('voice').play().catch(() => {}); // the words are on screen if the browser blocks sound
+    }
+    applyAnswer(task, r);
+  } catch (err) {
+    $('checkError').textContent = err.message;
+    if (!lastSaid) talking = false;
+  } finally {
+    $('checkStatus').textContent = '';
+    setBusy(false);
+  }
+}
+
+function applyAnswer(task, { intent, remind_on }) {
+  if (intent === 'step_done') {
+    const step = task.steps.find((s) => !s.done);
+    if (step) step.done = true;
+    task.done = task.steps.every((s) => s.done);
+  } else if (intent === 'task_done') {
+    task.steps.forEach((s) => (s.done = true));
+    task.done = true;
+  }
+  task.remindOn = intent === 'later' ? remind_on : '';
+  save();
+  render();
+
+  const over = task.done || intent === 'later';
+  $('answers').hidden = over;
+  $('openRow').hidden = !over;
+  $('start').textContent = nextTask() ? 'Next task' : 'Close';
+}
+
+$('start').addEventListener('click', () => {
+  if (!talking) return turn({});
+  offerCheckin();
+  if (active) turn({});
+});
+
+document.querySelectorAll('[data-answer]').forEach((b) => b.addEventListener('click', () => turn({ answer: b.dataset.answer })));
+
+$('typed').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const answer = $('answer').value.trim();
+  if (!answer) return;
+  $('answer').value = '';
+  turn({ answer });
+});
+
+$('mic').addEventListener('click', async () => {
+  if (recorder) return recorder.stop();
+  $('checkError').textContent = '';
+  $('voice').pause();
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    $('checkError').textContent = 'I can’t use the microphone. Allow it in your browser, or type your answer.';
+    return;
+  }
+  const parts = [];
+  recorder = new MediaRecorder(stream);
+  const limit = setTimeout(() => recorder?.stop(), 25000); // Saaras takes clips up to 30 seconds
+  recorder.ondataavailable = (e) => parts.push(e.data);
+  recorder.onstop = async () => {
+    clearTimeout(limit);
+    stream.getTracks().forEach((t) => t.stop());
+    const type = recorder.mimeType;
+    recorder = null;
+    $('mic').textContent = 'Answer by voice';
+    $('mic').classList.remove('recording');
+    if (active) turn({ audio: await toBase64(new Blob(parts, { type })), audioType: type });
+  };
+  recorder.start();
+  $('mic').textContent = 'Stop and send';
+  $('mic').classList.add('recording');
+});
+
+/* ---------- start ---------- */
+
+for (const id of ['language', 'docLanguage']) {
+  $(id).append(...Object.entries(LANGUAGES).map(([value, name]) => el('option', { value, textContent: name })));
+}
+$('language').value = state.language;
+$('language').addEventListener('change', () => { state.language = $('language').value; save(); });
+render();
+offerCheckin();
+</script>
+</body>
+</html>
