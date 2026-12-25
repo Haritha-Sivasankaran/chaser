@@ -19,6 +19,8 @@
   label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .25rem; }
   input:not([type=checkbox]), select, textarea { width: 100%; min-height: 44px; padding: .5rem .6rem; font: inherit; color: inherit; background: #fff; border: 1px solid var(--soft); border-radius: 6px; }
   textarea { min-height: 7rem; }
+  .reply { margin: .75rem 0; }
+  .reply form { margin-top: .75rem; }
   button { min-height: 44px; padding: .5rem 1rem; font: inherit; font-weight: 600; color: var(--go); background: #fff; border: 1px solid var(--go); border-radius: 6px; cursor: pointer; }
   button.main { color: #fff; background: var(--go); }
   button.recording { color: #fff; background: var(--bad); border-color: var(--bad); }
@@ -103,7 +105,9 @@
   </div>
 </main>
 
-<script>
+<script type="module">
+import { SEND_SCOPE, encodeReply, sendReply } from './gmail.mjs';
+
 const $ = (id) => document.getElementById(id);
 const LANGUAGES = { 'en-IN': 'English', 'hi-IN': 'हिन्दी', 'ta-IN': 'தமிழ்', 'te-IN': 'తెలుగు', 'kn-IN': 'ಕನ್ನಡ',
   'ml-IN': 'മലയാളം', 'mr-IN': 'मराठी', 'bn-IN': 'বাংলা', 'gu-IN': 'ગુજરાતી', 'pa-IN': 'ਪੰਜਾਬੀ' };
@@ -148,11 +152,208 @@ const toBase64 = (blob) => new Promise((resolve, reject) => {
   reader.readAsDataURL(blob);
 });
 
+/* ---------- Gmail replies ---------- */
+
+let gmailToken = '';
+let gmailExpires = 0;
+let connectingGmail = false;
+const pendingReplies = new Set();
+const gmailReady = fetch('/api/gmail-config')
+  .then((res) => res.json())
+  .then(({ clientId }) => {
+    if (!clientId) return;
+    const script = el('script', { src: 'https://accounts.google.com/gsi/client' });
+    return new Promise((resolve) => {
+      script.addEventListener('load', () => resolve(clientId));
+      script.addEventListener('error', () => resolve(''));
+      document.head.append(script);
+    });
+  }).catch(() => '');
+
+function connectGmail(clientId, status, button) {
+  if (connectingGmail) return;
+  connectingGmail = true;
+  button.disabled = true;
+  const finish = (message) => {
+    status.textContent = message;
+    button.disabled = false;
+    connectingGmail = false;
+  };
+  try {
+    const gmailConnect = google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: SEND_SCOPE,
+      include_granted_scopes: false,
+      callback: (result) => {
+        if (!result.access_token || !google.accounts.oauth2.hasGrantedAllScopes(result, SEND_SCOPE)) {
+          return finish('Gmail send permission was not granted.');
+        }
+        gmailToken = result.access_token;
+        gmailExpires = Date.now() + Number(result.expires_in) * 1000;
+        finish('Gmail connected. Review your reply before sending.');
+      },
+      error_callback: () => finish('Gmail did not connect. Try again.'),
+    });
+    gmailConnect.requestAccessToken({ prompt: 'select_account' });
+  } catch {
+    finish('Gmail did not connect. Try again.');
+  }
+}
+
+function markReplySent(task, messageId) {
+  task.replySentId = messageId;
+  let step = task.steps.find((item) => item.kind === 'email_reply');
+  if (!step) {
+    step = { text: 'Send email reply', kind: 'email_reply' };
+    task.steps.push(step);
+  }
+  step.done = true;
+  task.done = task.steps.every((item) => item.done);
+  if (task.done && active === task) closeCheckin();
+  update();
+}
+
 /* ---------- task list ---------- */
+
+function replyEditor(task) {
+  const to = el('input', { type: 'email', name: 'to', value: task.replyTo || '', required: true, maxLength: 254 });
+  const subject = el('input', { name: 'subject', value: task.replySubject ?? task.title, required: true, maxLength: 160 });
+  const message = el('textarea', { name: 'message', value: task.draftReply, required: true, maxLength: 2000 });
+  const form = el('form', { className: 'fields' },
+    el('label', {}, 'To', to), el('label', {}, 'Subject', subject), el('label', {}, 'Message', message));
+  form.addEventListener('submit', (event) => event.preventDefault());
+  form.addEventListener('input', () => {
+    task.replyTo = to.value;
+    task.replySubject = subject.value;
+    task.draftReply = message.value;
+    save();
+  });
+  const details = el('details', { className: 'reply', open: !!task.replySentId },
+    el('summary', { textContent: task.replySentId ? 'Email reply sent' : 'Review email reply' }), form);
+  if (task.replySentId) {
+    form.querySelectorAll('input, textarea').forEach((field) => (field.readOnly = true));
+    return details;
+  }
+
+  const status = el('p', { className: 'status' });
+  status.setAttribute('role', 'status');
+  const connect = el('button', { type: 'button', textContent: 'Connect Gmail', disabled: true });
+  const send = el('button', { type: 'button', textContent: 'Send reply', className: 'main', disabled: true });
+  const read = el('button', { type: 'button', textContent: 'Read reply aloud' });
+  const approve = el('button', { type: 'button', textContent: 'Approve by voice', disabled: true });
+  const spoken = new Audio();
+  const heard = el('p', { className: 'status' });
+  heard.setAttribute('role', 'status');
+  form.append(el('div', { className: 'row' }, connect, read, approve, send), status, heard);
+  gmailReady.then((clientId) => {
+    if (!clientId) {
+      status.textContent = 'Gmail sending is unavailable. You can copy the reply above.';
+      return;
+    }
+    connect.disabled = send.disabled = approve.disabled = false;
+    connect.addEventListener('click', () => connectGmail(clientId, status, connect));
+  });
+
+  const draft = () => ({ to: to.value.trim(), subject: subject.value.trim(), message: message.value });
+  async function deliver(reply) {
+    if (pendingReplies.has(task.id) || task.replySentId) return;
+    if (!gmailToken || gmailExpires <= Date.now()) {
+      status.textContent = 'Connect Gmail before sending.';
+      return;
+    }
+    pendingReplies.add(task.id);
+    const controls = form.querySelectorAll('input, textarea, button');
+    controls.forEach((field) => (field.disabled = true));
+    status.textContent = 'Sending reply…';
+    try {
+      const id = await sendReply(gmailToken, reply);
+      if (!id) {
+        gmailToken = '';
+        status.textContent = 'Gmail access expired. Connect again, then send.';
+        return;
+      }
+      task.replyTo = reply.to;
+      task.replySubject = reply.subject;
+      task.draftReply = reply.message;
+      markReplySent(task, id);
+    } catch (err) {
+      status.textContent = err.message;
+    } finally {
+      pendingReplies.delete(task.id);
+      controls.forEach((field) => (field.disabled = false));
+    }
+  }
+  form.addEventListener('submit', (event) => {
+    if (send.disabled || !form.reportValidity()) return;
+    const reply = draft();
+    try { encodeReply(reply); } catch (err) { status.textContent = err.message; return; }
+    if (confirm('Send this reply to ' + reply.to + '?')) deliver(reply);
+  });
+  send.type = 'submit';
+
+  read.addEventListener('click', async () => {
+    if (recorder || requestingMic) return;
+    heard.textContent = '';
+    read.disabled = approve.disabled = true;
+    $('voice').pause();
+    spoken.pause();
+    status.textContent = 'Preparing the audio preview…';
+    try {
+      const { voice } = await api('/api/reply-voice', {
+        action: 'preview', message: message.value, language: task.replyLanguage || state.language,
+      });
+      if (!form.isConnected) return;
+      spoken.src = 'data:audio/mpeg;base64,' + voice;
+      await spoken.play();
+      status.textContent = '';
+    } catch (err) {
+      status.textContent = 'Audio preview unavailable. ' + err.message;
+    } finally {
+      read.disabled = false;
+      approve.disabled = send.disabled;
+    }
+  });
+
+  approve.addEventListener('click', () => {
+    if (recorder?.button === approve) return recorder.instance.stop();
+    if (recorder || requestingMic || pendingReplies.has(task.id)) return;
+    if (!gmailToken || gmailExpires <= Date.now()) {
+      status.textContent = 'Connect Gmail before approving by voice.';
+      return;
+    }
+    if (!form.reportValidity()) return;
+    const reply = draft();
+    try { encodeReply(reply); } catch (err) { status.textContent = err.message; return; }
+    const approvingToken = gmailToken;
+    heard.textContent = '';
+    spoken.pause();
+    $('voice').pause();
+    const fields = [to, subject, message, connect, read, send];
+    fields.forEach((field) => (field.disabled = true));
+    status.textContent = 'Say “Send it” in English, then stop recording.';
+    recordVoice(approve, async (audio) => {
+      approve.disabled = true;
+      const result = await api('/api/reply-voice', { action: 'approve', ...audio });
+      if (!form.isConnected || !details.open) return;
+      heard.textContent = result.heard ? 'You said: “' + result.heard + '”' : '';
+      if (result.approved && approvingToken !== gmailToken) {
+        status.textContent = 'The Gmail connection changed. Review and approve the reply again.';
+        return;
+      }
+      if (result.approved) await deliver(reply);
+      else status.textContent = 'Reply pending. Say “Send it” or use the Send reply button.';
+    }, (error) => { status.textContent = error.message; }, () => {
+      fields.forEach((field) => (field.disabled = false));
+      approve.disabled = false;
+    });
+  });
+  details.addEventListener('toggle', () => { if (!details.open) spoken.pause(); });
+  return details;
+}
 
 function taskCard(task) {
   const steps = el('ul', { className: 'steps' }, ...task.steps.map((step) => {
-    const box = el('input', { type: 'checkbox', checked: step.done });
+    const box = el('input', { type: 'checkbox', checked: step.done, disabled: step.kind === 'email_reply' && !!task.replySentId });
     box.addEventListener('change', () => {
       step.done = box.checked;
       task.done = task.steps.every((s) => s.done);
@@ -167,11 +368,7 @@ function taskCard(task) {
   if (!task.done && task.remindOn > today()) {
     card.append(el('p', { className: 'soft', textContent: `I'll bring this up again on ${niceDate(task.remindOn)}.` }));
   }
-  if (task.draftReply) {
-    const reply = el('textarea', { value: task.draftReply, ariaLabel: 'Draft reply' });
-    reply.addEventListener('change', () => { task.draftReply = reply.value; save(); });
-    card.append(el('details', {}, el('summary', { textContent: 'Draft reply (check it before sending)' }), reply));
-  }
+  if (task.draftReply || task.replySubject !== undefined) card.append(replyEditor(task));
 
   const row = el('div', { className: 'row' });
   const button = (label, run) => { const b = el('button', { type: 'button', textContent: label }); b.addEventListener('click', run); row.append(b); };
@@ -179,7 +376,9 @@ function taskCard(task) {
     button('Talk about this', () => { openCheckin(task); turn({}); $('checkin').scrollIntoView({ block: 'start' }); });
     if (task.deadline) button('Add to calendar', () => downloadReminder(task));
   } else {
-    button('Not finished yet', () => { task.done = false; task.steps.at(-1).done = false; update(); });
+    button('Not finished yet', () => { task.done = false; const step = task.steps.findLast((s) => s.kind !== 'email_reply' || !task.replySentId);
+      if (step) step.done = false; else task.done = true;
+      update(); });
   }
   button('Delete', () => {
     if (!confirm(`Delete "${task.title}"? This can't be undone.`)) return;
@@ -231,8 +430,11 @@ $('add').addEventListener('submit', async (e) => {
       data: await toBase64(file), type: file.type, docLanguage: $('docLanguage').value, language: state.language,
     });
     const steps = t.steps.length ? t.steps : [t.title];
+    const taskSteps = steps.map((text) => ({ text, done: false }));
+    if (t.draft_reply) taskSteps.push({ text: 'Send email reply', kind: 'email_reply', done: false });
     state.tasks.push({ id: crypto.randomUUID(), title: t.title, summary: t.summary, deadline: t.deadline,
-      draftReply: t.draft_reply, steps: steps.map((text) => ({ text, done: false })), remindOn: '', done: false });
+      draftReply: t.draft_reply, ...(t.draft_reply && { replyTo: t.reply_to, replySubject: t.reply_subject || t.title, replyLanguage: $('docLanguage').value }),
+      steps: taskSteps, remindOn: '', done: false });
     $('add').reset();
     update();
   } catch (err) {
@@ -249,6 +451,7 @@ let active = null;    // the task being discussed
 let talking = false;  // true once the conversation has started
 let lastSaid = '';
 let recorder = null;
+let requestingMic = false;
 
 function openCheckin(task) {
   active = task;
@@ -339,33 +542,54 @@ $('typed').addEventListener('submit', (e) => {
   turn({ answer });
 });
 
-$('mic').addEventListener('click', async () => {
-  if (recorder) return recorder.stop();
-  $('checkError').textContent = '';
-  $('voice').pause();
+async function recordVoice(button, onAudio, onError, onFinish = () => {}) {
+  if (recorder || requestingMic) return;
+  requestingMic = true;
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const instance = new MediaRecorder(stream);
+    const label = button.textContent;
+    const parts = [];
+    instance.ondataavailable = (e) => parts.push(e.data);
+    const limit = setTimeout(() => { if (instance.state === 'recording') instance.stop(); }, 25000);
+    instance.onstop = async () => {
+      clearTimeout(limit);
+      stream.getTracks().forEach((track) => track.stop());
+      recorder = null;
+      button.textContent = label;
+      button.classList.remove('recording');
+      try {
+        const audioType = instance.mimeType;
+        await onAudio({ audio: await toBase64(new Blob(parts, { type: audioType })), audioType });
+      } catch (err) {
+        onError(err);
+      } finally {
+        onFinish();
+      }
+    };
+    instance.start();
+    recorder = { button, instance };
+    button.textContent = 'Stop recording';
+    button.classList.add('recording');
   } catch {
-    $('checkError').textContent = 'I can’t use the microphone. Allow it in your browser, or type your answer.';
-    return;
+    stream?.getTracks().forEach((track) => track.stop());
+    onError(new Error('I can’t record audio. Check microphone access or use the buttons.'));
+    onFinish();
+  } finally {
+    requestingMic = false;
   }
-  const parts = [];
-  recorder = new MediaRecorder(stream);
-  const limit = setTimeout(() => recorder?.stop(), 25000); // Saaras takes clips up to 30 seconds
-  recorder.ondataavailable = (e) => parts.push(e.data);
-  recorder.onstop = async () => {
-    clearTimeout(limit);
-    stream.getTracks().forEach((t) => t.stop());
-    const type = recorder.mimeType;
-    recorder = null;
-    $('mic').textContent = 'Answer by voice';
-    $('mic').classList.remove('recording');
-    if (active) turn({ audio: await toBase64(new Blob(parts, { type })), audioType: type });
-  };
-  recorder.start();
-  $('mic').textContent = 'Stop and send';
-  $('mic').classList.add('recording');
+}
+
+$('mic').addEventListener('click', () => {
+  if (recorder?.button === $('mic')) return recorder.instance.stop();
+  if (recorder || requestingMic) return;
+  $('checkError').textContent = '';
+  $('voice').pause();
+  const task = active;
+  recordVoice($('mic'), (audio) => {
+    if (task && active === task) return turn(audio);
+  }, (error) => { $('checkError').textContent = error.message; });
 });
 
 /* ---------- start ---------- */

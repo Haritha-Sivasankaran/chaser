@@ -3,6 +3,7 @@ import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import explain from './api/explain.js';
 import checkin from './api/checkin.js';
+import replyVoice from './api/reply-voice.js';
 import { indiaDate } from './lib/sarvam.js';
 
 process.env.SARVAM_API_KEY = 'fake';
@@ -10,7 +11,7 @@ let calls, fake;
 
 beforeEach(() => {
   calls = [];
-  fake = { job: 'completed', transcript: 'kal karunga', model: {}, voiceFails: false };
+  fake = { job: 'completed', transcript: 'kal karunga', model: {}, documentTail: '', voiceFails: false };
 });
 
 globalThis.fetch = async (url, options = {}) => {
@@ -21,7 +22,7 @@ globalThis.fetch = async (url, options = {}) => {
   if (path.endsWith('/status')) return ok({ status: fake.job });
   if (path.endsWith('/results')) {
     return ok({ documents: [{ pages: [{ blocks: [
-      { text: 'second', reading_order: 2 }, { text: 'first', reading_order: 1 },
+      { text: 'second' + fake.documentTail, reading_order: 2 }, { text: 'first', reading_order: 1 },
     ] }] }] });
   }
   if (path === '/speech-to-text') return ok({ transcript: fake.transcript });
@@ -36,6 +37,25 @@ async function post(handler, body) {
   await handler({ method: 'POST', body }, res, { pollMs: 0 });
   return res;
 }
+test('reply voice previews the draft through Bulbul', async () => {
+  const res = await post(replyVoice, { action: 'preview', message: 'நன்றி', language: 'ta-IN' });
+  assert.equal(res.body.voice, 'bXAz');
+  assert.deepEqual(paths(), ['/text-to-speech']);
+  assert.equal(JSON.parse(calls[0].body).text, 'நன்றி');
+});
+
+test('reply voice only approves the explicit English phrase', async () => {
+  const recording = { action: 'approve', audio: 'aGk=', audioType: 'audio/webm;codecs=opus' };
+  for (const transcript of ['', 'do not send it', 'send it tomorrow', 'Send it.']) {
+    fake.transcript = transcript;
+    const res = await post(replyVoice, recording);
+    assert.equal(res.body.approved, transcript === 'Send it.');
+    assert.equal(res.body.heard, transcript);
+  }
+  assert.equal(calls[0].body.get('language_code'), 'en-IN');
+  assert.ok(paths().every((path) => path === '/speech-to-text'));
+});
+
 const paths = () => calls.map((c) => c.path);
 const upload = { data: 'aGk=', type: 'image/png', docLanguage: 'en-IN', language: 'hi-IN' };
 const task = { title: 'Power bill', summary: '', deadline: '', steps: [{ text: 'Find the number', done: false }] };
@@ -44,8 +64,16 @@ test('explain: reads blocks in order and returns a task', async () => {
   fake.model = { title: 'Bill', summary: 's', steps: ['a', 'b'], deadline: '2027-01-05', draft_reply: '' };
   const res = await post(explain, upload);
   assert.equal(res.code, 200);
-  assert.deepEqual(res.body, fake.model);
+  assert.deepEqual(res.body, { ...fake.model, reply_to: '' });
   assert.match(JSON.parse(calls.at(-1).body).messages[1].content, /first\nsecond/);
+});
+
+test('explain: suggests a printed reply address only when it is unambiguous', async () => {
+  fake.model = { title: 'RSVP', steps: [], deadline: '', draft_reply: 'I can attend.', reply_subject: 'RSVP' };
+  fake.documentTail = ' Email events@example.org. Contact events@example.org to RSVP.';
+  assert.equal((await post(explain, upload)).body.reply_to, 'events@example.org');
+  fake.documentTail += ' Office: admin@example.org.';
+  assert.equal((await post(explain, upload)).body.reply_to, '');
 });
 
 test('explain: drops a deadline that is not a date', async () => {

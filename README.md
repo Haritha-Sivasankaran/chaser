@@ -7,6 +7,20 @@ steps, then checks in with you by voice, in your language, until it is finished.
 2. **Check in:** it tells you what is due and asks you to do one step now.
 3. **Answer by voice, text or button:** "done" ticks the step, "later" sets a new day, "I'm stuck" gives you a smaller step.
 
+## Send an email reply
+
+Open **Review email reply** on a task with a draft. Check the recipient, subject and message. Chaser suggests an address when it finds just one distinct address in the document. You can enter or replace the address yourself.
+
+Connect Gmail, then use **Send reply** to review the recipient and confirm. You can also use **Read reply aloud** to listen to the message in the document language. For voice approval, select **Approve by voice**, say **“Send it”** in English and stop recording. Chaser marks the email step complete when Gmail returns a message ID.
+
+### Gmail setup
+
+1. Enable the Gmail API in your Google Cloud project and configure the OAuth consent screen. If the OAuth app is in Testing, add the sending account as a test user.
+2. Create a **Web application** OAuth client. Add `http://localhost:3000` for local development and your deployment origin for Vercel under **Authorized JavaScript origins**.
+3. Set `GMAIL_CLIENT_ID` in your local `.env` file or in Vercel and restart or redeploy Chaser. Use the OAuth client ID. [Google OAuth setup](https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid)
+
+Run `npm test` to exercise the reply flow with mocked Sarvam and Gmail responses.
+
 ## Sarvam products used
 
 | Product | What it does here | Code |
@@ -25,4 +39,4 @@ Anyone with the link can then spend your credits, so add a usage limit before sh
 
 ## Privacy
 
-Documents, recordings and task details are sent to Sarvam for processing. Tasks are saved only in your browser.
+Documents, recordings and task details are sent to Sarvam for processing. The audio preview also sends the reply body to Sarvam. Tasks are saved only in your browser. Chaser requests Gmail’s send-only permission and keeps the short-lived access token in page memory. The confirmed email goes directly from the browser to Gmail.
