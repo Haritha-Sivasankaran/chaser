@@ -3,6 +3,7 @@ import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import explain from './api/explain.js';
 import checkin from './api/checkin.js';
+import replyVoice from './api/reply-voice.js';
 import { indiaDate } from './lib/sarvam.js';
 
 process.env.SARVAM_API_KEY = 'fake';
@@ -36,6 +37,25 @@ async function post(handler, body) {
   await handler({ method: 'POST', body }, res, { pollMs: 0 });
   return res;
 }
+test('reply voice previews the draft through Bulbul', async () => {
+  const res = await post(replyVoice, { action: 'preview', message: 'நன்றி', language: 'ta-IN' });
+  assert.equal(res.body.voice, 'bXAz');
+  assert.deepEqual(paths(), ['/text-to-speech']);
+  assert.equal(JSON.parse(calls[0].body).text, 'நன்றி');
+});
+
+test('reply voice only approves the explicit English phrase', async () => {
+  const recording = { action: 'approve', audio: 'aGk=', audioType: 'audio/webm;codecs=opus' };
+  for (const transcript of ['', 'do not send it', 'send it tomorrow', 'Send it.']) {
+    fake.transcript = transcript;
+    const res = await post(replyVoice, recording);
+    assert.equal(res.body.approved, transcript === 'Send it.');
+    assert.equal(res.body.heard, transcript);
+  }
+  assert.equal(calls[0].body.get('language_code'), 'en-IN');
+  assert.ok(paths().every((path) => path === '/speech-to-text'));
+});
+
 const paths = () => calls.map((c) => c.path);
 const upload = { data: 'aGk=', type: 'image/png', docLanguage: 'en-IN', language: 'hi-IN' };
 const task = { title: 'Power bill', summary: '', deadline: '', steps: [{ text: 'Find the number', done: false }] };
