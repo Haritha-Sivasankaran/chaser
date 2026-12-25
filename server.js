@@ -3,9 +3,10 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import explain from './api/explain.js';
 import checkin from './api/checkin.js';
+import gmailConfig from './api/gmail-config.js';
 
 const port = process.env.PORT || 3000;
-const routes = { '/api/explain': explain, '/api/checkin': checkin };
+const routes = { '/api/explain': explain, '/api/checkin': checkin, '/api/gmail-config': gmailConfig };
 
 createServer(async (req, res) => {
   const handler = routes[req.url];
@@ -29,6 +30,10 @@ createServer(async (req, res) => {
   if (req.url === '/') {
     const page = await readFile(new URL('./public/index.html', import.meta.url));
     return res.setHeader('Content-Type', 'text/html; charset=utf-8').end(page);
+  }
+  if (req.url === '/gmail.mjs') {
+    const module = await readFile(new URL('./public/gmail.mjs', import.meta.url));
+    return res.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(module);
   }
   res.writeHead(404).end();
 }).listen(port, '127.0.0.1', () => console.log(`http://localhost:${port}`));

@@ -105,7 +105,9 @@
   </div>
 </main>
 
-<script>
+<script type="module">
+import { SEND_SCOPE, encodeReply, sendReply } from './gmail.mjs';
+
 const $ = (id) => document.getElementById(id);
 const LANGUAGES = { 'en-IN': 'English', 'hi-IN': 'हिन्दी', 'ta-IN': 'தமிழ்', 'te-IN': 'తెలుగు', 'kn-IN': 'ಕನ್ನಡ',
   'ml-IN': 'മലയാളം', 'mr-IN': 'मराठी', 'bn-IN': 'বাংলা', 'gu-IN': 'ગુજરાતી', 'pa-IN': 'ਪੰਜਾਬੀ' };
@@ -150,6 +152,66 @@ const toBase64 = (blob) => new Promise((resolve, reject) => {
   reader.readAsDataURL(blob);
 });
 
+/* ---------- Gmail replies ---------- */
+
+let gmailToken = '';
+let gmailExpires = 0;
+let connectingGmail = false;
+const gmailReady = fetch('/api/gmail-config')
+  .then((res) => res.json())
+  .then(({ clientId }) => {
+    if (!clientId) return;
+    const script = el('script', { src: 'https://accounts.google.com/gsi/client' });
+    return new Promise((resolve) => {
+      script.addEventListener('load', () => resolve(clientId));
+      script.addEventListener('error', () => resolve(''));
+      document.head.append(script);
+    });
+  }).catch(() => '');
+
+function connectGmail(clientId, status, button) {
+  if (connectingGmail) return;
+  connectingGmail = true;
+  button.disabled = true;
+  const finish = (message) => {
+    status.textContent = message;
+    button.disabled = false;
+    connectingGmail = false;
+  };
+  try {
+    const gmailConnect = google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: SEND_SCOPE,
+      include_granted_scopes: false,
+      callback: (result) => {
+        if (!result.access_token || !google.accounts.oauth2.hasGrantedAllScopes(result, SEND_SCOPE)) {
+          return finish('Gmail send permission was not granted.');
+        }
+        gmailToken = result.access_token;
+        gmailExpires = Date.now() + Number(result.expires_in) * 1000;
+        finish('Gmail connected. Review your reply before sending.');
+      },
+      error_callback: () => finish('Gmail did not connect. Try again.'),
+    });
+    gmailConnect.requestAccessToken({ prompt: 'select_account' });
+  } catch {
+    finish('Gmail did not connect. Try again.');
+  }
+}
+
+function markReplySent(task, messageId) {
+  task.replySentId = messageId;
+  let step = task.steps.find((item) => item.kind === 'email_reply');
+  if (!step) {
+    step = { text: 'Send email reply', kind: 'email_reply' };
+    task.steps.push(step);
+  }
+  step.done = true;
+  task.done = task.steps.every((item) => item.done);
+  if (task.done && active === task) closeCheckin();
+  update();
+}
+
 /* ---------- task list ---------- */
 
 function replyEditor(task) {
@@ -165,12 +227,67 @@ function replyEditor(task) {
     task.draftReply = message.value;
     save();
   });
-  return el('details', { className: 'reply' }, el('summary', { textContent: 'Review email reply' }), form);
+  const details = el('details', { className: 'reply', open: !!task.replySentId },
+    el('summary', { textContent: task.replySentId ? 'Email reply sent' : 'Review email reply' }), form);
+  if (task.replySentId) {
+    form.querySelectorAll('input, textarea').forEach((field) => (field.readOnly = true));
+    return details;
+  }
+
+  const status = el('p', { className: 'status' });
+  status.setAttribute('role', 'status');
+  const connect = el('button', { type: 'button', textContent: 'Connect Gmail', disabled: true });
+  const send = el('button', { type: 'button', textContent: 'Send reply', className: 'main', disabled: true });
+  form.append(el('div', { className: 'row' }, connect, send), status);
+  gmailReady.then((clientId) => {
+    if (!clientId) {
+      status.textContent = 'Gmail sending is unavailable. You can copy the reply above.';
+      return;
+    }
+    connect.disabled = send.disabled = false;
+    connect.addEventListener('click', () => connectGmail(clientId, status, connect));
+  });
+
+  const draft = () => ({ to: to.value.trim(), subject: subject.value.trim(), message: message.value });
+  let sending = false;
+  async function deliver(reply) {
+    if (sending || task.replySentId) return;
+    if (!gmailToken || gmailExpires <= Date.now()) {
+      status.textContent = 'Connect Gmail before sending.';
+      return;
+    }
+    sending = true;
+    const controls = form.querySelectorAll('input, textarea, button');
+    controls.forEach((field) => (field.disabled = true));
+    status.textContent = 'Sending reply…';
+    try {
+      const id = await sendReply(gmailToken, reply);
+      if (!id) {
+        gmailToken = '';
+        status.textContent = 'Gmail access expired. Connect again, then send.';
+        return;
+      }
+      markReplySent(task, id);
+    } catch (err) {
+      status.textContent = err.message;
+    } finally {
+      sending = false;
+      controls.forEach((field) => (field.disabled = false));
+    }
+  }
+  form.addEventListener('submit', (event) => {
+    if (send.disabled || !form.reportValidity()) return;
+    const reply = draft();
+    try { encodeReply(reply); } catch (err) { status.textContent = err.message; return; }
+    if (confirm('Send this reply to ' + reply.to + '?')) deliver(reply);
+  });
+  send.type = 'submit';
+  return details;
 }
 
 function taskCard(task) {
   const steps = el('ul', { className: 'steps' }, ...task.steps.map((step) => {
-    const box = el('input', { type: 'checkbox', checked: step.done });
+    const box = el('input', { type: 'checkbox', checked: step.done, disabled: step.kind === 'email_reply' && !!task.replySentId });
     box.addEventListener('change', () => {
       step.done = box.checked;
       task.done = task.steps.every((s) => s.done);
@@ -193,7 +310,9 @@ function taskCard(task) {
     button('Talk about this', () => { openCheckin(task); turn({}); $('checkin').scrollIntoView({ block: 'start' }); });
     if (task.deadline) button('Add to calendar', () => downloadReminder(task));
   } else {
-    button('Not finished yet', () => { task.done = false; task.steps.at(-1).done = false; update(); });
+    button('Not finished yet', () => { task.done = false; const step = task.steps.findLast((s) => s.kind !== 'email_reply' || !task.replySentId);
+      if (step) step.done = false; else task.done = true;
+      update(); });
   }
   button('Delete', () => {
     if (!confirm(`Delete "${task.title}"? This can't be undone.`)) return;
@@ -245,9 +364,11 @@ $('add').addEventListener('submit', async (e) => {
       data: await toBase64(file), type: file.type, docLanguage: $('docLanguage').value, language: state.language,
     });
     const steps = t.steps.length ? t.steps : [t.title];
+    const taskSteps = steps.map((text) => ({ text, done: false }));
+    if (t.draft_reply) taskSteps.push({ text: 'Send email reply', kind: 'email_reply', done: false });
     state.tasks.push({ id: crypto.randomUUID(), title: t.title, summary: t.summary, deadline: t.deadline,
       draftReply: t.draft_reply, ...(t.draft_reply && { replyTo: t.reply_to, replySubject: t.reply_subject || t.title }),
-      steps: steps.map((text) => ({ text, done: false })), remindOn: '', done: false });
+      steps: taskSteps, remindOn: '', done: false });
     $('add').reset();
     update();
   } catch (err) {
