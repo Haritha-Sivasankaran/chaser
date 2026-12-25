@@ -10,7 +10,7 @@ let calls, fake;
 
 beforeEach(() => {
   calls = [];
-  fake = { job: 'completed', transcript: 'kal karunga', model: {}, voiceFails: false };
+  fake = { job: 'completed', transcript: 'kal karunga', model: {}, documentTail: '', voiceFails: false };
 });
 
 globalThis.fetch = async (url, options = {}) => {
@@ -21,7 +21,7 @@ globalThis.fetch = async (url, options = {}) => {
   if (path.endsWith('/status')) return ok({ status: fake.job });
   if (path.endsWith('/results')) {
     return ok({ documents: [{ pages: [{ blocks: [
-      { text: 'second', reading_order: 2 }, { text: 'first', reading_order: 1 },
+      { text: 'second' + fake.documentTail, reading_order: 2 }, { text: 'first', reading_order: 1 },
     ] }] }] });
   }
   if (path === '/speech-to-text') return ok({ transcript: fake.transcript });
@@ -44,8 +44,16 @@ test('explain: reads blocks in order and returns a task', async () => {
   fake.model = { title: 'Bill', summary: 's', steps: ['a', 'b'], deadline: '2027-01-05', draft_reply: '' };
   const res = await post(explain, upload);
   assert.equal(res.code, 200);
-  assert.deepEqual(res.body, fake.model);
+  assert.deepEqual(res.body, { ...fake.model, reply_to: '' });
   assert.match(JSON.parse(calls.at(-1).body).messages[1].content, /first\nsecond/);
+});
+
+test('explain: suggests a printed reply address only when it is unambiguous', async () => {
+  fake.model = { title: 'RSVP', steps: [], deadline: '', draft_reply: 'I can attend.', reply_subject: 'RSVP' };
+  fake.documentTail = ' Email events@example.org. Contact events@example.org to RSVP.';
+  assert.equal((await post(explain, upload)).body.reply_to, 'events@example.org');
+  fake.documentTail += ' Office: admin@example.org.';
+  assert.equal((await post(explain, upload)).body.reply_to, '');
 });
 
 test('explain: drops a deadline that is not a date', async () => {
