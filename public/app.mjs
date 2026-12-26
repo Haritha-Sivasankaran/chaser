@@ -35,9 +35,10 @@ async function api(path, body) {
   const out = await res.json().catch(() => ({}));
   if (!res.ok) {
     // Vercel's own errors, such as the firewall's, do not carry a message written for people
-    throw new Error(typeof out.error === 'string' && out.error ? out.error
+    const message = typeof out.error === 'string' && out.error ? out.error
       : res.status === 429 ? 'Too many requests. Wait ten minutes, then try again.'
-      : 'Something went wrong. Try again.');
+      : 'Something went wrong. Try again.';
+    throw Object.assign(new Error(message), { heard: out.heard });
   }
   return out;
 }
@@ -281,8 +282,8 @@ function renderTasks() {
     el('p', { textContent: 'Got two minutes? Let’s do one small step.' }),
     button('Start check-in', () => startCheckin(next), { className: 'main wide', iconName: 'mic' }),
   ] : [
-    el('h2', { textContent: open.length ? 'Nothing to chase today' : 'No paperwork waiting' }),
-    el('p', { textContent: open.length ? 'You asked to be reminded later. Open a task below if you want to start now.' : 'Add a bill, notice or letter and Chaser will break it into small steps.' }),
+    el('h2', { textContent: open.length ? 'Nothing to chase today' : 'Nothing waiting' }),
+    el('p', { textContent: open.length ? 'You asked to be reminded later. Open a task below if you want to start now.' : 'Say what you’ve been putting off, or add a bill, notice or letter. Chaser will break it into small steps.' }),
   ]));
   $('open').replaceChildren(open.length ? taskRows(open) : el('p', { className: 'soft empty', textContent: 'Nothing pending.' }));
   $('finished').replaceChildren(...(finished.length ? [taskRows(finished)] : []));
@@ -648,9 +649,102 @@ $('mic').addEventListener('click', () => {
   });
 });
 
+/* ---------- say your tasks ---------- */
+
+function openSpeak() {
+  $('speakTitle').textContent = `Tell me what you’ve been putting off, in ${LANGUAGES[state.language]}`;
+  $('speakHeard').textContent = $('speakStatus').textContent = $('speakError').textContent = $('speakText').value = '';
+  $('speakList').replaceChildren();
+  $('speakResults').hidden = $('speakProgress').hidden = true;
+  $('speakAsk').hidden = false;
+  speakBusy(false);
+}
+
+const speakBusy = (busy, except) => $('speakAsk').querySelectorAll('button, textarea').forEach((c) => {
+  if (c !== except) c.disabled = busy;
+});
+
+function foundTask(task) {
+  const add = el('input', { type: 'checkbox', name: 'add', checked: true });
+  const title = el('input', { name: 'title', value: task.title, maxLength: 100 });
+  const date = el('input', { type: 'date', name: 'deadline', value: task.deadline });
+  const item = el('li', {}, el('label', { className: 'pick' }, add, 'Add this task'), el('label', {}, 'Task', title),
+    el('label', {}, 'Due date, if there is one', date), el('ul', {}, ...task.steps.map((textContent) => el('li', { textContent }))));
+  item.read = () => add.checked && { ...task, title: title.value.trim(), deadline: date.value };
+  return item;
+}
+
+async function capture(input) {
+  const from = visit;
+  $('speakError').textContent = $('speakHeard').textContent = '';
+  $('speakStatus').textContent = 'Finding your tasks…';
+  $('speakProgress').hidden = false;
+  speakBusy(true);
+  const showHeard = (heard) => { $('speakHeard').textContent = heard ? `You said: “${heard}”` : ''; };
+  try {
+    const { heard, tasks } = await api('/api/capture', { language: state.language, ...input });
+    if (from !== visit) return;
+    showHeard(heard);
+    $('speakList').replaceChildren(...tasks.map(foundTask));
+    $('speakTitle').textContent = tasks.length === 1 ? 'I found one task' : `I found ${tasks.length} tasks`;
+    $('speakAsk').hidden = true;
+    $('speakResults').hidden = false;
+    $('speakTitle').focus();
+  } catch (err) {
+    if (from !== visit) return;
+    showHeard(err.heard);
+    $('speakError').textContent = err.message;
+  } finally {
+    if (from === visit) {
+      $('speakStatus').textContent = '';
+      $('speakProgress').hidden = true;
+      speakBusy(false);
+    }
+  }
+}
+
+$('speakMic').addEventListener('click', () => {
+  if (recorder?.button === $('speakMic')) return recorder.instance.stop();
+  if (recorder || requestingMic) return;
+  const from = visit;
+  $('speakError').textContent = $('speakHeard').textContent = '';
+  $('speakStatus').textContent = 'Listening. Tap again when you’ve finished.';
+  speakBusy(true, $('speakMic'));
+  recordVoice($('speakMic'), (audio) => {
+    if (from === visit) return capture(audio);
+  }, (error) => { if (from === visit) $('speakError').textContent = error.message; }, () => {
+    if (from !== visit) return;
+    $('speakStatus').textContent = '';
+    speakBusy(false);
+  });
+});
+
+$('speakForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const said = $('speakText').value.trim();
+  if (said) capture({ said }); else $('speakError').textContent = 'Say or type what you need to do.';
+});
+
+$('speakAgain').addEventListener('click', () => {
+  openSpeak();
+  $('speakTitle').focus();
+});
+
+$('speakResults').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const picked = [...$('speakList').children].map((item) => item.read()).filter(Boolean);
+  $('speakError').textContent = !picked.length ? 'Tick at least one task to add.'
+    : picked.some((task) => !task.title) ? 'Give each ticked task a name.' : '';
+  if ($('speakError').textContent) return;
+  state.tasks.push(...picked.map(({ title, summary, deadline, steps }) => ({ id: crypto.randomUUID(), title, summary, deadline,
+    draftReply: '', steps: steps.map((text) => ({ text, done: false })), remindOn: '', done: false })));
+  save();
+  location.replace('#tasks');
+});
+
 /* ---------- start ---------- */
 
-const TITLES = { about: 'Your paperwork, chased until it’s done', tasks: 'My tasks', add: 'Add paperwork' };
+const TITLES = { about: 'Your paperwork, chased until it’s done', tasks: 'My tasks', add: 'Add paperwork', speak: 'Say your tasks' };
 let route = {};
 
 function navigate() {
@@ -672,6 +766,7 @@ function navigate() {
   if (view === 'tasks') renderTasks();
   if (view === 'task') renderTask(task);
   if (view === 'done') renderDone(task);
+  if (view === 'speak') openSpeak();
   document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== view));
   document.body.dataset.view = view;
   document.title = `${TITLES[view] || task.title} · Chaser`;

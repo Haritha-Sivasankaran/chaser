@@ -3,11 +3,12 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import explain from './api/explain.js';
 import checkin from './api/checkin.js';
+import capture from './api/capture.js';
 import replyVoice from './api/reply-voice.js';
 import gmailConfig from './api/gmail-config.js';
 
 const port = process.env.PORT || 3000;
-const routes = { '/api/explain': explain, '/api/checkin': checkin, '/api/gmail-config': gmailConfig, '/api/reply-voice': replyVoice };
+const routes = { '/api/explain': explain, '/api/checkin': checkin, '/api/capture': capture, '/api/gmail-config': gmailConfig, '/api/reply-voice': replyVoice };
 const files = {
   '/': ['index.html', 'text/html'], '/app.css': ['app.css', 'text/css'],
   '/app.mjs': ['app.mjs', 'text/javascript'], '/gmail.mjs': ['gmail.mjs', 'text/javascript'],

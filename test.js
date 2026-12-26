@@ -3,6 +3,7 @@ import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import explain from './api/explain.js';
 import checkin, { isEcho } from './api/checkin.js';
+import capture, { cleanTasks } from './api/capture.js';
 import replyVoice from './api/reply-voice.js';
 import { indiaDate } from './lib/sarvam.js';
 
@@ -220,4 +221,63 @@ test('checkin: the current and next steps are worked out in code', async () => {
       assert.equal(sent().next_step, next);
     }
   }
+});
+
+const found = { title: 'Pay fees', summary: 's', steps: ['Open the app', 'Pay'], deadline: '' };
+
+test('capture: speech becomes a clean list of tasks', async () => {
+  fake.transcript = 'fees and dentist';
+  const friday = indiaDate(5);
+  fake.model = { no_task_reason: '', tasks: [{ ...found, deadline: friday, extra: 'x' }, { ...found, title: ' ' }, { title: 'No steps' }, null] };
+  const res = await post(capture, { language: 'hi-IN', audio: 'aGk=', audioType: 'audio/webm;codecs=opus' });
+  assert.equal(res.code, 200);
+  assert.deepEqual(res.body, { heard: 'fees and dentist', tasks: [{ ...found, deadline: friday }] });
+  assert.deepEqual(paths(), ['/speech-to-text', '/v2/chat/completions']);
+  const { messages } = JSON.parse(calls.at(-1).body);
+  assert.ok(messages[0].content.includes(`${indiaDate()} (today)`) && messages[0].content.includes('Hindi'));
+  assert.match(messages[1].content, /^<speech>\nfees and dentist\n<\/speech>$/);
+});
+
+test('capture: typed text skips listening', async () => {
+  fake.model = { no_task_reason: '', tasks: [found] };
+  assert.equal((await post(capture, { language: 'en-IN', said: 'pay fees' })).body.heard, 'pay fees');
+  assert.deepEqual(paths(), ['/v2/chat/completions']);
+});
+
+test('capture: at most five tasks, four steps, and no bad or past dates', () => {
+  const many = cleanTasks(Array(7).fill({ ...found, steps: ['a', '', 3, 'b', 'c', 'd', 'e'], deadline: 'Friday' }));
+  assert.equal(many.length, 5);
+  assert.deepEqual(many[0].steps, ['a', 'b', 'c', 'd']);
+  assert.equal(many[0].deadline, '');
+  assert.equal(cleanTasks([{ ...found, deadline: indiaDate(-1) }])[0].deadline, '');
+  assert.equal(cleanTasks([{ ...found, deadline: indiaDate() }])[0].deadline, indiaDate());
+});
+
+test('capture: silence, chatter and bad input get clear messages', async () => {
+  fake.transcript = ' ';
+  const silent = await post(capture, { language: 'hi-IN', audio: 'aGk=', audioType: 'audio/webm' });
+  assert.equal(silent.code, 422);
+  assert.match(silent.body.error, /could not hear/);
+  fake.model = { tasks: [], no_task_reason: 'small talk' };
+  const chatter = await post(capture, { language: 'en-IN', said: 'nice weather' });
+  assert.equal(chatter.code, 422);
+  assert.match(chatter.body.error, /didn’t catch a task/);
+  assert.equal(chatter.body.heard, 'nice weather');
+  calls = [];
+  for (const bad of [{}, { said: 'a'.repeat(1001) }, { said: 5 }, { audio: 'aGk=', audioType: 'text/plain' }, { said: 'x', language: 'fr' }]) {
+    assert.equal((await post(capture, { language: 'en-IN', ...bad })).code, 400);
+  }
+  process.env.DAILY_TALKS = '0';
+  const over = await post(capture, { language: 'en-IN', said: 'pay fees' });
+  delete process.env.DAILY_TALKS;
+  assert.equal(over.code, 429);
+  assert.deepEqual(calls, []);
+});
+
+test('capture: blank tasks are retried, then reported', async () => {
+  const blank = { tasks: [{ title: '', steps: [] }], no_task_reason: '' };
+  fake.model = [blank, { tasks: [found], no_task_reason: '' }];
+  assert.equal((await post(capture, { language: 'en-IN', said: 'pay fees' })).code, 200);
+  fake.model = [blank, blank];
+  assert.equal((await post(capture, { language: 'en-IN', said: 'pay fees' })).code, 502);
 });

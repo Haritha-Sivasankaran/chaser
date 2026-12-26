@@ -57,8 +57,8 @@
     <div class="inner">
       <h2>From a pile of paper to finished</h2>
       <ol class="how">
-        <li><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><h3>Show it the paper</h3><p>Take a photo or choose a PDF. Chaser reads it and finds the deadline.</p></li>
-        <li><svg class="icon" aria-hidden="true"><use href="#i-steps"/></svg><h3>Do one small step</h3><p>You get two to five plain steps. The first one takes under two minutes.</p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><h3>Show it the paper</h3><p>Take a photo or choose a PDF. For anything else, just say what you’ve been putting off.</p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-steps"/></svg><h3>Do one small step</h3><p>You get a few plain steps. The first one takes under two minutes.</p></li>
         <li><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><h3>Answer by voice</h3><p>Chaser asks how it’s going. Say you’re done, ask for later, or say you’re stuck.</p></li>
       </ol>
     </div>
@@ -73,7 +73,7 @@
     <h2>You stay in control</h2>
     <ul class="control">
       <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Your tasks are saved only in this browser. There is no account to make.</span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Your documents, task details and voice answers are sent to Sarvam AI to be read and understood.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Your documents, task details and what you say are sent to Sarvam AI to be read and understood.</span></li>
       <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Chaser never pays a bill. It sends an email only after you approve it.</span></li>
     </ul>
   </div>
@@ -89,8 +89,11 @@
   <section id="band" class="band stack" aria-label="Next up"></section>
   <h2>To do</h2>
   <div id="open"></div>
-  <a class="btn wide" href="#add"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add paperwork</a>
-  <div id="finishedBox" style="margin-top:1.75rem" hidden>
+  <div class="row adders">
+    <a class="btn" href="#speak"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Say your tasks</a>
+    <a class="btn" href="#add"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add paperwork</a>
+  </div>
+  <div id="finishedBox" hidden>
     <h2>Finished</h2>
     <div id="finished"></div>
   </div>
@@ -118,6 +121,30 @@
   </form>
 </main>
 
+<main id="speak" class="view screen" hidden>
+  <a class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>My tasks</a>
+  <div class="stack">
+    <h1 id="speakTitle" tabindex="-1"></h1>
+    <p id="speakHeard"></p>
+    <div id="speakAsk" class="stack">
+      <p>For example: “Pay the school fees by Friday, and book a dentist visit.”</p>
+      <button id="speakMic" class="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span data-label>Tap and speak</span></button>
+      <form id="speakForm" class="stack">
+        <label style="width:100%">Or type it<textarea id="speakText" maxlength="1000"></textarea></label>
+        <button class="wide">Find my tasks</button>
+      </form>
+    </div>
+    <div id="speakProgress" class="progress wide" hidden></div>
+    <p id="speakStatus" class="status" role="status"></p>
+    <p id="speakError" class="error" role="alert"></p>
+    <form id="speakResults" class="stack" novalidate hidden>
+      <ul id="speakList" aria-label="Tasks I found"></ul>
+      <button class="main wide">Add these tasks</button>
+      <button id="speakAgain" class="wide" type="button">Start again</button>
+    </form>
+  </div>
+</main>
+
 <main id="task" class="view screen" hidden>
   <a class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>My tasks</a>
   <div id="taskBody" class="stack"></div>
@@ -135,7 +162,7 @@
     <button id="start" class="main" type="button">Start check-in</button>
     <a id="checkHome" class="btn" href="#tasks" hidden>Back to my tasks</a>
     <div id="answers" class="stack" hidden>
-      <button id="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span id="micLabel" data-label></span></button>
+      <button id="mic" class="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span id="micLabel" data-label></span></button>
       <div class="row">
         <button data-answer="I finished this step." type="button">Done</button>
         <button data-answer="Remind me tomorrow." type="button">Later</button>
