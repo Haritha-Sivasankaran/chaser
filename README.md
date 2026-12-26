@@ -14,32 +14,72 @@ then checks in with you by voice, in your language, until it is finished.
 5. **Do part of it for me:** it drafts the message, plans the phone call or lists what to gather, and leaves blanks for anything it doesn't know. You send it yourself.
 6. **Stay with me:** a 5, 10 or 25 minute timer keeps one step on screen, then Chaser asks how it went. Time running out never ticks a step.
 
-## Set it up
+## Set up Chaser
 
-You need [Node.js](https://nodejs.org) 22.9 or newer and a Sarvam API key from the [Sarvam dashboard](https://dashboard.sarvam.ai). There are no packages to install.
+You need [Git](https://git-scm.com) and [Node.js](https://nodejs.org) 22.9 or newer. To check, run `node --version`. There is nothing else to install.
 
-1. Get the code:
+**1. Download Chaser**
 
-   ```sh
-   git clone https://github.com/Haritha-Sivasankaran/chaser.git
-   cd chaser
-   ```
+```sh
+git clone https://github.com/Haritha-Sivasankaran/chaser.git
+cd chaser
+```
 
-2. Copy `.env.example` to a new file named `.env`, then put your key after `SARVAM_API_KEY=`. Git ignores `.env`, so your key stays on your computer. `GMAIL_CLIENT_ID` can stay empty.
+**2. Create the settings file**
 
-   ```sh
-   cp .env.example .env
-   ```
+Mac or Linux:
 
-3. Start Chaser:
+```sh
+cp .env.example .env
+```
 
-   ```sh
-   npm start
-   ```
+Windows:
 
-4. Open http://localhost:3000. If a task gives the error "SARVAM_API_KEY is not set", add the key to `.env` and start Chaser again.
+```bat
+copy .env.example .env
+```
 
-To use another port, set `PORT`. To run the tests, use `npm test`: they use a fake Sarvam, so they need no key and spend no credits.
+Open `.env` and put your Sarvam API key after `SARVAM_API_KEY=`. Leave the other line empty.
+
+**3. Start it**
+
+```sh
+npm start
+```
+
+**4. Open Chaser**
+
+Go to http://localhost:3000 in Chrome, choose **Say your tasks**, and allow the microphone. You can also type.
+
+To stop Chaser, press Ctrl+C in the terminal.
+
+### If something goes wrong
+
+- **"SARVAM_API_KEY is not set":** add the key to `.env`, save it, and start Chaser again.
+- **"running scripts is disabled on this system":** Windows PowerShell is blocking npm. Type `npm.cmd start` instead, or use Command Prompt.
+- **"address already in use":** another program is using port 3000. Start Chaser on port 4000 and open http://localhost:4000 instead.
+
+  Mac or Linux:
+
+  ```sh
+  PORT=4000 npm start
+  ```
+
+  Windows PowerShell:
+
+  ```powershell
+  $env:PORT = 4000; npm start
+  ```
+
+  Windows Command Prompt:
+
+  ```bat
+  set "PORT=4000" && npm start
+  ```
+
+- **The microphone is blocked:** allow it in the browser's site settings for this page, or type your tasks instead.
+
+`npm test` runs the tests and needs no key.
 
 ## Send an email reply
 
