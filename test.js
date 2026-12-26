@@ -321,7 +321,7 @@ test('help: drafts for the current step and blanks invented details', async () =
 });
 
 test('help: call and checklist need items, and at most five are kept', async () => {
-  const call = { kind: 'call', title: 'Call', body: 'Hello', items: ['a', ' ', 'b', 'c', 'd', 'e', 'f'] };
+  const call = { kind: 'call', title: 'Call', body: 'Hello', items: ['a', ' ', '[date].', 'b', 'c', 'd', 'e', 'f'] };
   fake.model = [{ ...call, items: [] }, call];
   assert.deepEqual((await post(help, { task: leak, language: 'hi-IN' })).body.items, ['a', 'b', 'c', 'd', 'e']);
   const bad = { kind: 'poem', title: 'x', body: 'x', items: [] };
