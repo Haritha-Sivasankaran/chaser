@@ -1,12 +1,12 @@
 import { SEND_SCOPE, encodeReply, sendReply } from './gmail.mjs';
-import { LANGUAGES, explain, fillPage, firstLanguage, loadLanguage, longDate, niceDate, t } from './i18n.mjs';
+import { LANGUAGES, explain, fillPage, firstLanguage, loadLanguage, longDate, niceDate, t, weekday } from './i18n.mjs';
+import { lastSevenDays, loadState, pickTask, tick } from './tasks.mjs';
 import { clock, pauseTimer, resumeTimer, startTimer, timeLeft } from './timer.mjs';
 
 const $ = (id) => document.getElementById(id);
 
 // Tasks live only in this browser.
-const saved = JSON.parse(localStorage.getItem('chaser') || '{}');
-const state = { language: saved.language || firstLanguage(navigator.languages), tasks: saved.tasks || [], timer: saved.timer || null };
+const state = loadState(JSON.parse(localStorage.getItem('chaser') || '{}'), firstLanguage(navigator.languages));
 const save = () => localStorage.setItem('chaser', JSON.stringify(state));
 
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -104,7 +104,7 @@ function markReplySent(task, messageId) {
     step = { text: t('sendEmailStep'), kind: 'email_reply' };
     task.steps.push(step);
   }
-  step.done = true;
+  tick(state, step, true, today());
   task.done = task.steps.every((item) => item.done);
   update(task);
 }
@@ -315,7 +315,7 @@ function helpBox(task) {
 
   const asked = el('div', { className: 'stack', hidden: true }, el('p', {}, el('strong', { textContent: t(HELP_ASK[help.kind]) })),
     el('div', { className: 'row' }, button(t('yes'), () => {
-      step.done = true;
+      tick(state, step, true, today());
       task.done = task.steps.every((s) => s.done);
       update(task);
       if (showing('task', task)) $('taskBody').querySelector('h1').focus();
@@ -545,16 +545,40 @@ function taskRows(tasks, chosenTask) {
   }));
 }
 
+let notThese = null; // tasks turned down since "Pick one for me" was pressed, or null when it was not
+function pickOne(turnedDown) {
+  notThese = turnedDown;
+  if (!pickTask(state.tasks, today(), notThese)) notThese = []; // every task was turned down, so start again
+  renderToday();
+  $('band').querySelector('.big').focus();
+  $('band').scrollIntoView({ block: 'nearest' });
+}
+$('pickOne').addEventListener('click', () => pickOne([]));
+
+function renderWins() {
+  const days = lastSevenDays(state.wins, today());
+  const week = days.reduce((sum, day) => sum + day.steps, 0);
+  $('winsText').textContent = week ? `${t('winsToday', { count: days[6].steps })}. ${t('winsWeek', { count: week })}.` : t('winsNone');
+  $('winsDays').hidden = !week;
+  $('wins').hidden = !week && !state.tasks.length; // nothing to say to someone who has just arrived
+  $('winsDays').replaceChildren(...days.map(({ date, steps }) => el('li', {},
+    el('span', { className: steps ? 'day some' : 'day', textContent: steps || '' }),
+    el('small', { textContent: weekday(new Date(date + 'T00:00'), 'short') }))));
+}
+
 function renderToday() {
   const hour = new Date().getHours();
   $('greeting').textContent = t(hour < 12 ? 'greetMorning' : hour < 17 ? 'greetAfternoon' : 'greetEvening');
   $('date').textContent = longDate();
-  const next = nextTask();
+  const picked = notThese && pickTask(state.tasks, today(), notThese);
+  const next = picked ? picked.task : nextTask();
   const others = openTasks().filter((x) => x !== next);
   if (next) {
     $('band').replaceChildren(
       el('p', { className: 'which' }, el('a', { href: `#task/${next.id}`, textContent: next.title }), el('br'), dueText(next)),
-      el('h2', { className: 'big', textContent: next.steps.find((s) => !s.done).text }),
+      el('h2', { className: 'big', tabIndex: -1, textContent: next.steps.find((s) => !s.done).text }),
+      ...(picked ? [el('p', { className: 'why' }, t(picked.why, { date: next.deadline && niceDate(next.deadline) }),
+        ...(picked.why === 'whyOnly' ? [] : [button(t('notThis'), () => pickOne([...notThese, next.id]))]))] : []),
       el('div', { className: 'row' },
         button(t('startTen'), () => stayWith(next, 10), { className: 'main', iconName: 'timer' }),
         button(t('doPart'), () => { autoHelp = true; location.hash = `#task/${next.id}`; }, { iconName: 'help' }),
@@ -566,7 +590,9 @@ function renderToday() {
       el('div', { className: 'row' }, el('a', { className: 'btn main', href: '#speak' }, icon('mic'), t('sayTasks'))));
   }
   $('soonBox').hidden = !next && !others.length;
-  $('soon').replaceChildren(others.length ? taskRows(others.slice(0, 4)) : el('p', { className: 'soft empty', textContent: t('noneSoon') }));
+  $('pickOne').hidden = !next || !others.length;
+  renderWins();
+  $('soon').replaceChildren(others.length ? taskRows(others.slice(0, 6)) : el('p', { className: 'soft empty', textContent: t('noneSoon') }));
 }
 
 // The list beside a task shows the tasks of the same kind: open ones, or finished ones.
@@ -589,7 +615,7 @@ function renderTask(task) {
     const box = el('input', { type: 'checkbox', id: `step${i}`, checked: step.done, disabled: step.kind === 'email_reply' && !!task.replySentId });
     const label = el('label', {}, box, el('span', { className: step.done ? 'done' : '', textContent: step.text }));
     box.addEventListener('change', () => {
-      step.done = box.checked;
+      tick(state, step, box.checked, today());
       task.done = task.steps.every((s) => s.done);
       save();
       if (step.done) label.classList.add('ticking');
@@ -635,7 +661,7 @@ function renderTask(task) {
     body.push(button(t('notFinished'), () => {
       task.done = false;
       const step = task.steps.findLast((s) => s.kind !== 'email_reply' || !task.replySentId);
-      if (step) step.done = false; else task.done = true;
+      if (step) tick(state, step, false, today()); else task.done = true;
       update();
     }));
   }
@@ -787,7 +813,7 @@ $('addForm').addEventListener('submit', async (e) => {
     if (read.draft_reply) taskSteps.push({ text: t('sendEmailStep'), kind: 'email_reply', done: false });
     const task = { id: crypto.randomUUID(), title: read.title, summary: read.summary, deadline: read.deadline,
       draftReply: read.draft_reply, ...(read.draft_reply && { replyTo: read.reply_to, replySubject: read.reply_subject || read.title, replyLanguage: docLanguage }),
-      steps: taskSteps, remindOn: '', done: false };
+      steps: taskSteps, remindOn: '', done: false, added: Date.now() };
     state.tasks.push(task);
     choose(null);
     update();
@@ -877,10 +903,10 @@ async function turn(input) {
 function applyAnswer(task, { intent, remind_on, say }) {
   if (intent === 'step_done') {
     const step = task.steps.find((s) => !s.done);
-    if (step) step.done = true;
+    if (step) tick(state, step, true, today());
     task.done = task.steps.every((s) => s.done);
   } else if (intent === 'task_done') {
-    task.steps.forEach((s) => (s.done = true));
+    task.steps.forEach((s) => tick(state, s, true, today()));
     task.done = true;
   }
   task.remindOn = intent === 'later' ? remind_on : '';
@@ -1070,14 +1096,20 @@ $('speakResults').addEventListener('submit', (e) => {
     : picked.some((task) => !task.title) ? t('errName') : '';
   if ($('speakError').textContent) return;
   state.tasks.push(...picked.map(({ title, summary, deadline, steps }) => ({ id: crypto.randomUUID(), title, summary, deadline,
-    draftReply: '', steps: steps.map((text) => ({ text, done: false })), remindOn: '', done: false })));
+    draftReply: '', steps: steps.map((text) => ({ text, done: false })), remindOn: '', done: false, added: Date.now() })));
   save();
   location.replace('#today');
 });
 
 // A sample task on the home page goes straight to its steps. They are saved only if the person adds them.
 let sample = '';
-document.querySelectorAll('[data-say]').forEach((link) => link.addEventListener('click', () => { sample = t(link.dataset.say); }));
+document.querySelectorAll('[data-say]').forEach((link) => link.addEventListener('click', (e) => {
+  if (!showing('speak')) return void (sample = t(link.dataset.say));
+  e.preventDefault(); // already on the page that does it
+  if ($('speakText').disabled) return;
+  $('speakText').value = t(link.dataset.say);
+  capture({ said: $('speakText').value });
+}));
 
 /* ---------- start ---------- */
 
@@ -1110,6 +1142,7 @@ function navigate() {
   if (recorder) recorder.instance.stop();
   replyAudio.pause();
   if (view !== 'done') $('voice').pause(); // the congratulation may finish on the done page
+  notThese = null;
   $('taskBody').replaceChildren(); // drops an unsent reply form, so nothing can be approved off screen
   route = { view, task };
 

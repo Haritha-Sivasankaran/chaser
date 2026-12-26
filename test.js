@@ -6,6 +6,7 @@ import checkin, { isEcho } from './api/checkin.js';
 import capture, { cleanTasks } from './api/capture.js';
 import { dayFromCode } from './lib/dates.js';
 import help, { blankUnknown } from './api/help.js';
+import { lastSevenDays, loadState, pickTask, tick } from './public/tasks.mjs';
 import { clock, pauseTimer, resumeTimer, startTimer, timeLeft } from './public/timer.mjs';
 import replyVoice from './api/reply-voice.js';
 import { indiaDate } from './lib/sarvam.js';
@@ -398,7 +399,7 @@ test('every language has the same words, names and gaps as English', async () =>
     if (file !== 'en.json') assert.ok(strings.stepsDone.indexOf('{total}') < strings.stepsDone.indexOf('{done}'), `${file} says "of 5, 2 done"`);
   }
   // Every key the page asks for exists, and none is left over.
-  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs');
+  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs');
   const asked = [...page.matchAll(/data-t(?:-\w+)?="(\w+)"|\bt\('(\w+)'/g)].map((m) => m[1] || m[2]);
   assert.deepEqual([...new Set(asked)].filter((key) => !english[key]), []);
   assert.deepEqual(Object.keys(english).filter((key) => !new RegExp(`['"]${key}['"]`).test(page) && !key.startsWith('err')), []);
@@ -423,4 +424,55 @@ test('a first visit uses the browser language when Chaser speaks it', async () =
   assert.equal(firstLanguage(['en-GB', 'hi-IN']), 'en-IN');
   assert.equal(firstLanguage(['fr-FR']), 'en-IN');
   assert.equal(firstLanguage(['bnt', 'kok-IN']), 'en-IN'); // three-letter codes are other languages
+});
+
+const job = (id, deadline, added, step, more) => ({ id, deadline, added, steps: [{ text: 'x', done: true }, { text: step, done: false }], done: false, remindOn: '', ...more });
+
+test('pick one for me: date, then longest wait, then shortest step, and says why', () => {
+  const day = '2026-12-27';
+  const pick = (tasks, skipped) => { const got = pickTask(tasks, day, skipped); return got && [got.task.id, got.why]; };
+  const late = job('late', '2026-12-20', 5, 'aaaa');
+  const now = job('now', day, 4, 'aaaa');
+  const soon = job('soon', '2026-12-30', 3, 'aaaa');
+  const old = job('old', '', 1, 'aaaaaaaa');
+  const long = job('long', '', 2, 'aaaaaaaa');
+  const short = job('short', '', 2, 'aa');
+  const all = [short, long, old, soon, now, late];
+  assert.deepEqual(pick(all), ['late', 'whyLate']);
+  assert.deepEqual(pick(all, ['late']), ['now', 'whyToday']);
+  assert.deepEqual(pick(all, ['late', 'now']), ['soon', 'whyDate']);
+  assert.deepEqual(pick(all, ['late', 'now', 'soon']), ['old', 'whyWaited']);
+  assert.deepEqual(pick(all, ['late', 'now', 'soon', 'old']), ['short', 'whyShort']);
+  assert.equal(pick(all, all.map((x) => x.id)), null);
+  assert.deepEqual(pick([soon, job('same', '2026-12-30', 1, 'a')]), ['same', 'whyWaited']); // the date does not decide it
+  assert.deepEqual(pick([long]), ['long', 'whyOnly']);
+  assert.deepEqual(pick([job('before', '', undefined, 'aaaaaaaaa'), short]), ['before', 'whyWaited']); // saved by an older version
+  assert.equal(pick([{ ...soon, done: true }, { ...late, remindOn: '2026-12-29' }]), null); // finished, or put off until later
+});
+
+test('small wins: counts each step on its day, forgives a mistaken tick, keeps seven days', () => {
+  const state = loadState({}, 'en-IN');
+  const [a, b] = [{ text: 'a', done: false }, { text: 'b', done: false }];
+  tick(state, a, true, '2026-12-26');
+  tick(state, a, true, '2026-12-27'); // already ticked
+  tick(state, b, true, '2026-12-27');
+  assert.deepEqual(state.wins, { '2026-12-26': 1, '2026-12-27': 1 });
+  tick(state, a, false, '2026-12-27'); // comes off the day it was ticked
+  assert.deepEqual(state.wins, { '2026-12-27': 1 });
+  assert.deepEqual(a, { text: 'a', done: false });
+  const row = lastSevenDays(state.wins, '2027-01-02');
+  assert.deepEqual([row.length, row[0], row[6]], [7, { date: '2026-12-27', steps: 1 }, { date: '2027-01-02', steps: 0 }]);
+  tick(state, a, true, '2027-01-03');
+  assert.deepEqual(state.wins, { '2027-01-03': 1 });
+  tick(state, b, false, '2027-01-03'); // its day is no longer kept
+  assert.deepEqual(state.wins, { '2027-01-03': 1 });
+});
+
+test('tasks saved by an older version load with nothing lost', () => {
+  const saved = { language: 'ta-IN', tasks: [{ id: '1', title: 'Old', steps: [{ text: 'a', done: true }], done: true, draftReply: 'Hi', replySentId: 'm1' }], timer: { taskId: '1' } };
+  const state = loadState(JSON.parse(JSON.stringify(saved)), 'en-IN');
+  assert.deepEqual(state, { ...saved, wins: {} });
+  tick(state, state.tasks[0].steps[0], false, '2026-12-27'); // ticked before wins were counted
+  assert.deepEqual(state.wins, {});
+  assert.deepEqual(loadState({}, 'hi-IN'), { language: 'hi-IN', tasks: [], timer: null, wins: {} });
 });

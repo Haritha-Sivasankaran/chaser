@@ -117,11 +117,20 @@
   "greetEvening": "greeting",
   "startTen": "button: start a 10 minute timer",
   "checkIn": "button: talk about how the task is going",
-  "dueSoon": "heading: tasks whose last date is near",
+  "dueSoon": "heading: other tasks to do soon",
   "seeAll": "link: list of all tasks",
   "nowStep": "heading above the current step",
   "laterSteps": "heading above the steps that come later",
   "finishedSteps": "heading: steps already finished, with their number",
   "backToday": "link: return to today's page",
-  "navDone": "very short menu label, one word: finished tasks"
+  "navDone": "very short menu label, one word: finished tasks",
+  "quickTitle": "heading above everyday tasks to tap",
+  "quickDoctor": "everyday task",
+  "quickRenew": "everyday task: renew a paper such as a passport",
+  "quickReply": "everyday task: reply to a message",
+  "quickClean": "everyday task: clean one small corner of a room",
+  "quickBill": "everyday task",
+  "pickOne": "button: choose one task for me",
+  "notThis": "button: choose a different task",
+  "winsTitle": "heading: small successes"
 }

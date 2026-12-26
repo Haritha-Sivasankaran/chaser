@@ -13,6 +13,8 @@ then checks in with you by voice, in your language, until it is finished.
 4. **Answer by voice, text or button:** "done" ticks the step, "later" sets a new day, "I'm stuck" gives you a smaller step.
 5. **Do part of it for me:** it drafts the message, plans the phone call or lists what to gather, and leaves blanks for anything it doesn't know. You send it yourself.
 6. **Stay with me:** a 5, 10 or 25 minute timer keeps one step on screen, then Chaser asks how it went. Time running out never ticks a step.
+7. **Quick starts and Pick one for me:** tap an everyday task such as "Pay a bill", or let Chaser choose one of yours and say why.
+8. **Small wins:** see how many steps you finished today and over the last seven days.
 
 ## Set up Chaser
 

@@ -134,6 +134,23 @@
   <section id="soonBox">
     <div class="head"><h2 data-t="dueSoon"></h2><a class="textlink" href="#tasks" data-t="seeAll"></a></div>
     <div id="soon"></div>
+    <button id="pickOne" type="button" data-t="pickOne"></button>
+  </section>
+  <section id="wins">
+    <h2 data-t="winsTitle"></h2>
+    <p id="winsText"></p>
+    <ol id="winsDays"></ol>
+  </section>
+  <section id="quick">
+    <h2 data-t="quickTitle"></h2>
+    <ul class="quick">
+      <li><a class="btn" href="#speak" data-say="exBank" data-t="exBank"></a></li>
+      <li><a class="btn" href="#speak" data-say="quickDoctor" data-t="quickDoctor"></a></li>
+      <li><a class="btn" href="#speak" data-say="quickRenew" data-t="quickRenew"></a></li>
+      <li><a class="btn" href="#speak" data-say="quickReply" data-t="quickReply"></a></li>
+      <li><a class="btn" href="#speak" data-say="quickClean" data-t="quickClean"></a></li>
+      <li><a class="btn" href="#speak" data-say="quickBill" data-t="quickBill"></a></li>
+    </ul>
   </section>
 </div>
 
@@ -175,6 +192,15 @@
         <label style="width:100%"><span data-t="orType"></span><textarea id="speakText" maxlength="1000"></textarea></label>
         <button class="wide" data-t="findTasks"></button>
       </form>
+    <h2 data-t="quickTitle"></h2>
+    <ul class="quick">
+      <li><a class="btn" href="#speak" data-say="exBank" data-t="exBank"></a></li>
+      <li><a class="btn" href="#speak" data-say="quickDoctor" data-t="quickDoctor"></a></li>
+      <li><a class="btn" href="#speak" data-say="quickRenew" data-t="quickRenew"></a></li>
+      <li><a class="btn" href="#speak" data-say="quickReply" data-t="quickReply"></a></li>
+      <li><a class="btn" href="#speak" data-say="quickClean" data-t="quickClean"></a></li>
+      <li><a class="btn" href="#speak" data-say="quickBill" data-t="quickBill"></a></li>
+    </ul>
     </div>
     <div id="speakProgress" class="progress wide" hidden></div>
     <p id="speakStatus" class="status" role="status"></p>
