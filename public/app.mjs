@@ -283,7 +283,7 @@ function renderTasks() {
     button('Start check-in', () => startCheckin(next), { className: 'main wide', iconName: 'mic' }),
   ] : [
     el('h2', { textContent: open.length ? 'Nothing to chase today' : 'Nothing waiting' }),
-    el('p', { textContent: open.length ? 'You asked to be reminded later. Open a task below if you want to start now.' : 'Say what you’ve been putting off, or add a bill, notice or letter. Chaser will break it into small steps.' }),
+    el('p', { textContent: open.length ? 'You asked to be reminded later. Open a task below if you want to start now.' : 'Say what you’ve been putting off. Chaser will break it into small steps.' }),
   ]));
   $('open').replaceChildren(open.length ? taskRows(open) : el('p', { className: 'soft empty', textContent: 'Nothing pending.' }));
   $('finished').replaceChildren(...(finished.length ? [taskRows(finished)] : []));
@@ -744,7 +744,7 @@ $('speakResults').addEventListener('submit', (e) => {
 
 /* ---------- start ---------- */
 
-const TITLES = { about: 'Your paperwork, chased until it’s done', tasks: 'My tasks', add: 'Add paperwork', speak: 'Say your tasks' };
+const TITLES = { about: 'The thing you keep putting off, chased until it’s done', tasks: 'My tasks', add: 'Add paperwork', speak: 'Say your tasks' };
 let route = {};
 
 function navigate() {

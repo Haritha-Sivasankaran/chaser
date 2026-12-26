@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Chaser turns a photo of a bill, notice or letter into small steps, then talks you through them in your language.">
+<meta name="description" content="Say what you’ve been putting off. Chaser breaks it into small steps, then checks in by voice, in your language, until it’s finished.">
 <title>Chaser</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230b5d56'/%3E%3Cpath d='M6 12l4 4 8-8' fill='none' stroke='%23ffc53d' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,21 +29,24 @@
 <main id="about" class="view" hidden>
   <div class="hero">
     <div class="inner">
-      <div class="bar"><span class="brand">Chaser</span></div>
+      <div class="bar"><span class="brand">Chaser</span><a class="back" href="#tasks">My tasks</a></div>
       <div class="hero-grid">
         <div>
-          <h1 tabindex="-1">Your paperwork, chased until it’s done</h1>
-          <p class="lead">Take a photo of a bill, notice or letter. Chaser turns it into small steps, then talks you through them in your language.</p>
+          <h1 tabindex="-1">The thing you keep putting off, chased until it’s done</h1>
+          <p class="lead">Say what’s on your mind. Chaser breaks it into small steps, then checks in by voice, in your language, until it’s finished.</p>
           <div class="row">
-            <a class="btn main" href="#add">Add your first document</a>
-            <a class="btn" href="#tasks">Open my tasks</a>
+            <a class="btn main" href="#speak"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Say your tasks</a>
+            <a class="btn" href="#add"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>Add a photo or PDF</a>
           </div>
         </div>
         <div class="art">
-          <div class="bill" role="img" aria-label="A made-up electricity bill for 1,375 rupees, due 31 December">
-            <h3>Electricity bill</h3>
-            <dl><dt>Units used</dt><dd>242</dd><dt>Charges</dt><dd>₹1,310</dd><dt>Tax</dt><dd>₹65</dd>
-              <dt class="total">Amount due</dt><dd class="total">₹1,375</dd><dt>Due date</dt><dd>31 Dec</dd></dl>
+          <div class="note" role="img" aria-label="A made-up list of tasks: call the bank, which is done, book a dentist visit, and pay the electricity bill">
+            <h3>Putting off</h3>
+            <ul>
+              <li class="ticked"><span class="box"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>Call the bank</li>
+              <li><span class="box"></span>Book a dentist visit</li>
+              <li><span class="box"></span>Pay the electricity bill</li>
+            </ul>
           </div>
           <div class="bubble">
             <p lang="hi">बिजली का बिल 31 दिसंबर तक भरना है। क्या अभी बिल निकाल लें?</p>
@@ -55,11 +58,11 @@
   </div>
   <div class="white">
     <div class="inner">
-      <h2>From a pile of paper to finished</h2>
+      <h2>From “I’ll do it later” to finished</h2>
       <ol class="how">
-        <li><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><h3>Show it the paper</h3><p>Take a photo or choose a PDF. For anything else, just say what you’ve been putting off.</p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><h3>Say it or snap it</h3><p>Say or type what you’ve been putting off. If it’s a bill, notice or letter, take a photo or choose a PDF.</p></li>
         <li><svg class="icon" aria-hidden="true"><use href="#i-steps"/></svg><h3>Do one small step</h3><p>You get a few plain steps. The first one takes under two minutes.</p></li>
-        <li><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><h3>Answer by voice</h3><p>Chaser asks how it’s going. Say you’re done, ask for later, or say you’re stuck.</p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><h3>Answer by voice</h3><p>Chaser asks how it’s going. Say you’re done, ask for later, or say you’re stuck.</p></li>
       </ol>
     </div>
   </div>
@@ -74,7 +77,7 @@
     <ul class="control">
       <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Your tasks are saved only in this browser. There is no account to make.</span></li>
       <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Your documents, task details and what you say are sent to Sarvam AI to be read and understood.</span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Chaser never pays a bill. It sends an email only after you approve it.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Chaser never pays or books anything for you. It sends an email only after you approve it.</span></li>
     </ul>
   </div>
   <footer><div class="inner">Built with Sarvam AI for the Year-End Hackathon</div></footer>
@@ -90,7 +93,7 @@
   <h2>To do</h2>
   <div id="open"></div>
   <div class="row adders">
-    <a class="btn" href="#speak"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Say your tasks</a>
+    <a class="btn main" href="#speak"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Say your tasks</a>
     <a class="btn" href="#add"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add paperwork</a>
   </div>
   <div id="finishedBox" hidden>

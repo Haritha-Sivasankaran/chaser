@@ -1,11 +1,11 @@
 # Chaser
 
-Take a photo of a bill, notice or letter, or say what you’ve been putting off. Chaser turns it into a task with small
-steps, then checks in with you by voice, in your language, until it is finished.
+Say what you’ve been putting off, from calling the bank to booking a dentist visit. Chaser breaks it into small steps,
+then checks in with you by voice, in your language, until it is finished.
 
 1. **Say your tasks:** tell it what you’ve been putting off, in your language, and pick which tasks to keep.
-2. **Add paperwork:** a photo or PDF becomes a title, a summary, a deadline, two to five small steps and a draft reply.
-3. **Check in:** it tells you what is due and asks you to do one step now.
+2. **Or add paperwork:** a photo or PDF of a bill, notice or letter becomes a title, a summary, a deadline, two to five small steps and a draft reply.
+3. **Check in:** it reminds you what needs doing and asks you to do one step now.
 4. **Answer by voice, text or button:** "done" ticks the step, "later" sets a new day, "I'm stuck" gives you a smaller step.
 
 ## Send an email reply

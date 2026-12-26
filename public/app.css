@@ -117,10 +117,13 @@ button.mic:hover:not(:disabled) { box-shadow: none; }
 .hero h1 { font-size: clamp(2.3rem, 6vw, 3.9rem); line-height: 1.08; }
 .hero p.lead { margin: 1rem 0 1.75rem; font-size: 1.2rem; max-width: 34rem; }
 .art { position: relative; max-width: 24rem; width: 100%; margin: 0 auto; padding: 0 0 9rem; }
-.bill { width: 78%; padding: 1.25rem; background: #fff; border: 2px solid var(--ink); border-radius: 6px; transform: rotate(-5deg); }
-.bill dl { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; margin: .75rem 0 0; }
-.bill dd { margin: 0; font-weight: 700; text-align: right; }
-.bill .total { border-top: 2px solid var(--line); padding-top: .35rem; }
+.note { width: 82%; padding: 1.25rem; background: #fff; border: 2px solid var(--ink); border-radius: 6px; transform: rotate(-5deg); }
+.note ul { display: grid; gap: .75rem; list-style: none; margin: .75rem 0 0; padding: 0; }
+.note li { display: flex; align-items: center; gap: .6rem; }
+.note .box { flex: none; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 2px solid var(--green); border-radius: 5px; }
+.note .ticked { color: var(--soft); text-decoration: line-through; }
+.note .ticked .box { color: #fff; background: var(--green); }
+.note .icon { width: 1.1rem; height: 1.1rem; stroke-width: 3; }
 .bubble { position: absolute; right: 0; bottom: 0; width: 82%; padding: 1rem 1.1rem; background: var(--green); color: #fff; border-radius: 12px 12px 0 12px; }
 .bubble p:first-child { font: 700 1.15rem/1.4 "Baloo 2", "Nirmala UI", sans-serif; }
 .bubble p + p { margin-top: .35rem; font-size: 1rem; }
