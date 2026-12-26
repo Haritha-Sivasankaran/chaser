@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import explain from './api/explain.js';
 import checkin, { isEcho } from './api/checkin.js';
 import capture, { cleanTasks } from './api/capture.js';
+import { dayFromCode } from './lib/dates.js';
 import replyVoice from './api/reply-voice.js';
 import { indiaDate } from './lib/sarvam.js';
 
@@ -228,13 +229,13 @@ const found = { title: 'Pay fees', summary: 's', steps: ['Open the app', 'Pay'],
 test('capture: speech becomes a clean list of tasks', async () => {
   fake.transcript = 'Fees by Friday, and dentist';
   const friday = indiaDate(5);
-  fake.model = { no_task_reason: '', tasks: [{ ...found, deadline: friday, deadline_words: 'by friday', extra: 'x' }, { ...found, title: ' ' }, { title: 'No steps' }, null] };
+  fake.model = { no_task_reason: '', tasks: [{ ...found, deadline_day: 'in_5_days', deadline_words: 'by friday', extra: 'x' }, { ...found, title: ' ' }, { title: 'No steps' }, null] };
   const res = await post(capture, { language: 'hi-IN', audio: 'aGk=', audioType: 'audio/webm;codecs=opus' });
   assert.equal(res.code, 200);
   assert.deepEqual(res.body, { heard: 'Fees by Friday, and dentist', tasks: [{ ...found, deadline: friday }] });
   assert.deepEqual(paths(), ['/speech-to-text', '/v2/chat/completions']);
   const { messages } = JSON.parse(calls.at(-1).body);
-  assert.ok(messages[0].content.includes(`${indiaDate()} (today)`) && messages[0].content.includes('Hindi'));
+  assert.ok(messages[0].content.includes('in Hindi') && messages[0].content.includes('कल means tomorrow'));
   assert.match(messages[1].content, /^<speech>\nFees by Friday, and dentist\n<\/speech>$/);
 });
 
@@ -244,20 +245,16 @@ test('capture: typed text skips listening', async () => {
   assert.deepEqual(paths(), ['/v2/chat/completions']);
 });
 
-test('capture: at most five tasks, four steps, and no bad or past dates', () => {
-  const dated = (deadline) => cleanTasks([{ ...found, deadline, deadline_words: 'today' }], 'pay it today')[0].deadline;
+test('capture: at most five tasks, and four steps', () => {
   const many = cleanTasks(Array(7).fill({ ...found, steps: ['a', '', 3, 'b', 'c', 'd', 'e'] }), 'x');
   assert.equal(many.length, 5);
   assert.deepEqual(many[0].steps, ['a', 'b', 'c', 'd']);
-  assert.equal(dated('Friday'), '');
-  assert.equal(dated(indiaDate(-1)), '');
-  assert.equal(dated(indiaDate()), indiaDate());
 });
 
 test('capture: a date needs words that were really said, for one task only', () => {
   const heard = 'मुझे शुक्रवार तक स्कूल फीस भरनी है, और दाँत के डॉक्टर से समय लेना है।';
   const deadline = indiaDate(3);
-  const dates = (...words) => cleanTasks(words.map((deadline_words) => ({ ...found, deadline, deadline_words })), heard).map((t) => t.deadline);
+  const dates = (...words) => cleanTasks(words.map((deadline_words) => ({ ...found, deadline_day: 'in_3_days', deadline: '2020-01-01', deadline_words })), heard).map((t) => t.deadline);
   assert.deepEqual(dates('शुक्रवार तक', 'शुक्रवार तक'), [deadline, '']);
   assert.deepEqual(dates('सोमवार', '', undefined, 'शुक्र'), ['', '', '', '']);
 });
@@ -289,4 +286,24 @@ test('capture: blank tasks are retried, then reported', async () => {
   assert.equal((await post(capture, { language: 'en-IN', said: 'pay fees' })).code, 200);
   fake.model = [blank, blank];
   assert.equal((await post(capture, { language: 'en-IN', said: 'pay fees' })).code, 502);
+});
+
+test('dates: codes become the right day', () => {
+  const sunday = '2026-12-27';
+  const wednesday = '2026-12-30';
+  const friday = '2027-01-01';
+  for (const [code, today, want] of [
+    ['today', sunday, '2026-12-27'], ['tomorrow', sunday, '2026-12-28'], ['day_after_tomorrow', sunday, '2026-12-29'],
+    ['tomorrow', '2026-12-31', '2027-01-01'], ['day_after_tomorrow', '2026-12-30', '2027-01-01'],
+    ['tomorrow', '2027-02-28', '2027-03-01'], ['tomorrow', '2028-02-28', '2028-02-29'], ['tomorrow', '2027-04-30', '2027-05-01'],
+    ['in_10_days', sunday, '2027-01-06'], ['in_1_day', sunday, '2026-12-28'], ['in_0_days', sunday, sunday], ['in_365_days', sunday, '2027-12-27'],
+    ['fri', sunday, '2027-01-01'], ['fri', wednesday, '2027-01-01'], ['this_fri', wednesday, '2027-01-01'], ['mon', sunday, '2026-12-28'],
+    ['sat', sunday, '2027-01-02'], ['fri', friday, '2027-01-08'], ['sun', sunday, '2027-01-03'], ['thu', friday, '2027-01-07'],
+    ['next_fri', wednesday, '2027-01-08'], ['next_mon', wednesday, '2027-01-04'], ['next_fri', sunday, '2027-01-01'],
+    ['next_fri', friday, '2027-01-08'], ['next_sun', friday, '2027-01-10'],
+    ['5_jan', sunday, '2027-01-05'], ['31_dec', sunday, '2026-12-31'], ['27_dec', sunday, sunday], ['26_dec', sunday, '2027-12-26'],
+    ['05_jan_2027', sunday, '2027-01-05'], ['29_feb', sunday, '2028-02-29'], ['29_feb', '2096-03-01', '2104-02-29'], [' Tomorrow ', sunday, '2026-12-28'],
+  ]) assert.equal(dayFromCode(code, today), want, `${code} on ${today}`);
+  for (const code of ['', 'none', undefined, null, 5, {}, 'soon', 'friday', 'jan', '31_feb', '0_jan', '32_jan', '5_foo', '5_jan_2026',
+    '2026-12-28', 'in_-1_days', 'in_x_days', 'in_1000_days', 'next_week']) assert.equal(dayFromCode(code, sunday), '', String(code));
 });
