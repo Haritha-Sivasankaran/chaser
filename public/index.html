@@ -154,6 +154,22 @@
   <div id="taskBody" class="stack"></div>
 </main>
 
+<main id="focus" class="view screen on-green" hidden>
+  <a id="focusBack" class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Back to the task</a>
+  <div class="stack">
+    <p>Just this one step</p>
+    <h1 id="focusStep" tabindex="-1"></h1>
+    <div id="ring"><span id="focusTime" role="timer"></span></div>
+    <p id="focusState" role="status"></p>
+    <div class="row">
+      <button id="focusPause" type="button"></button>
+      <button id="focusDone" type="button">I’m done early</button>
+      <button id="focusStuck" type="button">I’m stuck</button>
+    </div>
+    <p>Keep this page open. Your phone may not play a sound while it’s locked, but the time still counts.</p>
+  </div>
+</main>
+
 <main id="checkin" class="view screen" hidden>
   <a id="checkBack" class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Back to the task</a>
   <div class="stack">
@@ -192,6 +208,8 @@
   </div>
 </main>
 
+<a id="timerBar" hidden></a>
+<p id="timerNews" class="vh" role="status"></p>
 <audio id="voice" hidden></audio>
 <script type="module" src="/app.mjs"></script>
 </body>

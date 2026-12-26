@@ -15,7 +15,7 @@ export function isEcho(heard, lastSaid) {
   return answer.length >= 5 && answer.filter((w) => said.has(w)).length / answer.length >= 0.7;
 }
 
-export default endpoint(async ({ task, language, lastSaid = '', audio, audioType = '', answer = '' }) => {
+export default endpoint(async ({ task, language, lastSaid = '', audio, audioType = '', answer = '', worked = false }) => {
   if (!task?.title || !Array.isArray(task.steps)) return { code: 400, error: 'No task to check in on.' };
   if (!LANGUAGES[language]) return { code: 400, error: 'Choose a listed language.' };
 
@@ -55,7 +55,9 @@ export default endpoint(async ({ task, language, lastSaid = '', audio, audioType
     result = await decide(
       'opening',
       { say: text },
-      style + 'Say what needs doing, and when it is due if there is a deadline, then ask them to do current_step right now. Do not mention any other step.',
+      style + (worked
+        ? 'They have just spent some time on current_step. Ask warmly how it went and whether current_step is finished. Do not assume that it is, and do not mention any other step.'
+        : 'Say what needs doing, and when it is due if there is a deadline, then ask them to do current_step right now. Do not mention any other step.'),
       facts + '\nDo not copy the facts. Reply with the "say" object only.',
       (r) => r.say?.trim(),
     );

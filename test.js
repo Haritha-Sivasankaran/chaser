@@ -6,6 +6,7 @@ import checkin, { isEcho } from './api/checkin.js';
 import capture, { cleanTasks } from './api/capture.js';
 import { dayFromCode } from './lib/dates.js';
 import help, { blankUnknown } from './api/help.js';
+import { clock, pauseTimer, resumeTimer, startTimer, timeLeft } from './public/timer.mjs';
 import replyVoice from './api/reply-voice.js';
 import { indiaDate } from './lib/sarvam.js';
 
@@ -347,4 +348,33 @@ test('help: bad input never reaches Sarvam', async () => {
   delete process.env.DAILY_TALKS;
   assert.equal(over.code, 429);
   assert.deepEqual(calls, []);
+});
+
+test('timer: counts from the saved end time, through pauses and reloads', () => {
+  const at = 1_000_000;
+  const min = 60000;
+  let timer = startTimer(10, at);
+  assert.equal(timeLeft(timer, at), 10 * min);
+  timer = JSON.parse(JSON.stringify(timer)); // a refresh
+  assert.equal(timeLeft(timer, at + 4 * min), 6 * min);
+  timer = pauseTimer(timer, at + 4 * min);
+  assert.equal(timeLeft(timer, at + 500 * min), 6 * min);
+  assert.equal(timeLeft(pauseTimer(timer, at + 600 * min), at + 700 * min), 6 * min);
+  timer = resumeTimer(JSON.parse(JSON.stringify(timer)), at + 500 * min);
+  assert.equal(timeLeft(timer, at + 505 * min), min);
+  assert.equal(timeLeft(timer, at + 506 * min), 0);
+  assert.equal(timeLeft(timer, at + 9999 * min), 0);
+  assert.equal(timeLeft(timer, at - 9999 * min), 10 * min); // the device clock was moved back
+  assert.deepEqual([600000, 65000, 60001, 59000, 1, 0].map(clock), ['10:00', '1:05', '1:01', '0:59', '0:01', '0:00']);
+});
+
+test('checkin: after a timer it asks how the step went and ticks nothing', async () => {
+  calls = [];
+  fake.model = { say: 'How did it go?' };
+  const res = await post(checkin, { task: leak, language: 'en-IN', worked: true });
+  assert.equal(res.code, 200);
+  assert.equal(res.body.intent, undefined);
+  const { messages } = JSON.parse(calls[0].body);
+  assert.match(messages[0].content, /just spent some time on current_step/);
+  assert.match(messages[1].content, /"current_step":"Message the landlord"/);
 });

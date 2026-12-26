@@ -1,4 +1,5 @@
 import { SEND_SCOPE, encodeReply, sendReply } from './gmail.mjs';
+import { clock, pauseTimer, resumeTimer, startTimer, timeLeft } from './timer.mjs';
 
 const $ = (id) => document.getElementById(id);
 const LANGUAGES = { 'en-IN': 'English', 'hi-IN': 'हिन्दी', 'ta-IN': 'தமிழ்', 'te-IN': 'తెలుగు', 'kn-IN': 'ಕನ್ನಡ',
@@ -6,7 +7,7 @@ const LANGUAGES = { 'en-IN': 'English', 'hi-IN': 'हिन्दी', 'ta-IN': 
 
 // Tasks live only in this browser.
 const saved = JSON.parse(localStorage.getItem('chaser') || '{}');
-const state = { language: saved.language || 'en-IN', tasks: saved.tasks || [] };
+const state = { language: saved.language || 'en-IN', tasks: saved.tasks || [], timer: saved.timer || null };
 const save = () => localStorage.setItem('chaser', JSON.stringify(state));
 
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -391,6 +392,128 @@ function helpBox(task) {
     el('label', {}, 'Language', picker), again, error);
 }
 
+/* ---------- stay with me ---------- */
+
+// The timer belongs to one step. It is dropped if that step is ticked, the task goes, or it ran out hours ago.
+function timerTask() {
+  const { timer } = state;
+  if (!timer) return null;
+  const task = state.tasks.find((t) => t.id === timer.taskId);
+  const step = task?.steps.find((s) => !s.done);
+  const forgotten = timer.paused === null && Date.now() - timer.endsAt > 6 * 3600000;
+  if (step?.text === timer.step && !forgotten) return task;
+  state.timer = null;
+  save();
+  return null;
+}
+
+function stayRow(task) {
+  return el('div', { className: 'stack' }, el('h2', { textContent: 'Stay with me while I do it' }),
+    el('div', { className: 'row' }, ...[5, 10, 25].map((minutes) => button(`${minutes} minutes`, () => {
+      const other = timerTask();
+      if (other && other !== task && !confirm(`Stop the timer for "${other.title}" and start this one?`)) return;
+      state.timer = { ...startTimer(minutes, Date.now()), taskId: task.id, step: task.steps.find((s) => !s.done).text };
+      save();
+      readyChime();
+      location.hash = `#focus/${task.id}`;
+    }))));
+}
+
+let sound = null;
+let rang = null; // the timer that has already rung, so it rings once
+function readyChime() { // browsers allow sound only after a tap, so this runs on one
+  try {
+    sound ??= new AudioContext();
+    sound.resume().catch(() => {});
+  } catch {} // no sound: the screen still says that time is up
+}
+function chime() {
+  if (sound?.state !== 'running' || recorder) return;
+  [523, 659].forEach((pitch, i) => {
+    const at = sound.currentTime + i * 0.35;
+    const tone = new OscillatorNode(sound, { frequency: pitch });
+    const volume = new GainNode(sound, { gain: 0 });
+    volume.gain.linearRampToValueAtTime(0.2, at + 0.05);
+    volume.gain.linearRampToValueAtTime(0, at + 1.2);
+    tone.connect(volume).connect(sound.destination);
+    tone.start(at);
+    tone.stop(at + 1.3);
+  });
+}
+
+let wakeLock = null;
+let askingLock = false;
+async function keepAwake() {
+  const wanted = () => showing('focus') && !document.hidden && state.timer?.paused === null;
+  if (!wanted()) {
+    wakeLock?.release().catch(() => {});
+    wakeLock = null;
+  } else if (navigator.wakeLock && !askingLock && (!wakeLock || wakeLock.released)) {
+    askingLock = true;
+    wakeLock = await navigator.wakeLock.request('screen').catch(() => null); // refused on low battery, for example
+    askingLock = false;
+    if (!wanted()) keepAwake();
+  }
+}
+
+function askHowItWent(task) {
+  state.timer = null;
+  save();
+  autoStart = worked = true;
+  location.replace(`#checkin/${task.id}`);
+}
+
+// Runs every half second and on every screen change. All it reads is the saved end time.
+function drawTimer() {
+  const task = timerTask();
+  const onFocus = showing('focus');
+  $('timerBar').hidden = !task || onFocus;
+  if (!task) {
+    $('timerNews').textContent = '';
+    if (onFocus) location.replace(`#task/${route.task.id}`);
+    return;
+  }
+  const { timer } = state;
+  const left = timeLeft(timer, Date.now());
+  const up = left === 0;
+  if (up && rang !== timer.endsAt) {
+    rang = timer.endsAt;
+    chime();
+  }
+  if (onFocus && up) return askHowItWent(task);
+  if (onFocus) {
+    $('focusTime').textContent = clock(left);
+    $('ring').style.setProperty('--left', `${(left / timer.total) * 100}%`);
+    const words = timer.paused === null ? '' : 'Paused';
+    if ($('focusState').textContent !== words) $('focusState').textContent = words;
+    $('focusPause').textContent = timer.paused === null ? 'Pause' : 'Carry on';
+    return;
+  }
+  $('timerBar').href = `#focus/${task.id}`;
+  $('timerBar').className = up ? 'up' : '';
+  $('timerBar').textContent = up ? 'Time’s up. Tell me how it went' : `${clock(left)} ${timer.paused === null ? 'left' : 'paused'} · ${timer.step}`;
+  const news = up ? 'Time’s up. Tell me how it went.' : '';
+  if ($('timerNews').textContent !== news) $('timerNews').textContent = news;
+}
+
+$('focusPause').addEventListener('click', () => {
+  if (!timerTask()) return;
+  state.timer = (state.timer.paused === null ? pauseTimer : resumeTimer)(state.timer, Date.now());
+  save();
+  readyChime();
+  drawTimer();
+  keepAwake();
+});
+$('focusDone').addEventListener('click', () => askHowItWent(route.task));
+$('focusStuck').addEventListener('click', () => {
+  if (!timerTask()) return;
+  if (state.timer.paused === null) state.timer = pauseTimer(state.timer, Date.now());
+  save();
+  autoHelp = true;
+  location.hash = `#task/${route.task.id}`;
+});
+$('timerBar').addEventListener('click', readyChime);
+
 /* ---------- screens ---------- */
 
 function icon(name) {
@@ -466,6 +589,7 @@ function renderTask(task) {
     }));
   } else {
     body.push(button('Talk me through it', () => startCheckin(task), { className: 'main', iconName: 'mic' }));
+    if (current && timerTask() !== task) body.push(stayRow(task));
     if (current) body.push(helpBox(task));
   }
   if (task.draftReply || task.replySubject !== undefined) {
@@ -477,6 +601,7 @@ function renderTask(task) {
     if (!confirm(`Delete "${task.title}"? This can't be undone.`)) return;
     state.tasks = state.tasks.filter((t) => t !== task);
     save();
+    drawTimer();
     location.replace('#tasks');
   }, { className: 'danger', iconName: 'trash' }));
   $('taskBody').replaceChildren(...body);
@@ -502,6 +627,7 @@ function update(changed) {
   if (changed?.done && showing('task', changed)) return location.replace(`#done/${changed.id}`);
   if (showing('tasks')) renderTasks();
   if (showing('task')) renderTask(route.task);
+  drawTimer();
 }
 
 function downloadReminder(task) {
@@ -627,6 +753,7 @@ $('addForm').addEventListener('submit', async (e) => {
 
 let visit = 0;          // goes up with every screen change, so late answers for an old screen are dropped
 let autoStart = false;  // true when a button opened the check-in, so it may speak straight away
+let worked = false;     // true when a timer opened the check-in, so it asks how the step went
 let talking = false;    // true once the conversation has started
 let lastSaid = '';
 let recorder = null;
@@ -650,8 +777,8 @@ function openCheckin(task) {
   $('start').hidden = false;
   $('start').textContent = 'Start check-in';
   setBusy(false);
-  if (autoStart) turn({});
-  autoStart = false;
+  if (autoStart) turn(worked ? { worked } : {});
+  autoStart = worked = false;
 }
 
 const setBusy = (busy, except) => $('checkin').querySelectorAll('button, input').forEach((b) => {
@@ -674,9 +801,12 @@ async function turn(input) {
     $('say').lang = state.language;
     $('heard').textContent = r.heard && (input.audio || input.typed) ? `You said: “${r.heard}”` : '';
     $('again').hidden = !r.voice;
+    $('again').lastChild.textContent = 'Hear it again';
     if (r.voice) {
       $('voice').src = `data:audio/mpeg;base64,${r.voice}`;
-      $('voice').play().catch(() => {}); // the words are on screen if the browser blocks sound
+      $('voice').play().catch((err) => { // the words are on screen if the browser blocks sound
+        if (err.name === 'NotAllowedError') $('again').lastChild.textContent = 'Tap to hear it';
+      });
     }
     applyAnswer(task, r);
   } catch (err) {
@@ -702,6 +832,7 @@ function applyAnswer(task, { intent, remind_on, say }) {
   }
   task.remindOn = intent === 'later' ? remind_on : '';
   save();
+  drawTimer();
   if (task.done) {
     doneSay = say;
     return location.replace(`#done/${task.id}`);
@@ -899,10 +1030,12 @@ let route = {};
 function navigate() {
   const [name, id] = location.hash.slice(1).split('/');
   let view = name || (localStorage.getItem('chaser') ? 'tasks' : 'about');
-  const needsTask = ['task', 'checkin', 'done'].includes(view);
+  const needsTask = ['task', 'checkin', 'done', 'focus'].includes(view);
   const task = needsTask ? state.tasks.find((t) => t.id === id) : undefined;
   if (needsTask ? !task : !TITLES[view]) return location.replace('#tasks');
   if (view === 'checkin' && task.done) return location.replace(`#task/${id}`);
+
+  if (view === 'focus' && timerTask() !== task) return location.replace(`#task/${id}`);
 
   const first = !route.view;
   visit++;
@@ -916,6 +1049,10 @@ function navigate() {
   if (view === 'task') renderTask(task);
   if (view === 'done') renderDone(task);
   if (view === 'speak') openSpeak();
+  if (view === 'focus') {
+    $('focusStep').textContent = state.timer.step;
+    $('focusBack').href = `#task/${id}`;
+  }
   document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== view));
   document.body.dataset.view = view;
   document.title = `${TITLES[view] || task.title} · Chaser`;
@@ -924,6 +1061,8 @@ function navigate() {
     $(view).querySelector('h1').focus({ preventScroll: true });
   }
   if (view === 'checkin') openCheckin(task);
+  drawTimer();
+  keepAwake();
   const startHelp = autoHelp;
   autoHelp = false;
   if (startHelp && view === 'task' && $('help')) {
@@ -946,4 +1085,6 @@ pickers.forEach((picker) => {
   });
 });
 addEventListener('hashchange', navigate);
+document.addEventListener('visibilitychange', () => { drawTimer(); keepAwake(); });
+setInterval(drawTimer, 500);
 navigate();

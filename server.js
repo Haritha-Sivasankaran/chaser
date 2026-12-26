@@ -13,6 +13,7 @@ const routes = { '/api/explain': explain, '/api/checkin': checkin, '/api/capture
 const files = {
   '/': ['index.html', 'text/html'], '/app.css': ['app.css', 'text/css'],
   '/app.mjs': ['app.mjs', 'text/javascript'], '/gmail.mjs': ['gmail.mjs', 'text/javascript'],
+  '/timer.mjs': ['timer.mjs', 'text/javascript'],
 };
 
 createServer(async (req, res) => {
