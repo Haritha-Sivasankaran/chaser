@@ -3,6 +3,10 @@
 Say what you’ve been putting off, from calling the bank to booking a dentist visit. Chaser breaks it into small steps,
 then checks in with you by voice, in your language, until it is finished.
 
+**Try it: https://chaser-henna.vercel.app/**
+
+## What it does
+
 1. **Say your tasks:** tell it what you’ve been putting off, in your language, and pick which tasks to keep.
 2. **Or add paperwork:** a photo or PDF of a bill, notice or letter becomes a title, a summary, a deadline, two to five small steps and a draft reply.
 3. **Check in:** it reminds you what needs doing and asks you to do one step now.
@@ -10,7 +14,36 @@ then checks in with you by voice, in your language, until it is finished.
 5. **Do part of it for me:** it drafts the message, plans the phone call or lists what to gather, and leaves blanks for anything it doesn't know. You send it yourself.
 6. **Stay with me:** a 5, 10 or 25 minute timer keeps one step on screen, then Chaser asks how it went. Time running out never ticks a step.
 
+## Set it up
+
+You need [Node.js](https://nodejs.org) 22.9 or newer and a Sarvam API key from the [Sarvam dashboard](https://dashboard.sarvam.ai). There are no packages to install.
+
+1. Get the code:
+
+   ```sh
+   git clone https://github.com/Haritha-Sivasankaran/chaser.git
+   cd chaser
+   ```
+
+2. Copy `.env.example` to a new file named `.env`, then put your key after `SARVAM_API_KEY=`. Git ignores `.env`, so your key stays on your computer. `GMAIL_CLIENT_ID` can stay empty.
+
+   ```sh
+   cp .env.example .env
+   ```
+
+3. Start Chaser:
+
+   ```sh
+   npm start
+   ```
+
+4. Open http://localhost:3000. If a task gives the error "SARVAM_API_KEY is not set", add the key to `.env` and start Chaser again.
+
+To use another port, set `PORT`. To run the tests, use `npm test`: they use a fake Sarvam, so they need no key and spend no credits.
+
 ## Send an email reply
+
+This part is off until you add a Gmail client ID, and it is off on the public link. Without it, you can still copy the reply.
 
 Open **Review email reply** on a task with a draft. Check the recipient, subject and message. Chaser suggests an address when it finds just one distinct address in the document. You can enter or replace the address yourself.
 
@@ -22,16 +55,14 @@ Connect Gmail, then use **Send reply** to review the recipient and confirm. You 
 2. Create a **Web application** OAuth client. Add `http://localhost:3000` for local development and your deployment origin for Vercel under **Authorized JavaScript origins**.
 3. Set `GMAIL_CLIENT_ID` in your local `.env` file or in Vercel and restart or redeploy Chaser. Use the OAuth client ID. [Google OAuth setup](https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid)
 
-Run `npm test` to exercise the reply flow with mocked Sarvam and Gmail responses.
-
 ## Sarvam products used
 
 | Product | What it does here | Code |
 |---|---|---|
 | Document AI | Reads the photo or PDF | `api/explain.js` |
-| Sarvam 105B | Plans the steps, understands answers, decides what to say | `lib/sarvam.js` |
-| Saaras | Turns spoken answers into text | `lib/sarvam.js` |
-| Bulbul | Speaks the check-in | `lib/sarvam.js` |
+| Sarvam 105B | Finds your tasks, plans the steps, understands answers, drafts messages | `lib/sarvam.js` |
+| Saaras | Turns spoken tasks and answers into text | `lib/sarvam.js` |
+| Bulbul | Speaks the check-in and reads drafts aloud | `lib/sarvam.js` |
 
 Languages offered: English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati and Punjabi.
 
