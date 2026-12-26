@@ -14,7 +14,7 @@ then checks in with you by voice, in your language, until it is finished.
 
 Open **Review email reply** on a task with a draft. Check the recipient, subject and message. Chaser suggests an address when it finds just one distinct address in the document. You can enter or replace the address yourself.
 
-Connect Gmail, then use **Send reply** to review the recipient and confirm. You can also use **Read reply aloud** to listen to the message in the document language. For voice approval, select **Approve by voice**, say **“Send it”** in English and stop recording. Chaser marks the email step complete when Gmail returns a message ID.
+Connect Gmail, then use **Send reply** to review the recipient and confirm. You can also use **Read it aloud** to listen to the message in the document language. For voice approval, select **Approve by voice**, say **“Send it”** in English and stop recording. Chaser marks the email step complete when Gmail returns a message ID.
 
 ### Gmail setup
 
@@ -32,8 +32,13 @@ Run `npm test` to exercise the reply flow with mocked Sarvam and Gmail responses
 | Sarvam 105B | Plans the steps, understands answers, decides what to say | `lib/sarvam.js` |
 | Saaras | Turns spoken answers into text | `lib/sarvam.js` |
 | Bulbul | Speaks the check-in | `lib/sarvam.js` |
+| Sarvam Translate | Translated the app's words, once, before release | `scripts/translate.mjs` |
 
 Languages offered: English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati and Punjabi.
+
+The app's own words are in `public/strings`, one file per language. Chaser follows the browser's language on a first visit, and there is a picker in the header.
+They were translated once with Sarvam Translate and Sarvam 105B, then corrected, so visitors use no credits for them. No native speaker has checked them yet.
+After changing `en.json`, delete the changed keys from the other files and run `node --env-file=.env scripts/translate.mjs hi ta te kn ml mr bn gu pa`.
 
 ## Deploy
 

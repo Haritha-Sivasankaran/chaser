@@ -378,3 +378,49 @@ test('checkin: after a timer it asks how the step went and ticks nothing', async
   assert.match(messages[0].content, /just spent some time on current_step/);
   assert.match(messages[1].content, /"current_step":"Message the landlord"/);
 });
+
+test('every language has the same words, names and gaps as English', async () => {
+  const { readFile, readdir } = await import('node:fs/promises');
+  const read = async (path) => readFile(new URL(path, import.meta.url), 'utf8');
+  const { KEEP, kept } = await import('./scripts/translate.mjs');
+  const { LANGUAGES } = await import('./public/i18n.mjs');
+  const english = JSON.parse(await read('./public/strings/en.json'));
+  const files = (await readdir(new URL('./public/strings/', import.meta.url))).sort();
+  assert.deepEqual(files, Object.keys(LANGUAGES).map((l) => `${l.slice(0, 2)}.json`).sort());
+  assert.ok(KEEP.global);
+  for (const file of files) {
+    const strings = JSON.parse(await read(`./public/strings/${file}`));
+    assert.deepEqual(Object.keys(strings), Object.keys(english), file);
+    for (const key of Object.keys(english)) {
+      assert.ok(strings[key].trim(), `${file} ${key} is empty`);
+      assert.equal(kept(strings[key]), kept(english[key]), `${file} ${key}`);
+    }
+    if (file !== 'en.json') assert.ok(strings.stepsDone.indexOf('{total}') < strings.stepsDone.indexOf('{done}'), `${file} says "of 5, 2 done"`);
+  }
+  // Every key the page asks for exists, and none is left over.
+  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs');
+  const asked = [...page.matchAll(/data-t(?:-\w+)?="(\w+)"|\bt\('(\w+)'/g)].map((m) => m[1] || m[2]);
+  assert.deepEqual([...new Set(asked)].filter((key) => !english[key]), []);
+  assert.deepEqual(Object.keys(english).filter((key) => !new RegExp(`['"]${key}['"]`).test(page) && !key.startsWith('err')), []);
+});
+
+test('errors people can meet are ones the page can translate', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const read = async (path) => readFile(new URL(path, import.meta.url), 'utf8');
+  const known = Object.values(JSON.parse(await read('./public/strings/en.json')));
+  const code = await read('./public/gmail.mjs') + (await Promise.all(['capture', 'explain'].map((f) => read(`./api/${f}.js`)))).join('') + await read('./lib/limits.js');
+  for (const start of ['Enter one valid', 'Enter a subject', 'Could not confirm', 'Gmail rejected', 'I could not hear', 'I didn’t catch', 'That PDF is too long', 'No text found', 'Could not read the document', 'Chaser has reached']) {
+    const text = known.find((s) => s.startsWith(start));
+    assert.ok(text && code.includes(text), start);
+  }
+});
+
+test('a first visit uses the browser language when Chaser speaks it', async () => {
+  const { firstLanguage } = await import('./public/i18n.mjs');
+  assert.equal(firstLanguage(['ta-IN', 'en-US']), 'ta-IN');
+  assert.equal(firstLanguage(['hi']), 'hi-IN');
+  assert.equal(firstLanguage(['fr-FR', 'ml-IN']), 'ml-IN');
+  assert.equal(firstLanguage(['en-GB', 'hi-IN']), 'en-IN');
+  assert.equal(firstLanguage(['fr-FR']), 'en-IN');
+  assert.equal(firstLanguage(['bnt', 'kok-IN']), 'en-IN'); // three-letter codes are other languages
+});

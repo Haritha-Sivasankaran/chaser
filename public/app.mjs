@@ -1,29 +1,27 @@
 import { SEND_SCOPE, encodeReply, sendReply } from './gmail.mjs';
+import { LANGUAGES, explain, fillPage, firstLanguage, loadLanguage, niceDate, t } from './i18n.mjs';
 import { clock, pauseTimer, resumeTimer, startTimer, timeLeft } from './timer.mjs';
 
 const $ = (id) => document.getElementById(id);
-const LANGUAGES = { 'en-IN': 'English', 'hi-IN': 'हिन्दी', 'ta-IN': 'தமிழ்', 'te-IN': 'తెలుగు', 'kn-IN': 'ಕನ್ನಡ',
-  'ml-IN': 'മലയാളം', 'mr-IN': 'मराठी', 'bn-IN': 'বাংলা', 'gu-IN': 'ગુજરાતી', 'pa-IN': 'ਪੰਜਾਬੀ' };
 
 // Tasks live only in this browser.
 const saved = JSON.parse(localStorage.getItem('chaser') || '{}');
-const state = { language: saved.language || 'en-IN', tasks: saved.tasks || [], timer: saved.timer || null };
+const state = { language: saved.language || firstLanguage(navigator.languages), tasks: saved.tasks || [], timer: saved.timer || null };
 const save = () => localStorage.setItem('chaser', JSON.stringify(state));
 
 const today = () => new Date().toLocaleDateString('en-CA');
 const daysTo = (date) => Math.round((Date.parse(date) - Date.parse(today())) / 86400000);
-const niceDate = (date) => new Date(date + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
 function dueText(task) {
-  if (!task.deadline) return 'No deadline';
+  if (!task.deadline) return t('noDeadline');
   const n = daysTo(task.deadline);
-  if (n < 0) return `${-n} day${n === -1 ? '' : 's'} overdue`;
-  return n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : `Due ${niceDate(task.deadline)}`;
+  if (n < 0) return n === -1 ? t('overdueOne') : t('overdue', { days: -n });
+  return n === 0 ? t('dueToday') : n === 1 ? t('dueTomorrow') : t('dueOn', { date: niceDate(task.deadline) });
 }
 
 const byDeadline = (a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999');
-const openTasks = () => state.tasks.filter((t) => !t.done).sort(byDeadline);
-const nextTask = () => openTasks().find((t) => !t.remindOn || t.remindOn <= today());
+const openTasks = () => state.tasks.filter((x) => !x.done).sort(byDeadline);
+const nextTask = () => openTasks().find((x) => !x.remindOn || x.remindOn <= today());
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -32,13 +30,12 @@ function el(tag, props = {}, ...children) {
 }
 
 async function api(path, body) {
-  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .catch(() => { throw new Error(t('errWrong')); });
   const out = await res.json().catch(() => ({}));
   if (!res.ok) {
     // Vercel's own errors, such as the firewall's, do not carry a message written for people
-    const message = typeof out.error === 'string' && out.error ? out.error
-      : res.status === 429 ? 'Too many requests. Wait ten minutes, then try again.'
-      : 'Something went wrong. Try again.';
+    const message = typeof out.error === 'string' && out.error ? explain(out.error) : t(res.status === 429 ? 'errBusy' : 'errWrong');
     throw Object.assign(new Error(message), { heard: out.heard });
   }
   return out;
@@ -47,7 +44,7 @@ async function api(path, body) {
 const toBase64 = (blob) => new Promise((resolve, reject) => {
   const reader = new FileReader();
   reader.onload = () => resolve(reader.result.split(',')[1]);
-  reader.onerror = () => reject(new Error('Could not open that file.'));
+  reader.onerror = () => reject(new Error(t('errOpenFile')));
   reader.readAsDataURL(blob);
 });
 
@@ -86,17 +83,17 @@ function connectGmail(clientId, status, button) {
       include_granted_scopes: false,
       callback: (result) => {
         if (!result.access_token || !google.accounts.oauth2.hasGrantedAllScopes(result, SEND_SCOPE)) {
-          return finish('Gmail send permission was not granted.');
+          return finish(t('gmailDenied'));
         }
         gmailToken = result.access_token;
         gmailExpires = Date.now() + Number(result.expires_in) * 1000;
-        finish('Gmail connected. Review your reply before sending.');
+        finish(t('gmailConnected'));
       },
-      error_callback: () => finish('Gmail did not connect. Try again.'),
+      error_callback: () => finish(t('gmailFailed')),
     });
     gmailConnect.requestAccessToken({ prompt: 'select_account' });
   } catch {
-    finish('Gmail did not connect. Try again.');
+    finish(t('gmailFailed'));
   }
 }
 
@@ -104,7 +101,7 @@ function markReplySent(task, messageId) {
   task.replySentId = messageId;
   let step = task.steps.find((item) => item.kind === 'email_reply');
   if (!step) {
-    step = { text: 'Send email reply', kind: 'email_reply' };
+    step = { text: t('sendEmailStep'), kind: 'email_reply' };
     task.steps.push(step);
   }
   step.done = true;
@@ -119,7 +116,7 @@ function replyEditor(task) {
   const subject = el('input', { name: 'subject', value: task.replySubject ?? task.title, required: true, maxLength: 160 });
   const message = el('textarea', { name: 'message', value: task.draftReply, required: true, maxLength: 2000 });
   const form = el('form', { className: 'fields' },
-    el('label', {}, 'To', to), el('label', {}, 'Subject', subject), el('label', {}, 'Message', message));
+    el('label', {}, t('to'), to), el('label', {}, t('subject'), subject), el('label', {}, t('message'), message));
   form.addEventListener('submit', (event) => event.preventDefault());
   form.addEventListener('input', () => {
     task.replyTo = to.value;
@@ -128,7 +125,7 @@ function replyEditor(task) {
     save();
   });
   const details = el('details', { className: 'reply', open: !!task.replySentId },
-    el('summary', { textContent: task.replySentId ? 'Email reply sent' : 'Review email reply' }), form);
+    el('summary', { textContent: task.replySentId ? t('replySent') : t('reviewReply') }), form);
   if (task.replySentId) {
     form.querySelectorAll('input, textarea').forEach((field) => (field.readOnly = true));
     return details;
@@ -136,16 +133,16 @@ function replyEditor(task) {
 
   const status = el('p', { className: 'status' });
   status.setAttribute('role', 'status');
-  const connect = el('button', { type: 'button', textContent: 'Connect Gmail', disabled: true });
-  const send = el('button', { type: 'button', textContent: 'Send reply', className: 'main', disabled: true });
-  const read = el('button', { type: 'button', textContent: 'Read reply aloud' });
-  const approve = el('button', { type: 'button', textContent: 'Approve by voice', disabled: true });
+  const connect = el('button', { type: 'button', textContent: t('connectGmail'), disabled: true });
+  const send = el('button', { type: 'button', textContent: t('sendReply'), className: 'main', disabled: true });
+  const read = el('button', { type: 'button', textContent: t('readAloud') });
+  const approve = el('button', { type: 'button', textContent: t('approveVoice'), disabled: true });
   const heard = el('p', { className: 'status' });
   heard.setAttribute('role', 'status');
   form.append(el('div', { className: 'row' }, connect, read, approve, send), status, heard);
   gmailReady.then((clientId) => {
     if (!clientId) {
-      status.textContent = 'Gmail sending is unavailable. You can copy the reply above.';
+      status.textContent = t('gmailOff');
       return;
     }
     connect.disabled = send.disabled = approve.disabled = false;
@@ -156,18 +153,18 @@ function replyEditor(task) {
   async function deliver(reply) {
     if (pendingReplies.has(task.id) || task.replySentId) return;
     if (!gmailToken || gmailExpires <= Date.now()) {
-      status.textContent = 'Connect Gmail before sending.';
+      status.textContent = t('gmailFirst');
       return;
     }
     pendingReplies.add(task.id);
     const controls = form.querySelectorAll('input, textarea, button');
     controls.forEach((field) => (field.disabled = true));
-    status.textContent = 'Sending reply…';
+    status.textContent = t('sending');
     try {
       const id = await sendReply(gmailToken, reply);
       if (!id) {
         gmailToken = '';
-        status.textContent = 'Gmail access expired. Connect again, then send.';
+        status.textContent = t('gmailExpired');
         return;
       }
       task.replyTo = reply.to;
@@ -175,7 +172,7 @@ function replyEditor(task) {
       task.draftReply = reply.message;
       markReplySent(task, id);
     } catch (err) {
-      status.textContent = err.message;
+      status.textContent = explain(err.message);
     } finally {
       pendingReplies.delete(task.id);
       controls.forEach((field) => (field.disabled = false));
@@ -184,8 +181,8 @@ function replyEditor(task) {
   form.addEventListener('submit', (event) => {
     if (send.disabled || !form.reportValidity()) return;
     const reply = draft();
-    try { encodeReply(reply); } catch (err) { status.textContent = err.message; return; }
-    if (confirm('Send this reply to ' + reply.to + '?')) deliver(reply);
+    try { encodeReply(reply); } catch (err) { status.textContent = explain(err.message); return; }
+    if (confirm(t('confirmSend', { email: reply.to }))) deliver(reply);
   });
   send.type = 'submit';
 
@@ -195,7 +192,7 @@ function replyEditor(task) {
     read.disabled = approve.disabled = true;
     $('voice').pause();
     replyAudio.pause();
-    status.textContent = 'Preparing the audio preview…';
+    status.textContent = t('preparingAudio');
     try {
       const { voice } = await api('/api/reply-voice', {
         action: 'preview', message: message.value, language: task.replyLanguage || state.language,
@@ -205,7 +202,7 @@ function replyEditor(task) {
       await replyAudio.play();
       status.textContent = '';
     } catch (err) {
-      status.textContent = 'Audio preview unavailable. ' + err.message;
+      status.textContent = t('readFailed') + ' ' + err.message;
     } finally {
       read.disabled = false;
       approve.disabled = send.disabled;
@@ -216,30 +213,30 @@ function replyEditor(task) {
     if (recorder?.button === approve) return recorder.instance.stop();
     if (recorder || requestingMic || pendingReplies.has(task.id)) return;
     if (!gmailToken || gmailExpires <= Date.now()) {
-      status.textContent = 'Connect Gmail before approving by voice.';
+      status.textContent = t('gmailFirst');
       return;
     }
     if (!form.reportValidity()) return;
     const reply = draft();
-    try { encodeReply(reply); } catch (err) { status.textContent = err.message; return; }
+    try { encodeReply(reply); } catch (err) { status.textContent = explain(err.message); return; }
     const approvingToken = gmailToken;
     heard.textContent = '';
     replyAudio.pause();
     $('voice').pause();
     const fields = [to, subject, message, connect, read, send];
     fields.forEach((field) => (field.disabled = true));
-    status.textContent = 'Say “Send it” in English, then stop recording.';
+    status.textContent = t('saySendIt');
     recordVoice(approve, async (audio) => {
       approve.disabled = true;
       const result = await api('/api/reply-voice', { action: 'approve', ...audio });
       if (!form.isConnected || !details.open) return;
-      heard.textContent = result.heard ? 'You said: “' + result.heard + '”' : '';
+      heard.textContent = result.heard ? t('youSaid', { text: result.heard }) : '';
       if (result.approved && approvingToken !== gmailToken) {
-        status.textContent = 'The Gmail connection changed. Review and approve the reply again.';
+        status.textContent = t('gmailChanged');
         return;
       }
       if (result.approved) await deliver(reply);
-      else status.textContent = 'Reply pending. Say “Send it” or use the Send reply button.';
+      else status.textContent = t('replyPending');
     }, (error) => { status.textContent = error.message; }, () => {
       fields.forEach((field) => (field.disabled = false));
       approve.disabled = false;
@@ -253,7 +250,7 @@ function replyEditor(task) {
 
 let helping = null;     // the task whose draft is being written
 let autoHelp = false;   // true when the check-in asked for help, so the draft starts straight away
-const HELP_ASK = { message: 'Did you send it?', call: 'Did you make the call?', checklist: 'Is this step done?' };
+const HELP_ASK = { message: 'askMessage', call: 'askCall', checklist: 'askList' };
 const blanksIn = (text) => [...new Set(text.match(/\[[^\[\]\n]{1,80}\]/g))];
 
 async function writeHelp(task, language) {
@@ -266,7 +263,9 @@ async function writeHelp(task, language) {
   try {
     const { kind, title, body, items } = await api('/api/help', { task, language });
     const list = items.map((item) => `• ${item}`).join('\n');
-    task.help = { step: step.text, kind, title, language, text: [body, list].filter(Boolean).join('\n\n').slice(0, 2000), edited: false };
+    const words = { number: t('blankNumber'), email: t('blankEmail'), link: t('blankLink') }; // blanks the server adds
+    const text = [body, list].filter(Boolean).join('\n\n');
+    task.help = { step: step.text, kind, title, language, text: (language === state.language ? text.replace(/\[(number|email|link)\]/g, (blank, word) => `[${words[word]}]`) : text).slice(0, 2000), edited: false };
     save();
   } catch (err) {
     problem = err.message;
@@ -286,12 +285,12 @@ function helpBox(task) {
   const error = el('p', { className: 'error' });
   error.setAttribute('role', 'alert');
   if (helping === task) {
-    status.textContent = 'Working on it…';
+    status.textContent = t('working');
     return el('section', { id: 'help', className: 'help' }, status, el('div', { className: 'progress' }), error);
   }
   if (!help) {
     return el('section', { id: 'help', className: 'stack' },
-      button('Do part of it for me', () => writeHelp(task, state.language), { className: 'wide', iconName: 'help' }), error);
+      button(t('doPart'), () => writeHelp(task, state.language), { className: 'wide', iconName: 'help' }), error);
   }
 
   const box = el('textarea', { value: help.text, maxLength: 2000, lang: help.language });
@@ -299,7 +298,7 @@ function helpBox(task) {
   const showBlanks = () => {
     const found = blanksIn(box.value);
     blanks.hidden = !found.length;
-    blanks.replaceChildren(el('p', { textContent: 'Fill in the blanks. Tap one to jump to it.' }), el('div', { className: 'row' },
+    blanks.replaceChildren(el('p', { textContent: t('fillBlanks') }), el('div', { className: 'row' },
       ...found.map((blank) => button(blank, () => {
         const at = box.value.indexOf(blank);
         box.focus();
@@ -314,40 +313,40 @@ function helpBox(task) {
     save();
   });
 
-  const asked = el('div', { className: 'stack', hidden: true }, el('p', {}, el('strong', { textContent: HELP_ASK[help.kind] })),
-    el('div', { className: 'row' }, button('Yes', () => {
+  const asked = el('div', { className: 'stack', hidden: true }, el('p', {}, el('strong', { textContent: t(HELP_ASK[help.kind]) })),
+    el('div', { className: 'row' }, button(t('yes'), () => {
       step.done = true;
       task.done = task.steps.every((s) => s.done);
       update(task);
       if (showing('task', task)) $('taskBody').querySelector('h1').focus();
-    }, { className: 'main' }), button('Not yet', () => { asked.hidden = true; })));
+    }, { className: 'main' }), button(t('notYet'), () => { asked.hidden = true; })));
   const ask = () => { asked.hidden = false; };
 
-  const actions = el('div', { className: 'row' }, button('Copy', async () => {
+  const actions = el('div', { className: 'row' }, button(t('copy'), async () => {
     try {
       await navigator.clipboard.writeText(box.value);
-      status.textContent = 'Copied.';
+      status.textContent = t('copied');
     } catch {
       box.select();
-      status.textContent = 'Your browser blocked copying. The text is selected, so you can copy it yourself.';
+      status.textContent = t('copyBlocked');
     }
     ask();
   }));
   if (navigator.share) {
-    actions.append(button('Share', async () => {
+    actions.append(button(t('share'), async () => {
       try {
         await navigator.share({ text: box.value });
         ask();
       } catch (err) {
-        if (err.name !== 'AbortError') status.textContent = 'Sharing did not work. Try Copy.';
+        if (err.name !== 'AbortError') status.textContent = t('shareFailed');
       }
     }));
   }
-  const read = button('Read it aloud', async () => {
+  const read = button(t('readAloud'), async () => {
     if (recorder || requestingMic || !box.value.trim()) return;
     read.disabled = true;
     replyAudio.pause();
-    status.textContent = 'Preparing the audio…';
+    status.textContent = t('preparingAudio');
     try {
       const { voice } = await api('/api/reply-voice', { action: 'preview', message: box.value, language: help.language });
       if (!box.isConnected) return;
@@ -355,19 +354,19 @@ function helpBox(task) {
       await replyAudio.play();
       status.textContent = '';
     } catch (err) {
-      status.textContent = 'Could not read it aloud. ' + err.message;
+      status.textContent = t('readFailed') + ' ' + err.message;
     } finally {
       read.disabled = false;
     }
   }, { iconName: 'sound' });
   actions.append(read);
   if (help.kind === 'message' && !task.replySentId) {
-    actions.append(button('Send by email', () => {
+    actions.append(button(t('sendByEmail'), () => {
       if (blanksIn(box.value).length) {
-        status.textContent = 'Fill in the blanks before you email it.';
+        status.textContent = t('fillFirst');
         return;
       }
-      if (task.draftReply?.trim() && task.draftReply !== box.value && !confirm('Replace the email reply already saved with this task?')) return;
+      if (task.draftReply?.trim() && task.draftReply !== box.value && !confirm(t('replaceReply'))) return;
       task.draftReply = box.value;
       task.replySubject = help.title;
       task.replyLanguage = help.language;
@@ -382,14 +381,14 @@ function helpBox(task) {
 
   const picker = el('select', {}, ...Object.entries(LANGUAGES).map(([value, name]) => el('option', { value, textContent: name })));
   picker.value = help.language;
-  const again = button('Write it again', () => {
-    if (help.edited && !confirm('Write it again? Your changes will be lost.')) return;
+  const again = button(t('writeAgain'), () => {
+    if (help.edited && !confirm(t('confirmAgain'))) return;
     replyAudio.pause();
     writeHelp(task, picker.value);
   });
   return el('section', { id: 'help', className: 'help' }, el('h2', { textContent: help.title, tabIndex: -1 }),
-    el('label', {}, 'Check it and change anything you like', box), blanks, actions, status, asked,
-    el('label', {}, 'Language', picker), again, error);
+    el('label', {}, t('checkEdit'), box), blanks, actions, status, asked,
+    el('label', {}, t('language'), picker), again, error);
 }
 
 /* ---------- stay with me ---------- */
@@ -398,7 +397,7 @@ function helpBox(task) {
 function timerTask() {
   const { timer } = state;
   if (!timer) return null;
-  const task = state.tasks.find((t) => t.id === timer.taskId);
+  const task = state.tasks.find((x) => x.id === timer.taskId);
   const step = task?.steps.find((s) => !s.done);
   const forgotten = timer.paused === null && Date.now() - timer.endsAt > 6 * 3600000;
   if (step?.text === timer.step && !forgotten) return task;
@@ -408,10 +407,10 @@ function timerTask() {
 }
 
 function stayRow(task) {
-  return el('div', { className: 'stack' }, el('h2', { textContent: 'Stay with me while I do it' }),
-    el('div', { className: 'row' }, ...[5, 10, 25].map((minutes) => button(`${minutes} minutes`, () => {
+  return el('div', { className: 'stack' }, el('h2', { textContent: t('stayTitle') }),
+    el('div', { className: 'row' }, ...[5, 10, 25].map((minutes) => button(t('minutes', { count: minutes }), () => {
       const other = timerTask();
-      if (other && other !== task && !confirm(`Stop the timer for "${other.title}" and start this one?`)) return;
+      if (other && other !== task && !confirm(t('confirmTimer', { title: other.title }))) return;
       state.timer = { ...startTimer(minutes, Date.now()), taskId: task.id, step: task.steps.find((s) => !s.done).text };
       save();
       readyChime();
@@ -484,15 +483,16 @@ function drawTimer() {
   if (onFocus) {
     $('focusTime').textContent = clock(left);
     $('ring').style.setProperty('--left', `${(left / timer.total) * 100}%`);
-    const words = timer.paused === null ? '' : 'Paused';
+    const words = timer.paused === null ? '' : t('paused');
     if ($('focusState').textContent !== words) $('focusState').textContent = words;
-    $('focusPause').textContent = timer.paused === null ? 'Pause' : 'Carry on';
+    $('focusPause').textContent = timer.paused === null ? t('pause') : t('carryOn');
     return;
   }
   $('timerBar').href = `#focus/${task.id}`;
   $('timerBar').className = up ? 'up' : '';
-  $('timerBar').textContent = up ? 'Time’s up. Tell me how it went' : `${clock(left)} ${timer.paused === null ? 'left' : 'paused'} · ${timer.step}`;
-  const news = up ? 'Time’s up. Tell me how it went.' : '';
+  $('timerBar').textContent = up ? t('timeUp')
+    : `${timer.paused === null ? t('timeLeft', { time: clock(left) }) : `${clock(left)} · ${t('paused')}`} · ${timer.step}`;
+  const news = up ? t('timeUp') : '';
   if ($('timerNews').textContent !== news) $('timerNews').textContent = news;
 }
 
@@ -533,27 +533,28 @@ function taskRows(tasks) {
     const done = task.steps.filter((s) => s.done).length;
     return el('li', {}, el('a', { href: `#task/${task.id}` },
       el('span', {}, el('strong', { textContent: task.title }),
-        el('small', { textContent: `${done} of ${task.steps.length} steps done` })),
-      el('span', { className: 'when', textContent: task.done ? 'Finished' : dueText(task) }), icon('next')));
+        el('small', { textContent: t('stepsDone', { done, total: task.steps.length }) })),
+      el('span', { className: 'when', textContent: task.done ? t('finished') : dueText(task) }), icon('next')));
   }));
 }
 
 function renderTasks() {
   const open = openTasks();
-  const finished = state.tasks.filter((t) => t.done);
+  const finished = state.tasks.filter((x) => x.done);
   const next = nextTask();
   $('band').replaceChildren(...(next ? [
     el('h2', { textContent: next.title }),
     el('p', {}, el('strong', { textContent: dueText(next) })),
-    el('p', { textContent: 'Got two minutes? Let’s do one small step.' }),
-    button('Start check-in', () => startCheckin(next), { className: 'main wide', iconName: 'mic' }),
+    el('p', { textContent: t('twoMinutes') }),
+    button(t('startCheck'), () => startCheckin(next), { className: 'main wide', iconName: 'mic' }),
   ] : [
-    el('h2', { textContent: open.length ? 'Nothing to chase today' : 'Nothing waiting' }),
-    el('p', { textContent: open.length ? 'You asked to be reminded later. Open a task below if you want to start now.' : 'Say what you’ve been putting off. Chaser will break it into small steps.' }),
+    el('h2', { textContent: open.length ? t('nothingToday') : t('nothingWaiting') }),
+    el('p', { textContent: open.length ? t('laterNote') : t('emptyNote') }),
   ]));
-  $('open').replaceChildren(open.length ? taskRows(open) : el('p', { className: 'soft empty', textContent: 'Nothing pending.' }));
+  $('open').replaceChildren(open.length ? taskRows(open) : el('p', { className: 'soft empty', textContent: t('nothingPending') }));
   $('finished').replaceChildren(...(finished.length ? [taskRows(finished)] : []));
   $('finishedBox').hidden = !finished.length;
+  $('savedNote').hidden = !state.tasks.length;
 }
 
 function renderTask(task) {
@@ -573,22 +574,22 @@ function renderTask(task) {
     return item;
   }));
   const title = el('h1', { textContent: task.title, tabIndex: -1 });
-  const due = el('div', { className: 'due' }, el('span', { textContent: task.done ? 'Finished' : dueText(task) }));
-  if (!task.done && task.deadline) due.append(button('Calendar', () => downloadReminder(task), { iconName: 'calendar' }));
+  const due = el('div', { className: 'due' }, el('span', { textContent: task.done ? t('finished') : dueText(task) }));
+  if (!task.done && task.deadline) due.append(button(t('calendar'), () => downloadReminder(task), { iconName: 'calendar' }));
   const body = [title, el('p', { textContent: task.summary }), due];
   if (!task.done && task.remindOn > today()) {
-    body.push(el('p', { className: 'soft', textContent: `I'll bring this up again on ${niceDate(task.remindOn)}.` }));
+    body.push(el('p', { className: 'soft', textContent: t('remindOn', { date: niceDate(task.remindOn) }) }));
   }
   body.push(steps);
   if (task.done) {
-    body.push(button('Not finished yet', () => {
+    body.push(button(t('notFinished'), () => {
       task.done = false;
       const step = task.steps.findLast((s) => s.kind !== 'email_reply' || !task.replySentId);
       if (step) step.done = false; else task.done = true;
       update();
     }));
   } else {
-    body.push(button('Talk me through it', () => startCheckin(task), { className: 'main', iconName: 'mic' }));
+    body.push(button(t('talkMe'), () => startCheckin(task), { className: 'main', iconName: 'mic' }));
     if (current && timerTask() !== task) body.push(stayRow(task));
     if (current) body.push(helpBox(task));
   }
@@ -597,9 +598,9 @@ function renderTask(task) {
     if (replyOpen) reply.open = true;
     body.push(reply);
   }
-  body.push(button('Delete', () => {
-    if (!confirm(`Delete "${task.title}"? This can't be undone.`)) return;
-    state.tasks = state.tasks.filter((t) => t !== task);
+  body.push(button(t('delete'), () => {
+    if (!confirm(t('confirmDelete', { title: task.title }))) return;
+    state.tasks = state.tasks.filter((x) => x !== task);
     save();
     drawTimer();
     location.replace('#tasks');
@@ -609,13 +610,13 @@ function renderTask(task) {
 
 let doneSay = '';
 function renderDone(task) {
-  $('doneTitle').textContent = `${task.title}: done!`;
-  $('doneSay').textContent = doneSay || 'Well done. That’s one less thing to worry about.';
+  $('doneTitle').textContent = t('doneTitle', { title: task.title });
+  $('doneSay').textContent = doneSay || t('doneSay');
   doneSay = '';
   $('doneSteps').replaceChildren(...task.steps.map((s) => el('li', {}, icon('check'), el('span', { textContent: s.text }))));
   const next = nextTask();
   $('doneNext').hidden = !next;
-  $('doneNext').textContent = next ? `Next: ${next.title}` : '';
+  $('doneNext').textContent = next ? t('nextTask', { title: next.title }) : '';
   $('doneNext').onclick = () => startCheckin(next);
 }
 
@@ -654,8 +655,8 @@ function choose(file) {
   $('paperIcon').toggleAttribute('hidden', photo);
   $('paperIcon').innerHTML = `<use href="#i-${file ? 'file' : 'camera'}"/>`;
   if (photo) $('preview').src = URL.createObjectURL(file); else $('preview').removeAttribute('src');
-  $('fileName').textContent = file ? file.name : 'A bill, notice or letter';
-  $('photoLabel').textContent = photo ? 'Retake' : 'Add a photo';
+  $('fileName').textContent = file ? file.name : t('paperHint');
+  $('photoLabel').textContent = photo ? t('retake') : t('addPhoto');
 }
 
 const MB = 1024 * 1024;
@@ -667,7 +668,7 @@ async function shrinkPhoto(file) {
   const image = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => null);
   if (!image) {
     if (file.size <= 3 * MB) return file;
-    throw new Error('Could not open that photo. Try another one.');
+    throw new Error(t('errPhotoOpen'));
   }
   const scale = Math.min(1, LONGEST / Math.max(image.width, image.height));
   if (scale === 1 && file.size <= 2.5 * MB) return file;
@@ -679,7 +680,7 @@ async function shrinkPhoto(file) {
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close();
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
-  if (!blob) throw new Error('Could not open that photo. Try another one.');
+  if (!blob) throw new Error(t('errPhotoOpen'));
   return new File([blob], file.name, { type: 'image/jpeg' });
 }
 
@@ -692,16 +693,16 @@ for (const id of ['photo', 'pdf']) {
     const pick = ++picks;
     $('addError').textContent = '';
     try {
-      if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type)) throw new Error('Choose a JPEG or PNG photo, or a PDF.');
+      if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type)) throw new Error(t('errType'));
       const photo = file.type !== 'application/pdf';
       if (photo) {
         $('addButton').disabled = true;
-        $('addStatus').textContent = 'Getting your photo ready…';
+        $('addStatus').textContent = t('photoReady');
         file = await shrinkPhoto(file);
         if (pick !== picks) return;
       }
       if (file.size > 3 * MB) {
-        throw new Error(photo ? 'That photo is still over 3 MB after shrinking. Take a closer photo of just the paper.' : 'That PDF is over 3 MB. Choose a smaller one, or take a photo of the page.');
+        throw new Error(photo ? t('errPhotoBig') : t('errPdfBig'));
       }
       choose(file);
     } catch (err) {
@@ -719,21 +720,21 @@ $('addForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (reading) return;
   $('addError').textContent = '';
-  if (!chosen) return void ($('addError').textContent = 'Add a photo or PDF first.');
+  if (!chosen) return void ($('addError').textContent = t('errFirst'));
   const file = chosen;
   const docLanguage = $('docLanguage').value;
   const controls = $('addForm').querySelectorAll('button, input, select');
   reading = true;
   controls.forEach((c) => (c.disabled = true));
   $('progress').hidden = false;
-  $('addStatus').textContent = 'Reading your document. This can take a minute.';
+  $('addStatus').textContent = t('readingDoc');
   try {
-    const t = await api('/api/explain', { data: await toBase64(file), type: file.type, docLanguage, language: state.language });
-    const steps = t.steps.length ? t.steps : [t.title];
+    const read = await api('/api/explain', { data: await toBase64(file), type: file.type, docLanguage, language: state.language });
+    const steps = read.steps.length ? read.steps : [read.title];
     const taskSteps = steps.map((text) => ({ text, done: false }));
-    if (t.draft_reply) taskSteps.push({ text: 'Send email reply', kind: 'email_reply', done: false });
-    const task = { id: crypto.randomUUID(), title: t.title, summary: t.summary, deadline: t.deadline,
-      draftReply: t.draft_reply, ...(t.draft_reply && { replyTo: t.reply_to, replySubject: t.reply_subject || t.title, replyLanguage: docLanguage }),
+    if (read.draft_reply) taskSteps.push({ text: t('sendEmailStep'), kind: 'email_reply', done: false });
+    const task = { id: crypto.randomUUID(), title: read.title, summary: read.summary, deadline: read.deadline,
+      draftReply: read.draft_reply, ...(read.draft_reply && { replyTo: read.reply_to, replySubject: read.reply_subject || read.title, replyLanguage: docLanguage }),
       steps: taskSteps, remindOn: '', done: false };
     state.tasks.push(task);
     choose(null);
@@ -769,13 +770,13 @@ function openCheckin(task) {
   lastSaid = '';
   $('checkBack').href = `#task/${task.id}`;
   $('checkTitle').textContent = `${task.title} · ${dueText(task)}`;
-  $('say').textContent = 'Got two minutes? Let’s do one small step.';
+  $('say').textContent = t('twoMinutes');
   $('heard').textContent = $('checkError').textContent = $('checkStatus').textContent = '';
   $('answer').value = '';
-  $('micLabel').textContent = `Tap and answer in ${LANGUAGES[state.language]}`;
+  $('micLabel').textContent = t('tapAnswer');
   $('answers').hidden = $('again').hidden = $('checkHome').hidden = $('checkHelp').hidden = true;
   $('start').hidden = false;
-  $('start').textContent = 'Start check-in';
+  $('start').textContent = t('startCheck');
   setBusy(false);
   if (autoStart) turn(worked ? { worked } : {});
   autoStart = worked = false;
@@ -790,7 +791,7 @@ async function turn(input) {
   const from = visit;
   talking = true;
   $('checkError').textContent = '';
-  $('checkStatus').textContent = 'Thinking…';
+  $('checkStatus').textContent = t('thinking');
   $('voice').pause();
   setBusy(true);
   try {
@@ -799,13 +800,13 @@ async function turn(input) {
     lastSaid = r.say;
     $('say').textContent = r.say;
     $('say').lang = state.language;
-    $('heard').textContent = r.heard && (input.audio || input.typed) ? `You said: “${r.heard}”` : '';
+    $('heard').textContent = r.heard && (input.audio || input.typed) ? t('youSaid', { text: r.heard }) : '';
     $('again').hidden = !r.voice;
-    $('again').lastChild.textContent = 'Hear it again';
+    $('again').lastChild.textContent = t('hearAgain');
     if (r.voice) {
       $('voice').src = `data:audio/mpeg;base64,${r.voice}`;
       $('voice').play().catch((err) => { // the words are on screen if the browser blocks sound
-        if (err.name === 'NotAllowedError') $('again').lastChild.textContent = 'Tap to hear it';
+        if (err.name === 'NotAllowedError') $('again').lastChild.textContent = t('tapHear');
       });
     }
     applyAnswer(task, r);
@@ -843,7 +844,7 @@ function applyAnswer(task, { intent, remind_on, say }) {
   $('checkHome').hidden = !later;
   $('checkHelp').hidden = intent !== 'stuck';
   $('start').hidden = !next;
-  if (next) $('start').textContent = `Next: ${next.title}`;
+  if (next) $('start').textContent = t('nextTask', { title: next.title });
 }
 
 $('start').addEventListener('click', () => {
@@ -904,11 +905,11 @@ async function recordVoice(button, onAudio, onError, onFinish = () => {}) {
     };
     instance.start();
     recorder = { button, instance };
-    text.textContent = 'Stop recording';
+    text.textContent = t('stopRecording');
     button.classList.add('recording');
   } catch {
     stream?.getTracks().forEach((track) => track.stop());
-    onError(new Error('I can’t record audio. Check microphone access or use the buttons.'));
+    onError(new Error(t('errMic')));
     onFinish();
   } finally {
     requestingMic = false;
@@ -932,7 +933,7 @@ $('mic').addEventListener('click', () => {
 /* ---------- say your tasks ---------- */
 
 function openSpeak() {
-  $('speakTitle').textContent = `Tell me what you’ve been putting off, in ${LANGUAGES[state.language]}`;
+  $('speakTitle').textContent = t('speakTitle');
   $('speakHeard').textContent = $('speakStatus').textContent = $('speakError').textContent = $('speakText').value = '';
   $('speakList').replaceChildren();
   $('speakResults').hidden = $('speakProgress').hidden = true;
@@ -948,8 +949,8 @@ function foundTask(task) {
   const add = el('input', { type: 'checkbox', name: 'add', checked: true });
   const title = el('input', { name: 'title', value: task.title, maxLength: 100 });
   const date = el('input', { type: 'date', name: 'deadline', value: task.deadline });
-  const item = el('li', {}, el('label', { className: 'pick' }, add, 'Add this task'), el('label', {}, 'Task', title),
-    el('label', {}, 'Due date, if there is one', date), el('ul', {}, ...task.steps.map((textContent) => el('li', { textContent }))));
+  const item = el('li', {}, el('label', { className: 'pick' }, add, t('addThis')), el('label', {}, t('taskName'), title),
+    el('label', {}, t('dueDate'), date), el('ul', {}, ...task.steps.map((textContent) => el('li', { textContent }))));
   item.read = () => add.checked && { ...task, title: title.value.trim(), deadline: date.value };
   return item;
 }
@@ -957,16 +958,16 @@ function foundTask(task) {
 async function capture(input) {
   const from = visit;
   $('speakError').textContent = $('speakHeard').textContent = '';
-  $('speakStatus').textContent = 'Finding your tasks…';
+  $('speakStatus').textContent = t('finding');
   $('speakProgress').hidden = false;
   speakBusy(true);
-  const showHeard = (heard) => { $('speakHeard').textContent = heard ? `You said: “${heard}”` : ''; };
+  const showHeard = (heard) => { $('speakHeard').textContent = heard ? t('youSaid', { text: heard }) : ''; };
   try {
     const { heard, tasks } = await api('/api/capture', { language: state.language, ...input });
     if (from !== visit) return;
     showHeard(heard);
     $('speakList').replaceChildren(...tasks.map(foundTask));
-    $('speakTitle').textContent = tasks.length === 1 ? 'I found one task' : `I found ${tasks.length} tasks`;
+    $('speakTitle').textContent = tasks.length === 1 ? t('foundOne') : t('foundMany', { count: tasks.length });
     $('speakAsk').hidden = true;
     $('speakResults').hidden = false;
     $('speakTitle').focus();
@@ -988,7 +989,7 @@ $('speakMic').addEventListener('click', () => {
   if (recorder || requestingMic) return;
   const from = visit;
   $('speakError').textContent = $('speakHeard').textContent = '';
-  $('speakStatus').textContent = 'Listening. Tap again when you’ve finished.';
+  $('speakStatus').textContent = t('listening');
   speakBusy(true, $('speakMic'));
   recordVoice($('speakMic'), (audio) => {
     if (from === visit) return capture(audio);
@@ -1002,7 +1003,7 @@ $('speakMic').addEventListener('click', () => {
 $('speakForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const said = $('speakText').value.trim();
-  if (said) capture({ said }); else $('speakError').textContent = 'Say or type what you need to do.';
+  if (said) capture({ said }); else $('speakError').textContent = t('errSay');
 });
 
 $('speakAgain').addEventListener('click', () => {
@@ -1013,8 +1014,8 @@ $('speakAgain').addEventListener('click', () => {
 $('speakResults').addEventListener('submit', (e) => {
   e.preventDefault();
   const picked = [...$('speakList').children].map((item) => item.read()).filter(Boolean);
-  $('speakError').textContent = !picked.length ? 'Tick at least one task to add.'
-    : picked.some((task) => !task.title) ? 'Give each ticked task a name.' : '';
+  $('speakError').textContent = !picked.length ? t('errTick')
+    : picked.some((task) => !task.title) ? t('errName') : '';
   if ($('speakError').textContent) return;
   state.tasks.push(...picked.map(({ title, summary, deadline, steps }) => ({ id: crypto.randomUUID(), title, summary, deadline,
     draftReply: '', steps: steps.map((text) => ({ text, done: false })), remindOn: '', done: false })));
@@ -1024,14 +1025,15 @@ $('speakResults').addEventListener('submit', (e) => {
 
 /* ---------- start ---------- */
 
-const TITLES = { about: 'The thing you keep putting off, chased until it’s done', tasks: 'My tasks', add: 'Add paperwork', speak: 'Say your tasks' };
+const TITLES = { about: 'aboutTitle', tasks: 'myTasks', add: 'addPaper', speak: 'sayTasks' };
+const setTitle = () => { document.title = `${route.task ? route.task.title : t(TITLES[route.view])} · Chaser`; };
 let route = {};
 
 function navigate() {
   const [name, id] = location.hash.slice(1).split('/');
-  let view = name || (localStorage.getItem('chaser') ? 'tasks' : 'about');
+  let view = name || (state.tasks.length ? 'tasks' : 'about');
   const needsTask = ['task', 'checkin', 'done', 'focus'].includes(view);
-  const task = needsTask ? state.tasks.find((t) => t.id === id) : undefined;
+  const task = needsTask ? state.tasks.find((x) => x.id === id) : undefined;
   if (needsTask ? !task : !TITLES[view]) return location.replace('#tasks');
   if (view === 'checkin' && task.done) return location.replace(`#task/${id}`);
 
@@ -1055,7 +1057,7 @@ function navigate() {
   }
   document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== view));
   document.body.dataset.view = view;
-  document.title = `${TITLES[view] || task.title} · Chaser`;
+  setTitle();
   if (!first) {
     scrollTo(0, 0);
     $(view).querySelector('h1').focus({ preventScroll: true });
@@ -1071,19 +1073,38 @@ function navigate() {
   }
 }
 
-for (const id of ['language', 'docLanguage', 'explainLanguage']) {
+for (const id of ['homeLanguage', 'language', 'docLanguage', 'explainLanguage']) {
   $(id).append(...Object.entries(LANGUAGES).map(([value, name]) => el('option', { value, textContent: name })));
 }
 $('languageList').append(...Object.entries(LANGUAGES).map(([lang, textContent]) => el('li', { lang, textContent })));
-const pickers = [$('language'), $('explainLanguage')];
-pickers.forEach((picker) => {
-  picker.value = state.language;
-  picker.addEventListener('change', () => {
-    state.language = picker.value;
-    pickers.forEach((p) => (p.value = state.language));
-    save();
-  });
-});
+const pickers = [$('homeLanguage'), $('language'), $('explainLanguage')];
+
+function showLanguage() {
+  document.documentElement.lang = state.language;
+  pickers.forEach((picker) => (picker.value = state.language));
+  fillPage(document);
+  const english = state.language === 'en-IN'; // English readers see it in Hindi, with the meaning below
+  $('bubbleSay').textContent = english ? 'बिजली का बिल 31 दिसंबर तक भरना है। क्या अभी बिल निकाल लें?' : t('exSay');
+  $('bubbleSay').lang = english ? 'hi' : state.language;
+  $('bubbleMeaning').textContent = english ? `“${t('exSay')}”` : '';
+  if (chosen) $('fileName').textContent = chosen.name;
+  if (chosen && chosen.type !== 'application/pdf') $('photoLabel').textContent = t('retake');
+}
+
+pickers.forEach((picker) => picker.addEventListener('change', async () => {
+  const language = picker.value;
+  if (!await loadLanguage(language)) return;
+  state.language = language;
+  save();
+  $('addError').textContent = '';
+  showLanguage();
+  setTitle();
+  if (showing('tasks')) renderTasks();
+  drawTimer();
+}));
+
+await loadLanguage(state.language);
+showLanguage();
 addEventListener('hashchange', navigate);
 document.addEventListener('visibilitychange', () => { drawTimer(); keepAwake(); });
 setInterval(drawTimer, 500);

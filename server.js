@@ -13,7 +13,7 @@ const routes = { '/api/explain': explain, '/api/checkin': checkin, '/api/capture
 const files = {
   '/': ['index.html', 'text/html'], '/app.css': ['app.css', 'text/css'],
   '/app.mjs': ['app.mjs', 'text/javascript'], '/gmail.mjs': ['gmail.mjs', 'text/javascript'],
-  '/timer.mjs': ['timer.mjs', 'text/javascript'],
+  '/timer.mjs': ['timer.mjs', 'text/javascript'], '/i18n.mjs': ['i18n.mjs', 'text/javascript'],
 };
 
 createServer(async (req, res) => {
@@ -35,9 +35,11 @@ createServer(async (req, res) => {
     res.json = (value) => res.setHeader('Content-Type', 'application/json').end(JSON.stringify(value));
     return handler(req, res);
   }
-  const [file, type] = files[req.url.split('?')[0]] || [];
+  const path = req.url.split('?')[0];
+  const [file, type] = files[path] || (/^\/strings\/[a-z]{2}\.json$/.test(path) ? [path.slice(1), 'application/json'] : []);
   if (file) {
-    const body = await readFile(new URL(`./public/${file}`, import.meta.url));
+    const body = await readFile(new URL(`./public/${file}`, import.meta.url)).catch(() => null);
+    if (!body) return res.writeHead(404).end();
     return res.setHeader('Content-Type', `${type}; charset=utf-8`).end(body);
   }
   res.writeHead(404).end();

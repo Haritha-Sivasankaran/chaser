@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Mukta:wght@400;700&display=swap">
 <link rel="stylesheet" href="/app.css">
+<link rel="preload" href="/strings/en.json" as="fetch" crossorigin>
 </head>
 <body>
 <svg hidden>
@@ -30,28 +31,28 @@
 <main id="about" class="view" hidden>
   <div class="hero">
     <div class="inner">
-      <div class="bar"><span class="brand">Chaser</span><a class="back" href="#tasks">My tasks</a></div>
+      <div class="bar"><span class="brand">Chaser</span><div class="row"><a class="back" href="#tasks" data-t="myTasks"></a><label><span class="vh" data-t="language"></span><select id="homeLanguage"></select></label></div></div>
       <div class="hero-grid">
         <div>
-          <h1 tabindex="-1">The thing you keep putting off, chased until it’s done</h1>
-          <p class="lead">Say what’s on your mind. Chaser breaks it into small steps, then checks in by voice, in your language, until it’s finished.</p>
+          <h1 tabindex="-1" data-t="aboutTitle"></h1>
+          <p class="lead" data-t="aboutLead"></p>
           <div class="row">
-            <a class="btn main" href="#speak"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Say your tasks</a>
-            <a class="btn" href="#add"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>Add a photo or PDF</a>
+            <a class="btn main" href="#speak"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><span data-t="sayTasks"></span></a>
+            <a class="btn" href="#add"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span data-t="addFile"></span></a>
           </div>
         </div>
         <div class="art">
-          <div class="note" role="img" aria-label="A made-up list of tasks: call the bank, which is done, book a dentist visit, and pay the electricity bill">
-            <h3>Putting off</h3>
+          <div class="note">
+            <h3 data-t="puttingOff"></h3>
             <ul>
-              <li class="ticked"><span class="box"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>Call the bank</li>
-              <li><span class="box"></span>Book a dentist visit</li>
-              <li><span class="box"></span>Pay the electricity bill</li>
+              <li class="ticked"><span class="box"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span data-t="exBank"></span></li>
+              <li><span class="box"></span><span data-t="exDentist"></span></li>
+              <li><span class="box"></span><span data-t="exBill"></span></li>
             </ul>
           </div>
           <div class="bubble">
-            <p lang="hi">बिजली का बिल 31 दिसंबर तक भरना है। क्या अभी बिल निकाल लें?</p>
-            <p>“The electricity bill is due by 31 December. Shall we get the bill out now?”</p>
+            <p id="bubbleSay"></p>
+            <p id="bubbleMeaning"></p>
           </div>
         </div>
       </div>
@@ -59,139 +60,140 @@
   </div>
   <div class="white">
     <div class="inner">
-      <h2>From “I’ll do it later” to finished</h2>
+      <h2 data-t="howTitle"></h2>
       <ol class="how">
-        <li><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><h3>Say it or snap it</h3><p>Say or type what you’ve been putting off. If it’s a bill, notice or letter, take a photo or choose a PDF.</p></li>
-        <li><svg class="icon" aria-hidden="true"><use href="#i-steps"/></svg><h3>Do one small step</h3><p>You get a few plain steps. The first one takes under two minutes, and Chaser can draft the message or plan the call.</p></li>
-        <li><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><h3>Answer by voice</h3><p>Chaser asks how it’s going. Say you’re done, ask for later, or say you’re stuck.</p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><h3 data-t="how1"></h3><p data-t="how1Text"></p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-steps"/></svg><h3 data-t="how2"></h3><p data-t="how2Text"></p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><h3 data-t="how3"></h3><p data-t="how3Text"></p></li>
       </ol>
     </div>
   </div>
   <div class="speaks">
     <div class="inner">
-      <h2>It speaks your language</h2>
+      <h2 data-t="speaksTitle"></h2>
       <ul id="languageList" class="languages"></ul>
     </div>
   </div>
   <div class="inner">
-    <h2>You stay in control</h2>
+    <h2 data-t="controlTitle"></h2>
     <ul class="control">
-      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Your tasks are saved only in this browser. There is no account to make.</span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Your documents, task details and what you say are sent to Sarvam AI to be read and understood.</span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Chaser never pays or books anything for you. It sends an email only after you approve it.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-t="control1"></span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-t="control2"></span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-t="control3"></span></li>
     </ul>
   </div>
-  <footer><div class="inner">Built with Sarvam AI for the Year-End Hackathon</div></footer>
+  <footer><div class="inner" data-t="footer"></div></footer>
 </main>
 
 <main id="tasks" class="view screen" hidden>
   <header class="bar">
     <a class="brand" href="#about">Chaser</a>
-    <label><span class="vh">Talk to me in</span><select id="language"></select></label>
+    <label><span class="vh" data-t="language"></span><select id="language"></select></label>
   </header>
-  <h1 class="vh" tabindex="-1">My tasks</h1>
-  <section id="band" class="band stack" aria-label="Next up"></section>
-  <h2>To do</h2>
+  <h1 class="vh" tabindex="-1" data-t="myTasks"></h1>
+  <p id="savedNote" class="soft" hidden data-t="savedNote"></p>
+  <section id="band" class="band stack" data-t-label="nextUp"></section>
+  <h2 data-t="toDo"></h2>
   <div id="open"></div>
   <div class="row adders">
-    <a class="btn main" href="#speak"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Say your tasks</a>
-    <a class="btn" href="#add"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add paperwork</a>
+    <a class="btn main" href="#speak"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><span data-t="sayTasks"></span></a>
+    <a class="btn" href="#add"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span data-t="addPaper"></span></a>
   </div>
   <div id="finishedBox" hidden>
-    <h2>Finished</h2>
+    <h2 data-t="finished"></h2>
     <div id="finished"></div>
   </div>
 </main>
 
 <main id="add" class="view screen" hidden>
-  <a class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>My tasks</a>
+  <a class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="myTasks"></span></a>
   <form id="addForm" class="stack">
-    <h1 tabindex="-1">Add paperwork</h1>
+    <h1 tabindex="-1" data-t="addPaper"></h1>
     <div class="paper on-green">
       <svg id="paperIcon" class="icon big" aria-hidden="true"><use href="#i-camera"/></svg>
-      <img id="preview" alt="Your document" hidden>
-      <p id="fileName" class="filename">A bill, notice or letter</p>
+      <img id="preview" data-t-alt="yourDocument" hidden>
+      <p id="fileName" class="filename" data-t="paperHint"></p>
       <div class="row">
-        <label class="btn"><input id="photo" class="vh" type="file" accept="image/jpeg,image/png"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span id="photoLabel">Add a photo</span></label>
-        <label class="btn"><input id="pdf" class="vh" type="file" accept="application/pdf"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>Choose PDF</label>
+        <label class="btn"><input id="photo" class="vh" type="file" accept="image/jpeg,image/png"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span id="photoLabel" data-t="addPhoto"></span></label>
+        <label class="btn"><input id="pdf" class="vh" type="file" accept="application/pdf"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span data-t="choosePdf"></span></label>
       </div>
     </div>
-    <label>The paper is in<select id="docLanguage"></select></label>
-    <label>Explain it to me in<select id="explainLanguage"></select></label>
+    <label><span data-t="paperIn"></span><select id="docLanguage"></select></label>
+    <label><span data-t="explainIn"></span><select id="explainLanguage"></select></label>
     <div id="progress" class="progress" hidden></div>
     <p id="addStatus" class="status" role="status"></p>
     <p id="addError" class="error" role="alert"></p>
-    <button id="addButton" class="main wide">Turn it into a task</button>
+    <button id="addButton" class="main wide" data-t="turnInto"></button>
   </form>
 </main>
 
 <main id="speak" class="view screen" hidden>
-  <a class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>My tasks</a>
+  <a class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="myTasks"></span></a>
   <div class="stack">
     <h1 id="speakTitle" tabindex="-1"></h1>
     <p id="speakHeard"></p>
     <div id="speakAsk" class="stack">
-      <p>For example: “Pay the school fees by Friday, and book a dentist visit.”</p>
-      <button id="speakMic" class="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span data-label>Tap and speak</span></button>
+      <p data-t="speakExample"></p>
+      <button id="speakMic" class="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span data-label data-t="tapSpeak"></span></button>
       <form id="speakForm" class="stack">
-        <label style="width:100%">Or type it<textarea id="speakText" maxlength="1000"></textarea></label>
-        <button class="wide">Find my tasks</button>
+        <label style="width:100%"><span data-t="orType"></span><textarea id="speakText" maxlength="1000"></textarea></label>
+        <button class="wide" data-t="findTasks"></button>
       </form>
     </div>
     <div id="speakProgress" class="progress wide" hidden></div>
     <p id="speakStatus" class="status" role="status"></p>
     <p id="speakError" class="error" role="alert"></p>
     <form id="speakResults" class="stack" novalidate hidden>
-      <ul id="speakList" aria-label="Tasks I found"></ul>
-      <button class="main wide">Add these tasks</button>
-      <button id="speakAgain" class="wide" type="button">Start again</button>
+      <ul id="speakList" data-t-label="tasksFound"></ul>
+      <button class="main wide" data-t="addThese"></button>
+      <button id="speakAgain" class="wide" type="button" data-t="startAgain"></button>
     </form>
   </div>
 </main>
 
 <main id="task" class="view screen" hidden>
-  <a class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>My tasks</a>
+  <a class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="myTasks"></span></a>
   <div id="taskBody" class="stack"></div>
 </main>
 
 <main id="focus" class="view screen on-green" hidden>
-  <a id="focusBack" class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Back to the task</a>
+  <a id="focusBack" class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="backTask"></span></a>
   <div class="stack">
-    <p>Just this one step</p>
+    <p data-t="oneStep"></p>
     <h1 id="focusStep" tabindex="-1"></h1>
     <div id="ring"><span id="focusTime" role="timer"></span></div>
     <p id="focusState" role="status"></p>
     <div class="row">
       <button id="focusPause" type="button"></button>
-      <button id="focusDone" type="button">I’m done early</button>
-      <button id="focusStuck" type="button">I’m stuck</button>
+      <button id="focusDone" type="button" data-t="doneEarly"></button>
+      <button id="focusStuck" type="button" data-t="stuck"></button>
     </div>
-    <p>Keep this page open. Your phone may not play a sound while it’s locked, but the time still counts.</p>
+    <p data-t="keepOpen"></p>
   </div>
 </main>
 
 <main id="checkin" class="view screen" hidden>
-  <a id="checkBack" class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Back to the task</a>
+  <a id="checkBack" class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="backTask"></span></a>
   <div class="stack">
     <h1 id="checkTitle" class="soft" style="color:inherit;font-size:1.1rem" tabindex="-1"></h1>
     <p id="say" aria-live="polite"></p>
-    <button id="again" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>Hear it again</button>
+    <button id="again" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span data-t="hearAgain"></span></button>
     <p id="heard"></p>
     <p id="checkStatus" class="status" role="status"></p>
     <p id="checkError" class="error" role="alert"></p>
-    <button id="start" class="main" type="button">Start check-in</button>
-    <button id="checkHelp" class="main" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Do part of it for me</button>
-    <a id="checkHome" class="btn" href="#tasks" hidden>Back to my tasks</a>
+    <button id="start" class="main" type="button" data-t="startCheck"></button>
+    <button id="checkHelp" class="main" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span data-t="doPart"></span></button>
+    <a id="checkHome" class="btn" href="#tasks" hidden data-t="backTasks"></a>
     <div id="answers" class="stack" hidden>
       <button id="mic" class="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span id="micLabel" data-label></span></button>
       <div class="row">
-        <button data-answer="I finished this step." type="button">Done</button>
-        <button data-answer="Remind me tomorrow." type="button">Later</button>
-        <button data-answer="I am stuck on this step. Help me." type="button">I’m stuck</button>
+        <button data-answer="I finished this step." type="button" data-t="answerDone"></button>
+        <button data-answer="Remind me tomorrow." type="button" data-t="answerLater"></button>
+        <button data-answer="I am stuck on this step. Help me." type="button" data-t="stuck"></button>
       </div>
       <form id="typed">
-        <input id="answer" aria-label="Type your answer" placeholder="Or type your answer" autocomplete="off">
-        <button>Send</button>
+        <input id="answer" data-t-label="orAnswer" data-t-hint="orAnswer" autocomplete="off">
+        <button data-t="send"></button>
       </form>
     </div>
   </div>
@@ -202,9 +204,9 @@
     <div class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></div>
     <h1 id="doneTitle" tabindex="-1"></h1>
     <p id="doneSay"></p>
-    <ul id="doneSteps" aria-label="Completed steps"></ul>
+    <ul id="doneSteps" data-t-label="completedSteps"></ul>
     <button id="doneNext" class="wide" type="button"></button>
-    <a class="btn wide" href="#tasks">Back to my tasks</a>
+    <a class="btn wide" href="#tasks" data-t="backTasks"></a>
   </div>
 </main>
 

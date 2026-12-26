@@ -22,7 +22,8 @@ async function readDocument(bytes, type, language, pollMs) {
     await new Promise((r) => setTimeout(r, pollMs));
   }
   if (status !== 'completed' && status !== 'partially_completed') {
-    throw new Error(`Could not read the document (job status: ${status}).`);
+    console.error(`Document AI job ended as ${status}.`);
+    throw new Error('Could not read the document. Try again, or use a clearer photo.');
   }
 
   const { documents } = await sarvam(`/doc-ai/v1/job/${job_id}/results`);
@@ -39,7 +40,7 @@ export default endpoint(async ({ data, type, docLanguage, language }, { pollMs =
 
   const bytes = Buffer.from(data, 'base64');
   if (type === 'application/pdf' && pdfPages(bytes) > MAX_PAGES) {
-    return { code: 400, error: `That PDF is too long. Choose one with up to ${MAX_PAGES} pages.` };
+    return { code: 400, error: 'That PDF is too long. Choose one with up to 5 pages.' };
   }
   const over = overLimit('documents');
   if (over) return over;

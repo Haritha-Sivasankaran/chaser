@@ -152,7 +152,7 @@ footer { background: var(--ink); color: #fff; }
 footer .inner { padding: 2rem 1.25rem; }
 
 @media (min-width: 800px) {
-  .hero-grid { grid-template-columns: 1.15fr .85fr; }
+  .hero-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
   .art { padding-bottom: 7.5rem; }
   .how { grid-template-columns: repeat(3, 1fr); }
 }
@@ -160,3 +160,9 @@ footer .inner { padding: 2rem 1.25rem; }
   *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .progress::before { width: 100%; opacity: .6; }
 }
+
+/* Indian scripts have marks above and below the line, and long words */
+:root:not(:lang(en)) :is(h1, h2, h3) { line-height: 1.3; overflow-wrap: anywhere; }
+@media (min-width: 48rem) { :root:not(:lang(en)) .hero h1 { font-size: 3.25rem; } }
+:root:lang(ml) .hero h1 { font-size: 2rem; }
+@media (min-width: 48rem) { :root:lang(ml) .hero h1 { font-size: 2.5rem; } }
