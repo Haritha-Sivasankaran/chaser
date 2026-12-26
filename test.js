@@ -226,16 +226,16 @@ test('checkin: the current and next steps are worked out in code', async () => {
 const found = { title: 'Pay fees', summary: 's', steps: ['Open the app', 'Pay'], deadline: '' };
 
 test('capture: speech becomes a clean list of tasks', async () => {
-  fake.transcript = 'fees and dentist';
+  fake.transcript = 'Fees by Friday, and dentist';
   const friday = indiaDate(5);
-  fake.model = { no_task_reason: '', tasks: [{ ...found, deadline: friday, extra: 'x' }, { ...found, title: ' ' }, { title: 'No steps' }, null] };
+  fake.model = { no_task_reason: '', tasks: [{ ...found, deadline: friday, deadline_words: 'by friday', extra: 'x' }, { ...found, title: ' ' }, { title: 'No steps' }, null] };
   const res = await post(capture, { language: 'hi-IN', audio: 'aGk=', audioType: 'audio/webm;codecs=opus' });
   assert.equal(res.code, 200);
-  assert.deepEqual(res.body, { heard: 'fees and dentist', tasks: [{ ...found, deadline: friday }] });
+  assert.deepEqual(res.body, { heard: 'Fees by Friday, and dentist', tasks: [{ ...found, deadline: friday }] });
   assert.deepEqual(paths(), ['/speech-to-text', '/v2/chat/completions']);
   const { messages } = JSON.parse(calls.at(-1).body);
   assert.ok(messages[0].content.includes(`${indiaDate()} (today)`) && messages[0].content.includes('Hindi'));
-  assert.match(messages[1].content, /^<speech>\nfees and dentist\n<\/speech>$/);
+  assert.match(messages[1].content, /^<speech>\nFees by Friday, and dentist\n<\/speech>$/);
 });
 
 test('capture: typed text skips listening', async () => {
@@ -245,12 +245,21 @@ test('capture: typed text skips listening', async () => {
 });
 
 test('capture: at most five tasks, four steps, and no bad or past dates', () => {
-  const many = cleanTasks(Array(7).fill({ ...found, steps: ['a', '', 3, 'b', 'c', 'd', 'e'], deadline: 'Friday' }));
+  const dated = (deadline) => cleanTasks([{ ...found, deadline, deadline_words: 'today' }], 'pay it today')[0].deadline;
+  const many = cleanTasks(Array(7).fill({ ...found, steps: ['a', '', 3, 'b', 'c', 'd', 'e'] }), 'x');
   assert.equal(many.length, 5);
   assert.deepEqual(many[0].steps, ['a', 'b', 'c', 'd']);
-  assert.equal(many[0].deadline, '');
-  assert.equal(cleanTasks([{ ...found, deadline: indiaDate(-1) }])[0].deadline, '');
-  assert.equal(cleanTasks([{ ...found, deadline: indiaDate() }])[0].deadline, indiaDate());
+  assert.equal(dated('Friday'), '');
+  assert.equal(dated(indiaDate(-1)), '');
+  assert.equal(dated(indiaDate()), indiaDate());
+});
+
+test('capture: a date needs words that were really said, for one task only', () => {
+  const heard = 'मुझे शुक्रवार तक स्कूल फीस भरनी है, और दाँत के डॉक्टर से समय लेना है।';
+  const deadline = indiaDate(3);
+  const dates = (...words) => cleanTasks(words.map((deadline_words) => ({ ...found, deadline, deadline_words })), heard).map((t) => t.deadline);
+  assert.deepEqual(dates('शुक्रवार तक', 'शुक्रवार तक'), [deadline, '']);
+  assert.deepEqual(dates('सोमवार', '', undefined, 'शुक्र'), ['', '', '', '']);
 });
 
 test('capture: silence, chatter and bad input get clear messages', async () => {
