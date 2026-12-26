@@ -8,6 +8,10 @@ import gmailConfig from './api/gmail-config.js';
 
 const port = process.env.PORT || 3000;
 const routes = { '/api/explain': explain, '/api/checkin': checkin, '/api/gmail-config': gmailConfig, '/api/reply-voice': replyVoice };
+const files = {
+  '/': ['index.html', 'text/html'], '/app.css': ['app.css', 'text/css'],
+  '/app.mjs': ['app.mjs', 'text/javascript'], '/gmail.mjs': ['gmail.mjs', 'text/javascript'],
+};
 
 createServer(async (req, res) => {
   const handler = routes[req.url];
@@ -28,13 +32,10 @@ createServer(async (req, res) => {
     res.json = (value) => res.setHeader('Content-Type', 'application/json').end(JSON.stringify(value));
     return handler(req, res);
   }
-  if (req.url === '/') {
-    const page = await readFile(new URL('./public/index.html', import.meta.url));
-    return res.setHeader('Content-Type', 'text/html; charset=utf-8').end(page);
-  }
-  if (req.url === '/gmail.mjs') {
-    const module = await readFile(new URL('./public/gmail.mjs', import.meta.url));
-    return res.setHeader('Content-Type', 'text/javascript; charset=utf-8').end(module);
+  const [file, type] = files[req.url.split('?')[0]] || [];
+  if (file) {
+    const body = await readFile(new URL(`./public/${file}`, import.meta.url));
+    return res.setHeader('Content-Type', `${type}; charset=utf-8`).end(body);
   }
   res.writeHead(404).end();
 }).listen(port, '127.0.0.1', () => console.log(`http://localhost:${port}`));

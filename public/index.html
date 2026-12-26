@@ -3,604 +3,164 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Chaser turns a photo of a bill, notice or letter into small steps, then talks you through them in your language.">
 <title>Chaser</title>
-<style>
-  :root { --ink: #12312f; --soft: #55706d; --line: #cfdcda; --bg: #f1f6f5; --go: #0b5d56; --due: #ffc53d; --bad: #a4161a; }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, "Nirmala UI", sans-serif; }
-  main { max-width: 38rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
-  header { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: end; }
-  h1 { font-size: 2.25rem; line-height: 1; letter-spacing: -.03em; margin: 0 0 .35rem; }
-  h2 { font-size: 1.15rem; margin: 2rem 0 .75rem; }
-  h3 { font-size: 1.05rem; margin: 0; }
-  p { margin: .4rem 0; }
-  .soft { color: var(--soft); }
-  label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .25rem; }
-  input:not([type=checkbox]), select, textarea { width: 100%; min-height: 44px; padding: .5rem .6rem; font: inherit; color: inherit; background: #fff; border: 1px solid var(--soft); border-radius: 6px; }
-  textarea { min-height: 7rem; }
-  .reply { margin: .75rem 0; }
-  .reply form { margin-top: .75rem; }
-  button { min-height: 44px; padding: .5rem 1rem; font: inherit; font-weight: 600; color: var(--go); background: #fff; border: 1px solid var(--go); border-radius: 6px; cursor: pointer; }
-  button.main { color: #fff; background: var(--go); }
-  button.recording { color: #fff; background: var(--bad); border-color: var(--bad); }
-  button:disabled { opacity: .55; cursor: default; }
-  :focus-visible { outline: 3px solid var(--due); outline-offset: 2px; }
-  .row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .9rem; }
-  .fields { display: grid; gap: .9rem; }
-  #checkin { margin-top: 1.5rem; padding: 1.25rem; background: var(--due); border-radius: 10px; }
-  #say { font-size: 1.3rem; line-height: 1.4; font-weight: 600; }
-  #typed { display: flex; gap: .6rem; margin-top: .9rem; }
-  #typed input { flex: 1; min-width: 0; }
-  .panel, .task { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1rem; }
-  .task + .task { margin-top: .75rem; }
-  .task .top { display: flex; justify-content: space-between; gap: 1rem; }
-  .when { white-space: nowrap; font-weight: 600; font-size: .9rem; }
-  .steps { list-style: none; margin: .75rem 0; padding: 0; }
-  .steps label { display: flex; gap: .6rem; font-weight: 400; font-size: 1rem; margin: 0; padding: .35rem 0; cursor: pointer; }
-  .steps input { flex: none; width: 1.2rem; height: 1.2rem; margin: .15rem 0 0; accent-color: var(--go); }
-  .done { color: var(--soft); text-decoration: line-through; }
-  .error { color: var(--bad); font-weight: 600; }
-  .error:empty, .status:empty { display: none; }
-</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230b5d56'/%3E%3Cpath d='M6 12l4 4 8-8' fill='none' stroke='%23ffc53d' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Mukta:wght@400;700&display=swap">
+<link rel="stylesheet" href="/app.css">
 </head>
 <body>
-<main>
-  <header>
-    <div>
-      <h1>Chaser</h1>
-      <p class="soft">Follows up on your paperwork until it’s done.</p>
-    </div>
-    <div>
-      <label for="language">Talk to me in</label>
-      <select id="language"></select>
-    </div>
-  </header>
+<svg hidden>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></symbol>
+  <symbol id="i-steps" viewBox="0 0 24 24"><path d="M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M11 6.5h9M11 13.5h9M11 20h9M4 20h3"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l5 5L19.5 7"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 6h16v15H4zM4 10h16M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></symbol>
+</svg>
 
-  <section id="checkin" aria-label="Check-in" hidden>
-    <p id="about"></p>
+<main id="about" class="view" hidden>
+  <div class="hero">
+    <div class="inner">
+      <div class="bar"><span class="brand">Chaser</span></div>
+      <div class="hero-grid">
+        <div>
+          <h1 tabindex="-1">Your paperwork, chased until it’s done</h1>
+          <p class="lead">Take a photo of a bill, notice or letter. Chaser turns it into small steps, then talks you through them in your language.</p>
+          <div class="row">
+            <a class="btn main" href="#add">Add your first document</a>
+            <a class="btn" href="#tasks">Open my tasks</a>
+          </div>
+        </div>
+        <div class="art">
+          <div class="bill" role="img" aria-label="A made-up electricity bill for 1,375 rupees, due 31 December">
+            <h3>Electricity bill</h3>
+            <dl><dt>Units used</dt><dd>242</dd><dt>Charges</dt><dd>₹1,310</dd><dt>Tax</dt><dd>₹65</dd>
+              <dt class="total">Amount due</dt><dd class="total">₹1,375</dd><dt>Due date</dt><dd>31 Dec</dd></dl>
+          </div>
+          <div class="bubble">
+            <p lang="hi">बिजली का बिल 31 दिसंबर तक भरना है। क्या अभी बिल निकाल लें?</p>
+            <p>“The electricity bill is due by 31 December. Shall we get the bill out now?”</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="white">
+    <div class="inner">
+      <h2>From a pile of paper to finished</h2>
+      <ol class="how">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><h3>Show it the paper</h3><p>Take a photo or choose a PDF. Chaser reads it and finds the deadline.</p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-steps"/></svg><h3>Do one small step</h3><p>You get two to five plain steps. The first one takes under two minutes.</p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><h3>Answer by voice</h3><p>Chaser asks how it’s going. Say you’re done, ask for later, or say you’re stuck.</p></li>
+      </ol>
+    </div>
+  </div>
+  <div class="speaks">
+    <div class="inner">
+      <h2>It speaks your language</h2>
+      <ul id="languageList" class="languages"></ul>
+    </div>
+  </div>
+  <div class="inner">
+    <h2>You stay in control</h2>
+    <ul class="control">
+      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Your tasks are saved only in this browser. There is no account to make.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Your documents, task details and voice answers are sent to Sarvam AI to be read and understood.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Chaser never pays a bill. It sends an email only after you approve it.</span></li>
+    </ul>
+  </div>
+  <footer><div class="inner">Built with Sarvam AI for the Year-End Hackathon</div></footer>
+</main>
+
+<main id="tasks" class="view screen" hidden>
+  <header class="bar">
+    <a class="brand" href="#about">Chaser</a>
+    <label><span class="vh">Talk to me in</span><select id="language"></select></label>
+  </header>
+  <h1 class="vh" tabindex="-1">My tasks</h1>
+  <section id="band" class="band stack" aria-label="Next up"></section>
+  <h2>To do</h2>
+  <div id="open"></div>
+  <a class="btn wide" href="#add"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add paperwork</a>
+  <div id="finishedBox" style="margin-top:1.75rem" hidden>
+    <h2>Finished</h2>
+    <div id="finished"></div>
+  </div>
+</main>
+
+<main id="add" class="view screen" hidden>
+  <a class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>My tasks</a>
+  <form id="addForm" class="stack">
+    <h1 tabindex="-1">Add paperwork</h1>
+    <div class="paper on-green">
+      <svg id="paperIcon" class="icon big" aria-hidden="true"><use href="#i-camera"/></svg>
+      <img id="preview" alt="Your document" hidden>
+      <p id="fileName" class="filename">A bill, notice or letter, up to 3 MB</p>
+      <div class="row">
+        <label class="btn"><input id="photo" class="vh" type="file" accept="image/jpeg,image/png"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span id="photoLabel">Add a photo</span></label>
+        <label class="btn"><input id="pdf" class="vh" type="file" accept="application/pdf"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>Choose PDF</label>
+      </div>
+    </div>
+    <label>The paper is in<select id="docLanguage"></select></label>
+    <label>Explain it to me in<select id="explainLanguage"></select></label>
+    <div id="progress" class="progress" hidden></div>
+    <p id="addStatus" class="status" role="status"></p>
+    <p id="addError" class="error" role="alert"></p>
+    <button id="addButton" class="main wide">Turn it into a task</button>
+  </form>
+</main>
+
+<main id="task" class="view screen" hidden>
+  <a class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>My tasks</a>
+  <div id="taskBody" class="stack"></div>
+</main>
+
+<main id="checkin" class="view screen" hidden>
+  <a id="checkBack" class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Back to the task</a>
+  <div class="stack">
+    <h1 id="checkTitle" class="soft" style="color:inherit;font-size:1.1rem" tabindex="-1"></h1>
     <p id="say" aria-live="polite"></p>
+    <button id="again" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>Hear it again</button>
     <p id="heard"></p>
     <p id="checkStatus" class="status" role="status"></p>
     <p id="checkError" class="error" role="alert"></p>
-    <div class="row" id="openRow">
-      <button id="start" class="main" type="button">Start check-in</button>
-    </div>
-    <div id="answers" hidden>
+    <button id="start" class="main" type="button">Start check-in</button>
+    <a id="checkHome" class="btn" href="#tasks" hidden>Back to my tasks</a>
+    <div id="answers" class="stack" hidden>
+      <button id="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span id="micLabel" data-label></span></button>
       <div class="row">
-        <button id="mic" class="main" type="button">Answer by voice</button>
         <button data-answer="I finished this step." type="button">Done</button>
         <button data-answer="Remind me tomorrow." type="button">Later</button>
-        <button data-answer="I am stuck on this step. Help me." type="button">I'm stuck</button>
+        <button data-answer="I am stuck on this step. Help me." type="button">I’m stuck</button>
       </div>
       <form id="typed">
         <input id="answer" aria-label="Type your answer" placeholder="Or type your answer" autocomplete="off">
         <button>Send</button>
       </form>
     </div>
-    <audio id="voice" hidden></audio>
-  </section>
-
-  <h2>To do</h2>
-  <div id="open"></div>
-
-  <h2>Add paperwork</h2>
-  <form id="add" class="panel fields">
-    <div>
-      <label for="file">Photo or PDF of a bill, notice or letter (up to 3 MB)</label>
-      <input id="file" type="file" accept="image/jpeg,image/png,application/pdf" required>
-    </div>
-    <div>
-      <label for="docLanguage">Language of the document</label>
-      <select id="docLanguage"></select>
-    </div>
-    <p id="addStatus" class="status" role="status"></p>
-    <p id="addError" class="error" role="alert"></p>
-    <button id="addButton" class="main">Turn it into a task</button>
-  </form>
-
-  <div id="finishedBox" hidden>
-    <h2>Finished</h2>
-    <div id="finished"></div>
   </div>
 </main>
 
-<script type="module">
-import { SEND_SCOPE, encodeReply, sendReply } from './gmail.mjs';
+<main id="done" class="view screen" hidden>
+  <div class="stack">
+    <div class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></div>
+    <h1 id="doneTitle" tabindex="-1"></h1>
+    <p id="doneSay"></p>
+    <ul id="doneSteps" aria-label="Completed steps"></ul>
+    <button id="doneNext" class="wide" type="button"></button>
+    <a class="btn wide" href="#tasks">Back to my tasks</a>
+  </div>
+</main>
 
-const $ = (id) => document.getElementById(id);
-const LANGUAGES = { 'en-IN': 'English', 'hi-IN': 'हिन्दी', 'ta-IN': 'தமிழ்', 'te-IN': 'తెలుగు', 'kn-IN': 'ಕನ್ನಡ',
-  'ml-IN': 'മലയാളം', 'mr-IN': 'मराठी', 'bn-IN': 'বাংলা', 'gu-IN': 'ગુજરાતી', 'pa-IN': 'ਪੰਜਾਬੀ' };
-
-// Tasks live only in this browser.
-const saved = JSON.parse(localStorage.getItem('chaser') || '{}');
-const state = { language: saved.language || 'en-IN', tasks: saved.tasks || [] };
-const save = () => localStorage.setItem('chaser', JSON.stringify(state));
-
-const today = () => new Date().toLocaleDateString('en-CA');
-const daysTo = (date) => Math.round((Date.parse(date) - Date.parse(today())) / 86400000);
-const niceDate = (date) => new Date(date + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-
-function dueText(task) {
-  if (!task.deadline) return 'No deadline';
-  const n = daysTo(task.deadline);
-  if (n < 0) return `${-n} day${n === -1 ? '' : 's'} overdue`;
-  return n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : `Due ${niceDate(task.deadline)}`;
-}
-
-const byDeadline = (a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999');
-const openTasks = () => state.tasks.filter((t) => !t.done).sort(byDeadline);
-const nextTask = () => openTasks().find((t) => !t.remindOn || t.remindOn <= today());
-
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
-
-async function api(path, body) {
-  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(out.error || 'Something went wrong. Try again.');
-  return out;
-}
-
-const toBase64 = (blob) => new Promise((resolve, reject) => {
-  const reader = new FileReader();
-  reader.onload = () => resolve(reader.result.split(',')[1]);
-  reader.onerror = () => reject(new Error('Could not open that file.'));
-  reader.readAsDataURL(blob);
-});
-
-/* ---------- Gmail replies ---------- */
-
-let gmailToken = '';
-let gmailExpires = 0;
-let connectingGmail = false;
-const pendingReplies = new Set();
-const gmailReady = fetch('/api/gmail-config')
-  .then((res) => res.json())
-  .then(({ clientId }) => {
-    if (!clientId) return;
-    const script = el('script', { src: 'https://accounts.google.com/gsi/client' });
-    return new Promise((resolve) => {
-      script.addEventListener('load', () => resolve(clientId));
-      script.addEventListener('error', () => resolve(''));
-      document.head.append(script);
-    });
-  }).catch(() => '');
-
-function connectGmail(clientId, status, button) {
-  if (connectingGmail) return;
-  connectingGmail = true;
-  button.disabled = true;
-  const finish = (message) => {
-    status.textContent = message;
-    button.disabled = false;
-    connectingGmail = false;
-  };
-  try {
-    const gmailConnect = google.accounts.oauth2.initTokenClient({
-      client_id: clientId,
-      scope: SEND_SCOPE,
-      include_granted_scopes: false,
-      callback: (result) => {
-        if (!result.access_token || !google.accounts.oauth2.hasGrantedAllScopes(result, SEND_SCOPE)) {
-          return finish('Gmail send permission was not granted.');
-        }
-        gmailToken = result.access_token;
-        gmailExpires = Date.now() + Number(result.expires_in) * 1000;
-        finish('Gmail connected. Review your reply before sending.');
-      },
-      error_callback: () => finish('Gmail did not connect. Try again.'),
-    });
-    gmailConnect.requestAccessToken({ prompt: 'select_account' });
-  } catch {
-    finish('Gmail did not connect. Try again.');
-  }
-}
-
-function markReplySent(task, messageId) {
-  task.replySentId = messageId;
-  let step = task.steps.find((item) => item.kind === 'email_reply');
-  if (!step) {
-    step = { text: 'Send email reply', kind: 'email_reply' };
-    task.steps.push(step);
-  }
-  step.done = true;
-  task.done = task.steps.every((item) => item.done);
-  if (task.done && active === task) closeCheckin();
-  update();
-}
-
-/* ---------- task list ---------- */
-
-function replyEditor(task) {
-  const to = el('input', { type: 'email', name: 'to', value: task.replyTo || '', required: true, maxLength: 254 });
-  const subject = el('input', { name: 'subject', value: task.replySubject ?? task.title, required: true, maxLength: 160 });
-  const message = el('textarea', { name: 'message', value: task.draftReply, required: true, maxLength: 2000 });
-  const form = el('form', { className: 'fields' },
-    el('label', {}, 'To', to), el('label', {}, 'Subject', subject), el('label', {}, 'Message', message));
-  form.addEventListener('submit', (event) => event.preventDefault());
-  form.addEventListener('input', () => {
-    task.replyTo = to.value;
-    task.replySubject = subject.value;
-    task.draftReply = message.value;
-    save();
-  });
-  const details = el('details', { className: 'reply', open: !!task.replySentId },
-    el('summary', { textContent: task.replySentId ? 'Email reply sent' : 'Review email reply' }), form);
-  if (task.replySentId) {
-    form.querySelectorAll('input, textarea').forEach((field) => (field.readOnly = true));
-    return details;
-  }
-
-  const status = el('p', { className: 'status' });
-  status.setAttribute('role', 'status');
-  const connect = el('button', { type: 'button', textContent: 'Connect Gmail', disabled: true });
-  const send = el('button', { type: 'button', textContent: 'Send reply', className: 'main', disabled: true });
-  const read = el('button', { type: 'button', textContent: 'Read reply aloud' });
-  const approve = el('button', { type: 'button', textContent: 'Approve by voice', disabled: true });
-  const spoken = new Audio();
-  const heard = el('p', { className: 'status' });
-  heard.setAttribute('role', 'status');
-  form.append(el('div', { className: 'row' }, connect, read, approve, send), status, heard);
-  gmailReady.then((clientId) => {
-    if (!clientId) {
-      status.textContent = 'Gmail sending is unavailable. You can copy the reply above.';
-      return;
-    }
-    connect.disabled = send.disabled = approve.disabled = false;
-    connect.addEventListener('click', () => connectGmail(clientId, status, connect));
-  });
-
-  const draft = () => ({ to: to.value.trim(), subject: subject.value.trim(), message: message.value });
-  async function deliver(reply) {
-    if (pendingReplies.has(task.id) || task.replySentId) return;
-    if (!gmailToken || gmailExpires <= Date.now()) {
-      status.textContent = 'Connect Gmail before sending.';
-      return;
-    }
-    pendingReplies.add(task.id);
-    const controls = form.querySelectorAll('input, textarea, button');
-    controls.forEach((field) => (field.disabled = true));
-    status.textContent = 'Sending reply…';
-    try {
-      const id = await sendReply(gmailToken, reply);
-      if (!id) {
-        gmailToken = '';
-        status.textContent = 'Gmail access expired. Connect again, then send.';
-        return;
-      }
-      task.replyTo = reply.to;
-      task.replySubject = reply.subject;
-      task.draftReply = reply.message;
-      markReplySent(task, id);
-    } catch (err) {
-      status.textContent = err.message;
-    } finally {
-      pendingReplies.delete(task.id);
-      controls.forEach((field) => (field.disabled = false));
-    }
-  }
-  form.addEventListener('submit', (event) => {
-    if (send.disabled || !form.reportValidity()) return;
-    const reply = draft();
-    try { encodeReply(reply); } catch (err) { status.textContent = err.message; return; }
-    if (confirm('Send this reply to ' + reply.to + '?')) deliver(reply);
-  });
-  send.type = 'submit';
-
-  read.addEventListener('click', async () => {
-    if (recorder || requestingMic) return;
-    heard.textContent = '';
-    read.disabled = approve.disabled = true;
-    $('voice').pause();
-    spoken.pause();
-    status.textContent = 'Preparing the audio preview…';
-    try {
-      const { voice } = await api('/api/reply-voice', {
-        action: 'preview', message: message.value, language: task.replyLanguage || state.language,
-      });
-      if (!form.isConnected) return;
-      spoken.src = 'data:audio/mpeg;base64,' + voice;
-      await spoken.play();
-      status.textContent = '';
-    } catch (err) {
-      status.textContent = 'Audio preview unavailable. ' + err.message;
-    } finally {
-      read.disabled = false;
-      approve.disabled = send.disabled;
-    }
-  });
-
-  approve.addEventListener('click', () => {
-    if (recorder?.button === approve) return recorder.instance.stop();
-    if (recorder || requestingMic || pendingReplies.has(task.id)) return;
-    if (!gmailToken || gmailExpires <= Date.now()) {
-      status.textContent = 'Connect Gmail before approving by voice.';
-      return;
-    }
-    if (!form.reportValidity()) return;
-    const reply = draft();
-    try { encodeReply(reply); } catch (err) { status.textContent = err.message; return; }
-    const approvingToken = gmailToken;
-    heard.textContent = '';
-    spoken.pause();
-    $('voice').pause();
-    const fields = [to, subject, message, connect, read, send];
-    fields.forEach((field) => (field.disabled = true));
-    status.textContent = 'Say “Send it” in English, then stop recording.';
-    recordVoice(approve, async (audio) => {
-      approve.disabled = true;
-      const result = await api('/api/reply-voice', { action: 'approve', ...audio });
-      if (!form.isConnected || !details.open) return;
-      heard.textContent = result.heard ? 'You said: “' + result.heard + '”' : '';
-      if (result.approved && approvingToken !== gmailToken) {
-        status.textContent = 'The Gmail connection changed. Review and approve the reply again.';
-        return;
-      }
-      if (result.approved) await deliver(reply);
-      else status.textContent = 'Reply pending. Say “Send it” or use the Send reply button.';
-    }, (error) => { status.textContent = error.message; }, () => {
-      fields.forEach((field) => (field.disabled = false));
-      approve.disabled = false;
-    });
-  });
-  details.addEventListener('toggle', () => { if (!details.open) spoken.pause(); });
-  return details;
-}
-
-function taskCard(task) {
-  const steps = el('ul', { className: 'steps' }, ...task.steps.map((step) => {
-    const box = el('input', { type: 'checkbox', checked: step.done, disabled: step.kind === 'email_reply' && !!task.replySentId });
-    box.addEventListener('change', () => {
-      step.done = box.checked;
-      task.done = task.steps.every((s) => s.done);
-      update();
-    });
-    return el('li', {}, el('label', {}, box, el('span', { className: step.done ? 'done' : '', textContent: step.text })));
-  }));
-  const card = el('article', { className: 'task' },
-    el('div', { className: 'top' }, el('h3', { textContent: task.title }),
-      el('span', { className: 'when', textContent: task.done ? 'Finished' : dueText(task) })),
-    el('p', { className: 'soft', textContent: task.summary }), steps);
-  if (!task.done && task.remindOn > today()) {
-    card.append(el('p', { className: 'soft', textContent: `I'll bring this up again on ${niceDate(task.remindOn)}.` }));
-  }
-  if (task.draftReply || task.replySubject !== undefined) card.append(replyEditor(task));
-
-  const row = el('div', { className: 'row' });
-  const button = (label, run) => { const b = el('button', { type: 'button', textContent: label }); b.addEventListener('click', run); row.append(b); };
-  if (!task.done) {
-    button('Talk about this', () => { openCheckin(task); turn({}); $('checkin').scrollIntoView({ block: 'start' }); });
-    if (task.deadline) button('Add to calendar', () => downloadReminder(task));
-  } else {
-    button('Not finished yet', () => { task.done = false; const step = task.steps.findLast((s) => s.kind !== 'email_reply' || !task.replySentId);
-      if (step) step.done = false; else task.done = true;
-      update(); });
-  }
-  button('Delete', () => {
-    if (!confirm(`Delete "${task.title}"? This can't be undone.`)) return;
-    state.tasks = state.tasks.filter((t) => t !== task);
-    if (active === task) closeCheckin();
-    update();
-  });
-  card.append(row);
-  return card;
-}
-
-function render() {
-  const open = openTasks();
-  const finished = state.tasks.filter((t) => t.done);
-  $('open').replaceChildren(...(open.length ? open.map(taskCard)
-    : [el('p', { className: 'soft', textContent: 'Nothing pending. Add a bill, notice or letter below.' })]));
-  $('finished').replaceChildren(...finished.map(taskCard));
-  $('finishedBox').hidden = !finished.length;
-}
-
-function update() {
-  save();
-  render();
-  if (!talking) offerCheckin();
-}
-
-function downloadReminder(task) {
-  const esc = (s) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//chaser//EN', 'BEGIN:VEVENT',
-    `UID:${task.id}`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, '')}`,
-    `DTSTART;VALUE=DATE:${task.deadline.replaceAll('-', '')}`, `SUMMARY:${esc(task.title)}`,
-    `DESCRIPTION:${esc(task.summary)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const link = el('a', { href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: 'reminder.ics' });
-  link.click();
-  URL.revokeObjectURL(link.href);
-}
-
-/* ---------- add paperwork ---------- */
-
-$('add').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const file = $('file').files[0];
-  $('addError').textContent = '';
-  if (file.size > 3 * 1024 * 1024) return void ($('addError').textContent = 'That file is over 3 MB. Choose a smaller one.');
-  $('addButton').disabled = true;
-  $('addStatus').textContent = 'Reading your document. This can take a minute.';
-  try {
-    const t = await api('/api/explain', {
-      data: await toBase64(file), type: file.type, docLanguage: $('docLanguage').value, language: state.language,
-    });
-    const steps = t.steps.length ? t.steps : [t.title];
-    const taskSteps = steps.map((text) => ({ text, done: false }));
-    if (t.draft_reply) taskSteps.push({ text: 'Send email reply', kind: 'email_reply', done: false });
-    state.tasks.push({ id: crypto.randomUUID(), title: t.title, summary: t.summary, deadline: t.deadline,
-      draftReply: t.draft_reply, ...(t.draft_reply && { replyTo: t.reply_to, replySubject: t.reply_subject || t.title, replyLanguage: $('docLanguage').value }),
-      steps: taskSteps, remindOn: '', done: false });
-    $('add').reset();
-    update();
-  } catch (err) {
-    $('addError').textContent = err.message;
-  } finally {
-    $('addButton').disabled = false;
-    $('addStatus').textContent = '';
-  }
-});
-
-/* ---------- check-in ---------- */
-
-let active = null;    // the task being discussed
-let talking = false;  // true once the conversation has started
-let lastSaid = '';
-let recorder = null;
-let requestingMic = false;
-
-function openCheckin(task) {
-  active = task;
-  talking = false;
-  lastSaid = '';
-  $('about').textContent = `${task.title} · ${dueText(task)}`;
-  $('say').textContent = 'Got two minutes? Let’s do one small step.';
-  $('heard').textContent = $('checkError').textContent = '';
-  $('answers').hidden = true;
-  $('openRow').hidden = false;
-  $('start').textContent = 'Start check-in';
-  $('checkin').hidden = false;
-}
-
-function closeCheckin() {
-  active = null;
-  talking = false;
-  $('voice').pause();
-  $('checkin').hidden = true;
-}
-
-function offerCheckin() {
-  const task = nextTask();
-  if (task) openCheckin(task); else closeCheckin();
-}
-
-const setBusy = (busy) => $('checkin').querySelectorAll('button, input').forEach((b) => (b.disabled = busy));
-
-async function turn(input) {
-  const task = active;
-  talking = true;
-  $('checkError').textContent = '';
-  $('checkStatus').textContent = 'Thinking…';
-  $('voice').pause();
-  setBusy(true);
-  try {
-    const r = await api('/api/checkin', { task, language: state.language, lastSaid, ...input });
-    if (active !== task) return;
-    lastSaid = r.say;
-    $('say').textContent = r.say;
-    $('heard').textContent = r.heard && input.audio ? `You said: “${r.heard}”` : '';
-    if (r.voice) {
-      $('voice').src = `data:audio/mpeg;base64,${r.voice}`;
-      $('voice').play().catch(() => {}); // the words are on screen if the browser blocks sound
-    }
-    applyAnswer(task, r);
-  } catch (err) {
-    $('checkError').textContent = err.message;
-    if (!lastSaid) talking = false;
-  } finally {
-    $('checkStatus').textContent = '';
-    setBusy(false);
-  }
-}
-
-function applyAnswer(task, { intent, remind_on }) {
-  if (intent === 'step_done') {
-    const step = task.steps.find((s) => !s.done);
-    if (step) step.done = true;
-    task.done = task.steps.every((s) => s.done);
-  } else if (intent === 'task_done') {
-    task.steps.forEach((s) => (s.done = true));
-    task.done = true;
-  }
-  task.remindOn = intent === 'later' ? remind_on : '';
-  save();
-  render();
-
-  const over = task.done || intent === 'later';
-  $('answers').hidden = over;
-  $('openRow').hidden = !over;
-  $('start').textContent = nextTask() ? 'Next task' : 'Close';
-}
-
-$('start').addEventListener('click', () => {
-  if (!talking) return turn({});
-  offerCheckin();
-  if (active) turn({});
-});
-
-document.querySelectorAll('[data-answer]').forEach((b) => b.addEventListener('click', () => turn({ answer: b.dataset.answer })));
-
-$('typed').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const answer = $('answer').value.trim();
-  if (!answer) return;
-  $('answer').value = '';
-  turn({ answer });
-});
-
-async function recordVoice(button, onAudio, onError, onFinish = () => {}) {
-  if (recorder || requestingMic) return;
-  requestingMic = true;
-  let stream;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const instance = new MediaRecorder(stream);
-    const label = button.textContent;
-    const parts = [];
-    instance.ondataavailable = (e) => parts.push(e.data);
-    const limit = setTimeout(() => { if (instance.state === 'recording') instance.stop(); }, 25000);
-    instance.onstop = async () => {
-      clearTimeout(limit);
-      stream.getTracks().forEach((track) => track.stop());
-      recorder = null;
-      button.textContent = label;
-      button.classList.remove('recording');
-      try {
-        const audioType = instance.mimeType;
-        await onAudio({ audio: await toBase64(new Blob(parts, { type: audioType })), audioType });
-      } catch (err) {
-        onError(err);
-      } finally {
-        onFinish();
-      }
-    };
-    instance.start();
-    recorder = { button, instance };
-    button.textContent = 'Stop recording';
-    button.classList.add('recording');
-  } catch {
-    stream?.getTracks().forEach((track) => track.stop());
-    onError(new Error('I can’t record audio. Check microphone access or use the buttons.'));
-    onFinish();
-  } finally {
-    requestingMic = false;
-  }
-}
-
-$('mic').addEventListener('click', () => {
-  if (recorder?.button === $('mic')) return recorder.instance.stop();
-  if (recorder || requestingMic) return;
-  $('checkError').textContent = '';
-  $('voice').pause();
-  const task = active;
-  recordVoice($('mic'), (audio) => {
-    if (task && active === task) return turn(audio);
-  }, (error) => { $('checkError').textContent = error.message; });
-});
-
-/* ---------- start ---------- */
-
-for (const id of ['language', 'docLanguage']) {
-  $(id).append(...Object.entries(LANGUAGES).map(([value, name]) => el('option', { value, textContent: name })));
-}
-$('language').value = state.language;
-$('language').addEventListener('change', () => { state.language = $('language').value; save(); });
-render();
-offerCheckin();
-</script>
+<audio id="voice" hidden></audio>
+<script type="module" src="/app.mjs"></script>
 </body>
 </html>
