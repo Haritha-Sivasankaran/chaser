@@ -34,7 +34,17 @@ export function t(key, values = {}) {
   });
 }
 
-export const niceDate = (date) => new Date(date + 'T00:00').toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+// Chrome has no Punjabi names for days and months: it writes "Sun" and "M12 27"
+const PUNJABI = {
+  days: ['ਐਤਵਾਰ', 'ਸੋਮਵਾਰ', 'ਮੰਗਲਵਾਰ', 'ਬੁੱਧਵਾਰ', 'ਵੀਰਵਾਰ', 'ਸ਼ੁੱਕਰਵਾਰ', 'ਸ਼ਨਿੱਚਰਵਾਰ'],
+  months: ['ਜਨਵਰੀ', 'ਫ਼ਰਵਰੀ', 'ਮਾਰਚ', 'ਅਪ੍ਰੈਲ', 'ਮਈ', 'ਜੂਨ', 'ਜੁਲਾਈ', 'ਅਗਸਤ', 'ਸਤੰਬਰ', 'ਅਕਤੂਬਰ', 'ਨਵੰਬਰ', 'ਦਸੰਬਰ'],
+};
+const dayMonth = (date, month) => (locale.startsWith('pa') ? `${date.getDate()} ${PUNJABI.months[date.getMonth()]}`
+  : date.toLocaleDateString(locale, { day: 'numeric', month }));
+export const weekday = (date, length = 'long') => (locale.startsWith('pa') ? PUNJABI.days[date.getDay()]
+  : date.toLocaleDateString(locale, { weekday: length }));
+export const longDate = (date = new Date()) => `${weekday(date)}, ${dayMonth(date, 'long')}`;
+export const niceDate = (date) => dayMonth(new Date(date + 'T00:00'), 'short');
 
 // Errors from the server and Gmail arrive as the English text in en.json, so they can be shown in any language.
 // Anything else is a technical message: useful in English, a plain apology in the other languages.
