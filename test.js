@@ -197,3 +197,27 @@ test('checkin: a very long answer is refused', async () => {
   assert.equal(res.code, 400);
   assert.deepEqual(calls, []);
 });
+
+test('checkin: the current and next steps are worked out in code', async () => {
+  const sent = () => {
+    const { messages } = JSON.parse(calls.find((c) => c.path === '/v2/chat/completions').body);
+    return JSON.parse(messages[1].content.split('\n')[0].replace('Facts: ', ''));
+  };
+  const cases = [
+    [[false, false, false], 'one', 'two'],
+    [[true, false, false], 'two', 'three'],
+    [[false, true, false], 'one', 'three'],
+    [[true, true, false], 'three', 'none'],
+  ];
+  const lastSaid = 'Please open the bill and check the date now';
+  for (const [done, current, next] of cases) {
+    const steps = ['one', 'two', 'three'].map((text, i) => ({ text, done: done[i] }));
+    for (const input of [{}, { answer: 'done', lastSaid }, { answer: lastSaid, lastSaid }]) { // opening, answer, echo
+      calls = [];
+      fake.model = { intent: 'other', remind_on: '', say: 'ok' };
+      assert.equal((await post(checkin, { task: { ...task, steps }, language: 'en-IN', ...input })).code, 200);
+      assert.equal(sent().current_step, current);
+      assert.equal(sent().next_step, next);
+    }
+  }
+});
