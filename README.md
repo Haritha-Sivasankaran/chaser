@@ -15,6 +15,7 @@ then checks in with you by voice, in your language, until it is finished.
 6. **Stay with me:** a 5, 10 or 25 minute timer keeps one step on screen, then Chaser asks how it went. Time running out never ticks a step.
 7. **Quick starts and Pick one for me:** tap an everyday task such as "Pay a bill", or let Chaser choose one of yours and say why.
 8. **Small wins:** see how many steps you finished today and over the last seven days.
+9. **Your language:** the whole app, not only the voice, works in ten languages. Change it from any main screen.
 
 ## Set up Chaser
 
