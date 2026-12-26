@@ -5,6 +5,15 @@ import { LANGUAGES, decide, endpoint, indiaDate, isDate, listen, speak } from '.
 const text = { type: 'string' };
 const INTENTS = ['step_done', 'task_done', 'later', 'stuck', 'other'];
 
+// True when the "answer" is mostly the words Chaser just said: the microphone picked up its own voice,
+// or the person read the question back. That is never proof that a step is finished.
+const words = (s) => s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+export function isEcho(heard, lastSaid) {
+  const answer = words(heard);
+  const said = new Set(words(lastSaid));
+  return answer.length >= 5 && answer.filter((w) => said.has(w)).length / answer.length >= 0.7;
+}
+
 export default endpoint(async ({ task, language, lastSaid = '', audio, audioType = '', answer = '' }) => {
   if (!task?.title || !Array.isArray(task.steps)) return { code: 400, error: 'No task to check in on.' };
   if (!LANGUAGES[language]) return { code: 400, error: 'Choose a listed language.' };
@@ -17,7 +26,7 @@ export default endpoint(async ({ task, language, lastSaid = '', audio, audioType
     if (!heard) return { code: 422, error: 'I could not hear anything. Try again a little closer to the mic.' };
   }
 
-  const facts = JSON.stringify({
+  const facts = 'Facts: ' + JSON.stringify({
     today: indiaDate(),
     title: task.title,
     summary: task.summary,
@@ -35,21 +44,31 @@ export default endpoint(async ({ task, language, lastSaid = '', audio, audioType
       'opening',
       { say: text },
       style + 'Say what is due and when, then ask them to do the first step that is not done, right now.',
-      facts,
+      facts + '\nDo not copy the facts. Reply with the "say" object only.',
       (r) => r.say?.trim(),
     );
+  } else if (isEcho(heard, String(lastSaid))) {
+    const { say } = await decide(
+      'again',
+      { say: text },
+      style + 'You heard only your own words, not an answer. Ask one short question: have they finished the current step (the first one not done)?',
+      facts + '\nDo not copy the facts. Reply with the "say" object only.',
+      (r) => r.say?.trim(),
+    );
+    result = { intent: 'other', remind_on: '', say };
   } else {
     result = await decide(
       'turn',
       { intent: { type: 'string', enum: INTENTS }, remind_on: text, say: text },
       style +
-        'Work out what their answer means. intent: step_done if they finished the current step (the first one not done); ' +
-        'task_done only if they clearly finished the whole task; later if they want to postpone; ' +
-        'stuck if they need help or ask a question; other if it is unclear. ' +
+        'Work out what their answer means. intent: step_done only if they clearly say they have finished the current step (the first one not done); ' +
+        'task_done only if they clearly say the whole task is finished; later if they want to postpone; ' +
+        'stuck if they need help or ask a question; other for anything else: an unrelated or unclear answer, a plan to do it, or your own question repeated back. ' +
+        'If you are not sure it is finished, choose other. A short "done" or "yes, finished" in any language means step_done. ' +
         'remind_on is YYYY-MM-DD when intent is later (tomorrow if they name no day), otherwise an empty string. ' +
         'say: for step_done, praise briefly and give the next step; for task_done, congratulate; for later, confirm the day; ' +
         'for stuck, break the current step into one smaller action; for other, ask one simple question.',
-      `Facts: ${facts}\nYou last said: ${lastSaid}\nThey answered: ${heard}`,
+      `${facts}\nYou last said: ${lastSaid}\nThey answered: ${heard}`,
       (r) => r.say?.trim() && INTENTS.includes(r.intent),
     );
     if (result.intent === 'later') {

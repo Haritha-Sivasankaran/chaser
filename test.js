@@ -2,7 +2,7 @@
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import explain from './api/explain.js';
-import checkin from './api/checkin.js';
+import checkin, { isEcho } from './api/checkin.js';
 import replyVoice from './api/reply-voice.js';
 import { indiaDate } from './lib/sarvam.js';
 
@@ -146,4 +146,22 @@ test('checkin: the answer still counts when the voice fails', async () => {
   assert.equal(res.code, 200);
   assert.equal(res.body.intent, 'step_done');
   assert.equal(res.body.voice, null);
+});
+
+test('checkin: hearing its own words back never ticks a step', async () => {
+  const lastSaid = '31 दिसंबर 2026 तक 1,375 रुपये का बिजली बिल देय है। उपभोक्ता संख्या 0000 1234 000 को अभी नोट कर लें।';
+  fake.transcript = '31 दिसंबर 2026 तक 1375 रुपये का बिजली बिल देय है। उपभोक्ता संख्या 00001234000 को अभी नोट कर लें।';
+  fake.model = { intent: 'step_done', remind_on: '', say: 'क्या यह कदम पूरा हो गया?' };
+  const res = await post(checkin, { task, language: 'hi-IN', lastSaid, audio: 'aGk=', audioType: 'audio/webm' });
+  assert.equal(res.code, 200);
+  assert.equal(res.body.intent, 'other');
+  assert.equal(res.body.say, fake.model.say);
+});
+
+test('checkin: real answers are not mistaken for an echo', () => {
+  const said = 'Your power bill is due on Friday. Have you found the consumer number on the bill?';
+  assert.ok(isEcho('have you found the consumer number on the bill', said));
+  for (const answer of ['हो गया', 'Done', 'yes', 'I found it, thanks', 'Remind me on Friday please', 'Where is the number on this page?', '']) {
+    assert.ok(!isEcho(answer, said), answer);
+  }
 });
