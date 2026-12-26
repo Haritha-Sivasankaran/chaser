@@ -36,6 +36,7 @@ export default endpoint(async ({ task, language, lastSaid = '', audio, audioType
       { say: text },
       style + 'Say what is due and when, then ask them to do the first step that is not done, right now.',
       facts,
+      (r) => r.say?.trim(),
     );
   } else {
     result = await decide(
@@ -49,6 +50,7 @@ export default endpoint(async ({ task, language, lastSaid = '', audio, audioType
         'say: for step_done, praise briefly and give the next step; for task_done, congratulate; for later, confirm the day; ' +
         'for stuck, break the current step into one smaller action; for other, ask one simple question.',
       `Facts: ${facts}\nYou last said: ${lastSaid}\nThey answered: ${heard}`,
+      (r) => r.say?.trim() && INTENTS.includes(r.intent),
     );
     if (result.intent === 'later') {
       const tomorrow = indiaDate(1);

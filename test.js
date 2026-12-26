@@ -29,7 +29,9 @@ globalThis.fetch = async (url, options = {}) => {
   if (path === '/text-to-speech') {
     return fake.voiceFails ? { ok: false, status: 500, statusText: 'down', json: async () => ({}) } : ok({ audios: ['bXAz'] });
   }
-  return ok({ choices: [{ message: { content: JSON.stringify(fake.model) } }] });
+  // An array gives one answer per call; null stands for missing content.
+  const model = Array.isArray(fake.model) ? fake.model.shift() : fake.model;
+  return ok({ choices: [{ message: { content: model && JSON.stringify(model) } }] });
 };
 
 async function post(handler, body) {
@@ -69,7 +71,7 @@ test('explain: reads blocks in order and returns a task', async () => {
 });
 
 test('explain: suggests a printed reply address only when it is unambiguous', async () => {
-  fake.model = { title: 'RSVP', steps: [], deadline: '', draft_reply: 'I can attend.', reply_subject: 'RSVP' };
+  fake.model = { title: 'RSVP', steps: ['a'], deadline: '', draft_reply: 'I can attend.', reply_subject: 'RSVP' };
   fake.documentTail = ' Email events@example.org. Contact events@example.org to RSVP.';
   assert.equal((await post(explain, upload)).body.reply_to, 'events@example.org');
   fake.documentTail += ' Office: admin@example.org.';
@@ -77,8 +79,31 @@ test('explain: suggests a printed reply address only when it is unambiguous', as
 });
 
 test('explain: drops a deadline that is not a date', async () => {
-  fake.model = { title: 'Bill', summary: 's', steps: [], deadline: 'soon', draft_reply: '' };
+  fake.model = { title: 'Bill', summary: 's', steps: ['a'], deadline: 'soon', draft_reply: '' };
   assert.equal((await post(explain, upload)).body.deadline, '');
+});
+
+test('explain: a missing or blank answer is retried once without reasoning', async () => {
+  const blank = { title: '', summary: '', steps: [], deadline: '', draft_reply: '' };
+  const good = { title: 'Bill', summary: 's', steps: ['a', ' ', 'b'], deadline: '', draft_reply: '' };
+  for (const first of [null, blank]) {
+    calls = [];
+    fake.model = [first, good];
+    const res = await post(explain, upload);
+    assert.equal(res.code, 200);
+    assert.deepEqual(res.body.steps, ['a', 'b']);
+    const asked = calls.filter((c) => c.path === '/v2/chat/completions');
+    assert.deepEqual(asked.map((c) => JSON.parse(c.body).reasoning_effort), ['low', null]);
+  }
+});
+
+test('explain: two blank answers are an error, not an empty task', async () => {
+  const blank = { title: '', summary: '', steps: [''], deadline: '', draft_reply: '' };
+  fake.model = [blank, blank];
+  const res = await post(explain, upload);
+  assert.equal(res.code, 502);
+  assert.match(res.body.error, /incomplete/);
+  assert.equal(paths().filter((path) => path === '/v2/chat/completions').length, 2);
 });
 
 test('explain: a failed read stops before the model', async () => {
