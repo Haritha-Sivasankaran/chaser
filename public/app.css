@@ -74,6 +74,9 @@ textarea { min-height: 8rem; }
 .reply { background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 0 1rem; }
 .reply summary { min-height: 52px; padding: .75rem 0; font-weight: 700; cursor: pointer; }
 .reply form { display: grid; gap: 1rem; padding-bottom: 1rem; }
+.help { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); padding: 1rem; background: #fff; border: 2px solid var(--line); border-radius: 12px; }
+.help textarea { min-height: 14rem; field-sizing: content; max-height: 30rem; }
+.help .blank { min-height: 52px; color: var(--ink); background: var(--yellow); border: 2px dashed var(--ink); overflow-wrap: anywhere; }
 
 #checkin .stack { text-align: center; justify-items: center; }
 #say { font: 700 1.65rem/1.4 "Baloo 2", "Nirmala UI", sans-serif; }

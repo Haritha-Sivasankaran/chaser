@@ -7,6 +7,7 @@ then checks in with you by voice, in your language, until it is finished.
 2. **Or add paperwork:** a photo or PDF of a bill, notice or letter becomes a title, a summary, a deadline, two to five small steps and a draft reply.
 3. **Check in:** it reminds you what needs doing and asks you to do one step now.
 4. **Answer by voice, text or button:** "done" ticks the step, "later" sets a new day, "I'm stuck" gives you a smaller step.
+5. **Do part of it for me:** it drafts the message, plans the phone call or lists what to gather, and leaves blanks for anything it doesn't know. You send it yourself.
 
 ## Send an email reply
 

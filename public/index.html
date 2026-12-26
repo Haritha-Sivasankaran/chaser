@@ -23,6 +23,7 @@
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></symbol>
 </svg>
 
@@ -61,7 +62,7 @@
       <h2>From “I’ll do it later” to finished</h2>
       <ol class="how">
         <li><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><h3>Say it or snap it</h3><p>Say or type what you’ve been putting off. If it’s a bill, notice or letter, take a photo or choose a PDF.</p></li>
-        <li><svg class="icon" aria-hidden="true"><use href="#i-steps"/></svg><h3>Do one small step</h3><p>You get a few plain steps. The first one takes under two minutes.</p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-steps"/></svg><h3>Do one small step</h3><p>You get a few plain steps. The first one takes under two minutes, and Chaser can draft the message or plan the call.</p></li>
         <li><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><h3>Answer by voice</h3><p>Chaser asks how it’s going. Say you’re done, ask for later, or say you’re stuck.</p></li>
       </ol>
     </div>
@@ -163,6 +164,7 @@
     <p id="checkStatus" class="status" role="status"></p>
     <p id="checkError" class="error" role="alert"></p>
     <button id="start" class="main" type="button">Start check-in</button>
+    <button id="checkHelp" class="main" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>Do part of it for me</button>
     <a id="checkHome" class="btn" href="#tasks" hidden>Back to my tasks</a>
     <div id="answers" class="stack" hidden>
       <button id="mic" class="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span id="micLabel" data-label></span></button>

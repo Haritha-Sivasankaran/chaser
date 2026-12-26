@@ -5,6 +5,7 @@ import explain from './api/explain.js';
 import checkin, { isEcho } from './api/checkin.js';
 import capture, { cleanTasks } from './api/capture.js';
 import { dayFromCode } from './lib/dates.js';
+import help, { blankUnknown } from './api/help.js';
 import replyVoice from './api/reply-voice.js';
 import { indiaDate } from './lib/sarvam.js';
 
@@ -306,4 +307,44 @@ test('dates: codes become the right day', () => {
   ]) assert.equal(dayFromCode(code, today), want, `${code} on ${today}`);
   for (const code of ['', 'none', undefined, null, 5, {}, 'soon', 'friday', 'jan', '31_feb', '0_jan', '32_jan', '5_foo', '5_jan_2026',
     '2026-12-28', 'in_-1_days', 'in_x_days', 'in_1000_days', 'next_week']) assert.equal(dayFromCode(code, sunday), '', String(code));
+});
+
+const leak = { title: 'Fix the leak', summary: 'Tap leaks', deadline: '', steps: [{ text: 'Look', done: true }, { text: 'Message the landlord', done: false }, { text: 'Fix a day', done: false }] };
+
+test('help: drafts for the current step and blanks invented details', async () => {
+  fake.model = { kind: 'message', title: 'Message', body: 'Hi [name], call 9876543210. Rent is ₹12,500.', items: ['ignored'] };
+  const res = await post(help, { task: leak, language: 'en-IN' });
+  assert.deepEqual(res.body, { kind: 'message', title: 'Message', body: 'Hi [name], call [number]. Rent is ₹[number].', items: [] });
+  const { messages } = JSON.parse(calls.at(-1).body);
+  assert.match(messages[1].content, /"current_step":"Message the landlord"/);
+  assert.match(messages[0].content, /in English/);
+});
+
+test('help: call and checklist need items, and at most five are kept', async () => {
+  const call = { kind: 'call', title: 'Call', body: 'Hello', items: ['a', ' ', 'b', 'c', 'd', 'e', 'f'] };
+  fake.model = [{ ...call, items: [] }, call];
+  assert.deepEqual((await post(help, { task: leak, language: 'hi-IN' })).body.items, ['a', 'b', 'c', 'd', 'e']);
+  const bad = { kind: 'poem', title: 'x', body: 'x', items: [] };
+  fake.model = [bad, bad];
+  assert.equal((await post(help, { task: leak, language: 'hi-IN' })).code, 502);
+});
+
+test('help: numbers, emails and links survive only if the task has them', () => {
+  const facts = 'Pay ₹1,375 by 2026-12-31. Mail help@bank.example, see https://bank.example/pay';
+  assert.equal(blankUnknown('₹1375 / १,३७५ / ௧௩௭௫ in 2026, 2 days', facts), '₹1375 / १,३७५ / ௧௩௭௫ in 2026, 2 days');
+  assert.equal(blankUnknown('₹1,376 or १३७६ or 98400 12345', facts), '₹[number] or [number] or [number] [number]');
+  assert.equal(blankUnknown('help@bank.example me@x.com https://bank.example/pay www.fake.com', facts), 'help@bank.example [email] https://bank.example/pay [link]');
+});
+
+test('help: bad input never reaches Sarvam', async () => {
+  calls = [];
+  const done = { ...leak, steps: [{ text: 'a', done: true }] };
+  for (const bad of [{ task: null }, { task: { title: 'x' } }, { task: { ...leak, title: 5 } }, { task: done }, { task: { ...leak, steps: [null] } }, { language: 'fr' }, { task: { ...leak, summary: 'a'.repeat(8001) } }]) {
+    assert.equal((await post(help, { task: leak, language: 'en-IN', ...bad })).code, 400);
+  }
+  process.env.DAILY_TALKS = '0';
+  const over = await post(help, { task: leak, language: 'en-IN' });
+  delete process.env.DAILY_TALKS;
+  assert.equal(over.code, 429);
+  assert.deepEqual(calls, []);
 });

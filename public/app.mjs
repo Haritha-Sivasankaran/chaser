@@ -248,6 +248,149 @@ function replyEditor(task) {
   return details;
 }
 
+/* ---------- do part of it for me ---------- */
+
+let helping = null;     // the task whose draft is being written
+let autoHelp = false;   // true when the check-in asked for help, so the draft starts straight away
+const HELP_ASK = { message: 'Did you send it?', call: 'Did you make the call?', checklist: 'Is this step done?' };
+const blanksIn = (text) => [...new Set(text.match(/\[[^\[\]\n]{1,80}\]/g))];
+
+async function writeHelp(task, language) {
+  if (helping) return;
+  const step = task.steps.find((s) => !s.done);
+  helping = task;
+  const redraw = () => { if (showing('task', task)) $('help')?.replaceWith(helpBox(task)); };
+  redraw();
+  let problem = '';
+  try {
+    const { kind, title, body, items } = await api('/api/help', { task, language });
+    const list = items.map((item) => `• ${item}`).join('\n');
+    task.help = { step: step.text, kind, title, language, text: [body, list].filter(Boolean).join('\n\n').slice(0, 2000), edited: false };
+    save();
+  } catch (err) {
+    problem = err.message;
+  }
+  helping = null;
+  redraw();
+  if (!showing('task', task) || !$('help')) return;
+  $('help').querySelector('.error').textContent = problem;
+  $('help').querySelector(problem ? 'button' : 'h2')?.focus();
+}
+
+function helpBox(task) {
+  const step = task.steps.find((s) => !s.done);
+  const help = task.help?.step === step.text ? task.help : null;
+  const status = el('p', { className: 'status' });
+  status.setAttribute('role', 'status');
+  const error = el('p', { className: 'error' });
+  error.setAttribute('role', 'alert');
+  if (helping === task) {
+    status.textContent = 'Working on it…';
+    return el('section', { id: 'help', className: 'help' }, status, el('div', { className: 'progress' }), error);
+  }
+  if (!help) {
+    return el('section', { id: 'help', className: 'stack' },
+      button('Do part of it for me', () => writeHelp(task, state.language), { className: 'wide', iconName: 'help' }), error);
+  }
+
+  const box = el('textarea', { value: help.text, maxLength: 2000, lang: help.language });
+  const blanks = el('div', { className: 'stack' });
+  const showBlanks = () => {
+    const found = blanksIn(box.value);
+    blanks.hidden = !found.length;
+    blanks.replaceChildren(el('p', { textContent: 'Fill in the blanks. Tap one to jump to it.' }), el('div', { className: 'row' },
+      ...found.map((blank) => button(blank, () => {
+        const at = box.value.indexOf(blank);
+        box.focus();
+        box.setSelectionRange(at, at + blank.length);
+      }, { className: 'blank' }))));
+  };
+  showBlanks();
+  box.addEventListener('input', () => {
+    help.text = box.value;
+    help.edited = true;
+    showBlanks();
+    save();
+  });
+
+  const asked = el('div', { className: 'stack', hidden: true }, el('p', {}, el('strong', { textContent: HELP_ASK[help.kind] })),
+    el('div', { className: 'row' }, button('Yes', () => {
+      step.done = true;
+      task.done = task.steps.every((s) => s.done);
+      update(task);
+      if (showing('task', task)) $('taskBody').querySelector('h1').focus();
+    }, { className: 'main' }), button('Not yet', () => { asked.hidden = true; })));
+  const ask = () => { asked.hidden = false; };
+
+  const actions = el('div', { className: 'row' }, button('Copy', async () => {
+    try {
+      await navigator.clipboard.writeText(box.value);
+      status.textContent = 'Copied.';
+    } catch {
+      box.select();
+      status.textContent = 'Your browser blocked copying. The text is selected, so you can copy it yourself.';
+    }
+    ask();
+  }));
+  if (navigator.share) {
+    actions.append(button('Share', async () => {
+      try {
+        await navigator.share({ text: box.value });
+        ask();
+      } catch (err) {
+        if (err.name !== 'AbortError') status.textContent = 'Sharing did not work. Try Copy.';
+      }
+    }));
+  }
+  const read = button('Read it aloud', async () => {
+    if (recorder || requestingMic || !box.value.trim()) return;
+    read.disabled = true;
+    replyAudio.pause();
+    status.textContent = 'Preparing the audio…';
+    try {
+      const { voice } = await api('/api/reply-voice', { action: 'preview', message: box.value, language: help.language });
+      if (!box.isConnected) return;
+      replyAudio.src = 'data:audio/mpeg;base64,' + voice;
+      await replyAudio.play();
+      status.textContent = '';
+    } catch (err) {
+      status.textContent = 'Could not read it aloud. ' + err.message;
+    } finally {
+      read.disabled = false;
+    }
+  }, { iconName: 'sound' });
+  actions.append(read);
+  if (help.kind === 'message' && !task.replySentId) {
+    actions.append(button('Send by email', () => {
+      if (blanksIn(box.value).length) {
+        status.textContent = 'Fill in the blanks before you email it.';
+        return;
+      }
+      if (task.draftReply?.trim() && task.draftReply !== box.value && !confirm('Replace the email reply already saved with this task?')) return;
+      task.draftReply = box.value;
+      task.replySubject = help.title;
+      task.replyLanguage = help.language;
+      task.steps.forEach((s) => { if (s.kind === 'email_reply') delete s.kind; });
+      step.kind = 'email_reply'; // sending the email is what finishes this step
+      update();
+      const reply = $('taskBody').querySelector('.reply');
+      reply.open = true;
+      reply.querySelector('[name=to]').focus();
+    }));
+  }
+
+  const picker = el('select', {}, ...Object.entries(LANGUAGES).map(([value, name]) => el('option', { value, textContent: name })));
+  picker.value = help.language;
+  const again = button('Write it again', () => {
+    if (help.edited && !confirm('Write it again? Your changes will be lost.')) return;
+    replyAudio.pause();
+    writeHelp(task, picker.value);
+  });
+  return el('section', { id: 'help', className: 'help' }, el('h2', { textContent: help.title, tabIndex: -1 }),
+    el('label', {}, 'Check it and change anything you like', box), blanks, actions, status, asked,
+    el('label', {}, 'Language', picker), again, error);
+}
+
 /* ---------- screens ---------- */
 
 function icon(name) {
@@ -323,6 +466,7 @@ function renderTask(task) {
     }));
   } else {
     body.push(button('Talk me through it', () => startCheckin(task), { className: 'main', iconName: 'mic' }));
+    if (current) body.push(helpBox(task));
   }
   if (task.draftReply || task.replySubject !== undefined) {
     const reply = replyEditor(task);
@@ -502,7 +646,7 @@ function openCheckin(task) {
   $('heard').textContent = $('checkError').textContent = $('checkStatus').textContent = '';
   $('answer').value = '';
   $('micLabel').textContent = `Tap and answer in ${LANGUAGES[state.language]}`;
-  $('answers').hidden = $('again').hidden = $('checkHome').hidden = true;
+  $('answers').hidden = $('again').hidden = $('checkHome').hidden = $('checkHelp').hidden = true;
   $('start').hidden = false;
   $('start').textContent = 'Start check-in';
   setBusy(false);
@@ -566,6 +710,7 @@ function applyAnswer(task, { intent, remind_on, say }) {
   const next = later && nextTask();
   $('answers').hidden = later;
   $('checkHome').hidden = !later;
+  $('checkHelp').hidden = intent !== 'stuck';
   $('start').hidden = !next;
   if (next) $('start').textContent = `Next: ${next.title}`;
 }
@@ -574,6 +719,10 @@ $('start').addEventListener('click', () => {
   if (!talking) return turn({});
   const next = nextTask();
   if (next) startCheckin(next);
+});
+$('checkHelp').addEventListener('click', () => {
+  autoHelp = true;
+  location.hash = `#task/${route.task.id}`;
 });
 $('again').addEventListener('click', () => {
   $('voice').currentTime = 0;
@@ -775,6 +924,12 @@ function navigate() {
     $(view).querySelector('h1').focus({ preventScroll: true });
   }
   if (view === 'checkin') openCheckin(task);
+  const startHelp = autoHelp;
+  autoHelp = false;
+  if (startHelp && view === 'task' && $('help')) {
+    if (!$('help').querySelector('textarea')) writeHelp(task, state.language);
+    $('help').scrollIntoView();
+  }
 }
 
 for (const id of ['language', 'docLanguage', 'explainLanguage']) {
