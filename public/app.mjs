@@ -33,7 +33,12 @@ function el(tag, props = {}, ...children) {
 async function api(path, body) {
   const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(out.error || 'Something went wrong. Try again.');
+  if (!res.ok) {
+    // Vercel's own errors, such as the firewall's, do not carry a message written for people
+    throw new Error(typeof out.error === 'string' && out.error ? out.error
+      : res.status === 429 ? 'Too many requests. Wait ten minutes, then try again.'
+      : 'Something went wrong. Try again.');
+  }
   return out;
 }
 

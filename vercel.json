@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "public",
+  "regions": ["bom1"],
+  "functions": {
+    "api/explain.js": { "maxDuration": 180 }
+  }
+}

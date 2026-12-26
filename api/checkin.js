@@ -1,6 +1,7 @@
 // One turn of the voice check-in: Saaras (hear) -> Sarvam 105B (understand) -> Bulbul (speak).
 // With no audio or text it opens the conversation; otherwise it handles the answer.
 import { LANGUAGES, decide, endpoint, indiaDate, isDate, listen, speak } from '../lib/sarvam.js';
+import { overLimit } from '../lib/limits.js';
 
 const text = { type: 'string' };
 const INTENTS = ['step_done', 'task_done', 'later', 'stuck', 'other'];
@@ -18,10 +19,16 @@ export default endpoint(async ({ task, language, lastSaid = '', audio, audioType
   if (!task?.title || !Array.isArray(task.steps)) return { code: 400, error: 'No task to check in on.' };
   if (!LANGUAGES[language]) return { code: 400, error: 'Choose a listed language.' };
 
+  const type = audioType.split(';')[0]; // browsers add ";codecs=opus"
+  if (audio && !type.startsWith('audio/')) return { code: 400, error: 'That recording format is not supported.' };
+  if (JSON.stringify([task.title, task.summary, task.deadline, task.steps, lastSaid, answer]).length > 8000) {
+    return { code: 400, error: 'That is too long for a check-in.' };
+  }
+  const over = overLimit('talks');
+  if (over) return over;
+
   let heard = String(answer).trim();
   if (audio) {
-    const type = audioType.split(';')[0]; // browsers add ";codecs=opus"
-    if (!type.startsWith('audio/')) return { code: 400, error: 'That recording format is not supported.' };
     heard = (await listen(Buffer.from(audio, 'base64'), type, language)).trim();
     if (!heard) return { code: 422, error: 'I could not hear anything. Try again a little closer to the mic.' };
   }

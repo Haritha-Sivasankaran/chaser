@@ -165,3 +165,35 @@ test('checkin: real answers are not mistaken for an echo', () => {
     assert.ok(!isEcho(answer, said), answer);
   }
 });
+
+test('daily limits stop calls before they reach Sarvam', async (t) => {
+  t.after(() => { delete process.env.DAILY_DOCUMENTS; delete process.env.DAILY_TALKS; });
+  process.env.DAILY_DOCUMENTS = process.env.DAILY_TALKS = '0';
+  const over = [
+    await post(explain, upload),
+    await post(checkin, { task, language: 'hi-IN' }),
+    await post(replyVoice, { action: 'preview', message: 'Hello', language: 'en-IN' }),
+    await post(replyVoice, { action: 'approve', audio: 'aGk=', audioType: 'audio/webm' }),
+  ];
+  for (const res of over) {
+    assert.equal(res.code, 429);
+    assert.match(res.body.error, /limit for today/);
+  }
+  assert.deepEqual(calls, []);
+});
+
+test('explain: a PDF over five pages is refused', async () => {
+  const pdf = (pages) => Buffer.from('%PDF-1.4 /Type /Pages ' + '<< /Type /Page >> '.repeat(pages)).toString('base64');
+  const res = await post(explain, { ...upload, type: 'application/pdf', data: pdf(6) });
+  assert.equal(res.code, 400);
+  assert.match(res.body.error, /up to 5 pages/);
+  assert.deepEqual(calls, []);
+  fake.model = { title: 'Bill', steps: ['a'] };
+  assert.equal((await post(explain, { ...upload, type: 'application/pdf', data: pdf(5) })).code, 200);
+});
+
+test('checkin: a very long answer is refused', async () => {
+  const res = await post(checkin, { task, language: 'hi-IN', answer: 'a'.repeat(9000) });
+  assert.equal(res.code, 400);
+  assert.deepEqual(calls, []);
+});

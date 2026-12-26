@@ -34,8 +34,10 @@ Languages offered: English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, B
 
 ## Deploy
 
-Import the repo into Vercel and set `SARVAM_API_KEY` as an environment variable.
-Anyone with the link can then spend your credits, so add a usage limit before sharing it widely.
+1. Import the repo into Vercel and set `SARVAM_API_KEY` as an environment variable.
+2. In the Vercel project's Firewall, add a rate limit rule for paths starting with `/api/`: 30 requests per IP address every 10 minutes.
+
+Anyone with the link can use your Sarvam credits, so Chaser also stops after 60 documents and 400 voice turns a day on each server instance. It refuses PDFs that list more than 5 pages. Change the daily limits with `DAILY_DOCUMENTS` and `DAILY_TALKS`.
 
 ## Privacy
 

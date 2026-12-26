@@ -1,9 +1,12 @@
 // Photo or PDF of a document -> Document AI (read) -> Sarvam 105B (turn it into a task).
 import { LANGUAGES, decide, endpoint, indiaDate, isDate, sarvam } from '../lib/sarvam.js';
+import { overLimit } from '../lib/limits.js';
 
 const DONE = ['completed', 'partially_completed', 'failed', 'rejected'];
 const EXTENSIONS = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
 const text = { type: 'string' };
+const MAX_PAGES = 5;
+const pdfPages = (bytes) => (bytes.toString('latin1').match(/\/Type\s*\/Page(?![a-zA-Z])/g) || []).length;
 
 async function readDocument(bytes, type, language, pollMs) {
   const form = new FormData();
@@ -34,7 +37,14 @@ export default endpoint(async ({ data, type, docLanguage, language }, { pollMs =
   if (!data || !EXTENSIONS[type]) return { code: 400, error: 'Send a PDF, JPEG or PNG.' };
   if (!LANGUAGES[docLanguage] || !LANGUAGES[language]) return { code: 400, error: 'Choose a listed language.' };
 
-  const documentText = await readDocument(Buffer.from(data, 'base64'), type, docLanguage, pollMs);
+  const bytes = Buffer.from(data, 'base64');
+  if (type === 'application/pdf' && pdfPages(bytes) > MAX_PAGES) {
+    return { code: 400, error: `That PDF is too long. Choose one with up to ${MAX_PAGES} pages.` };
+  }
+  const over = overLimit('documents');
+  if (over) return over;
+
+  const documentText = await readDocument(bytes, type, docLanguage, pollMs);
   if (!documentText.trim()) throw new Error('No text found. Try a sharper photo.');
 
   const task = await decide(
