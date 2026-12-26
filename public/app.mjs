@@ -378,19 +378,64 @@ function choose(file) {
   $('paperIcon').toggleAttribute('hidden', photo);
   $('paperIcon').innerHTML = `<use href="#i-${file ? 'file' : 'camera'}"/>`;
   if (photo) $('preview').src = URL.createObjectURL(file); else $('preview').removeAttribute('src');
-  $('fileName').textContent = file ? file.name : 'A bill, notice or letter, up to 3 MB';
+  $('fileName').textContent = file ? file.name : 'A bill, notice or letter';
   $('photoLabel').textContent = photo ? 'Retake' : 'Add a photo';
 }
 
+const MB = 1024 * 1024;
+const LONGEST = 2400; // pixels; still sharp enough to read small print
+
+// Phone photos are often too big to upload. Small ones go through untouched.
+async function shrinkPhoto(file) {
+  // 'from-image' applies the phone's rotation, which would otherwise be lost
+  const image = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => null);
+  if (!image) {
+    if (file.size <= 3 * MB) return file;
+    throw new Error('Could not open that photo. Try another one.');
+  }
+  const scale = Math.min(1, LONGEST / Math.max(image.width, image.height));
+  if (scale === 1 && file.size <= 2.5 * MB) return file;
+  const canvas = el('canvas', { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#fff'; // JPEG has no transparency
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  image.close();
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+  if (!blob) throw new Error('Could not open that photo. Try another one.');
+  return new File([blob], file.name, { type: 'image/jpeg' });
+}
+
+let picks = 0; // only the latest choice counts if two overlap
 for (const id of ['photo', 'pdf']) {
-  $(id).addEventListener('change', () => {
-    const file = $(id).files[0];
+  $(id).addEventListener('change', async () => {
+    let file = $(id).files[0];
     $(id).value = ''; // so the same file can be chosen again
     if (!file) return;
-    const problem = !['image/jpeg', 'image/png', 'application/pdf'].includes(file.type) ? 'Choose a JPEG or PNG photo, or a PDF.'
-      : file.size > 3 * 1024 * 1024 ? 'That file is over 3 MB. Choose a smaller one.' : '';
-    $('addError').textContent = problem;
-    if (!problem) choose(file);
+    const pick = ++picks;
+    $('addError').textContent = '';
+    try {
+      if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type)) throw new Error('Choose a JPEG or PNG photo, or a PDF.');
+      const photo = file.type !== 'application/pdf';
+      if (photo) {
+        $('addButton').disabled = true;
+        $('addStatus').textContent = 'Getting your photo ready…';
+        file = await shrinkPhoto(file);
+        if (pick !== picks) return;
+      }
+      if (file.size > 3 * MB) {
+        throw new Error(photo ? 'That photo is still over 3 MB after shrinking. Take a closer photo of just the paper.' : 'That PDF is over 3 MB. Choose a smaller one, or take a photo of the page.');
+      }
+      choose(file);
+    } catch (err) {
+      if (pick === picks) $('addError').textContent = err.message;
+    } finally {
+      if (pick === picks) {
+        $('addButton').disabled = false;
+        $('addStatus').textContent = '';
+      }
+    }
   });
 }
 
