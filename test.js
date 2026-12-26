@@ -63,7 +63,7 @@ const upload = { data: 'aGk=', type: 'image/png', docLanguage: 'en-IN', language
 const task = { title: 'Power bill', summary: '', deadline: '', steps: [{ text: 'Find the number', done: false }] };
 
 test('explain: reads blocks in order and returns a task', async () => {
-  fake.model = { title: 'Bill', summary: 's', steps: ['a', 'b'], deadline: '2027-01-05', draft_reply: '' };
+  fake.model = { title: 'Bill', summary: 's', steps: ['a', 'b'], deadline: '2027-01-05', draft_reply: '', reply_subject: '' };
   const res = await post(explain, upload);
   assert.equal(res.code, 200);
   assert.deepEqual(res.body, { ...fake.model, reply_to: '' });
@@ -83,7 +83,7 @@ test('explain: drops a deadline that is not a date', async () => {
   assert.equal((await post(explain, upload)).body.deadline, '');
 });
 
-test('explain: a missing or blank answer is retried once without reasoning', async () => {
+test('explain: a missing or blank answer is retried once as plain text', async () => {
   const blank = { title: '', summary: '', steps: [], deadline: '', draft_reply: '' };
   const good = { title: 'Bill', summary: 's', steps: ['a', ' ', 'b'], deadline: '', draft_reply: '' };
   for (const first of [null, blank]) {
@@ -93,7 +93,7 @@ test('explain: a missing or blank answer is retried once without reasoning', asy
     assert.equal(res.code, 200);
     assert.deepEqual(res.body.steps, ['a', 'b']);
     const asked = calls.filter((c) => c.path === '/v2/chat/completions');
-    assert.deepEqual(asked.map((c) => JSON.parse(c.body).reasoning_effort), ['low', null]);
+    assert.deepEqual(asked.map((c) => JSON.parse(c.body).response_format.type), ['json_object', 'text']);
   }
 });
 
