@@ -25,91 +25,128 @@
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8"/></symbol>
+  <symbol id="i-today" viewBox="0 0 24 24"><path d="M4 4h16v10l-6 6H4zM14 20v-6h6"/></symbol>
+  <symbol id="i-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></symbol>
 </svg>
 
-<main id="about" class="view" hidden>
-  <div class="hero">
+<header id="side">
+  <a class="brand" href="#about">Chaser</a>
+  <nav id="nav" data-t-label="mainMenu">
+    <ul>
+      <li><a href="#today"><svg class="icon" aria-hidden="true"><use href="#i-today"/></svg><span class="laptop" data-t="navToday"></span><span class="phone" data-t="navToday"></span></a></li>
+      <li><a href="#tasks" aria-keyshortcuts="/"><svg class="icon" aria-hidden="true"><use href="#i-steps"/></svg><span class="laptop" data-t="navAll"></span><span class="phone" data-t="navTasks"></span><kbd class="laptop" aria-hidden="true">/</kbd></a></li>
+      <li><a href="#speak" class="speak" aria-keyshortcuts="N"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><span class="laptop" data-t="sayTasks"></span><span class="phone" data-t="navSpeak"></span><kbd class="laptop" aria-hidden="true">N</kbd></a></li>
+      <li><a href="#add"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span class="laptop" data-t="addPaper"></span><span class="phone" data-t="navAdd"></span></a></li>
+      <li><a href="#finished"><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg><span class="laptop" data-t="finished"></span><span class="phone" data-t="navDone"></span></a></li>
+    </ul>
+  </nav>
+  <label class="language"><span class="laptop" data-t="language"></span><select id="language" data-t-label="language"></select></label>
+  <p id="savedNote" role="status"></p>
+</header>
+
+<main id="main">
+<div id="about" class="view" hidden>
+  <header id="top" class="on-green">
     <div class="inner">
-      <div class="bar"><span class="brand">Chaser</span><div class="row"><a class="back" href="#tasks" data-t="myTasks"></a><label><span class="vh" data-t="language"></span><select id="homeLanguage"></select></label></div></div>
-      <div class="hero-grid">
-        <div>
-          <h1 tabindex="-1" data-t="aboutTitle"></h1>
-          <p class="lead" data-t="aboutLead"></p>
-          <div class="row">
-            <a class="btn main" href="#speak"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><span data-t="sayTasks"></span></a>
-            <a class="btn" href="#add"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span data-t="addFile"></span></a>
-          </div>
+      <a class="brand" href="#about">Chaser</a>
+      <nav data-t-label="onThisPage">
+        <a href="#about/how" data-t="homeHow"></a>
+        <a href="#about/languages" data-t="homeLanguages"></a>
+        <a href="#about/privacy" data-t="homePrivacy"></a>
+      </nav>
+      <label class="language"><select id="homeLanguage" data-t-label="language"></select></label>
+      <a class="btn" href="#today" data-t="openChaser"></a>
+    </div>
+  </header>
+  <div class="hero on-green">
+    <div class="inner hero-grid">
+      <div>
+        <h1 tabindex="-1" data-t="aboutTitle"></h1>
+        <p class="lead" data-t="aboutLead"></p>
+        <div class="row">
+          <a class="btn main" href="#speak"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><span data-t="sayTasks"></span></a>
+          <a class="btn" href="#add"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span data-t="addFile"></span></a>
         </div>
-        <div class="art">
-          <div class="note">
-            <h3 data-t="puttingOff"></h3>
-            <ul>
-              <li class="ticked"><span class="box"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span data-t="exBank"></span></li>
-              <li><span class="box"></span><span data-t="exDentist"></span></li>
-              <li><span class="box"></span><span data-t="exBill"></span></li>
-            </ul>
-          </div>
-          <div class="bubble">
-            <p id="bubbleSay"></p>
-            <p id="bubbleMeaning"></p>
-          </div>
+      </div>
+      <div class="art">
+        <div class="sticky">
+          <h2 data-t="puttingOff"></h2>
+          <ul class="ticks">
+            <li><a href="#speak" data-say="exBank"><span class="box"></span><span data-t="exBank"></span></a></li>
+            <li><a href="#speak" data-say="exDentist"><span class="box"></span><span data-t="exDentist"></span></a></li>
+            <li><a href="#speak" data-say="exBill"><span class="box"></span><span data-t="exBill"></span></a></li>
+          </ul>
+          <p class="hint" data-t="tapSample"></p>
+        </div>
+        <div class="bubble">
+          <p id="bubbleSay"></p>
+          <p id="bubbleMeaning"></p>
         </div>
       </div>
     </div>
   </div>
-  <div class="white">
+  <section id="how">
     <div class="inner">
-      <h2 data-t="howTitle"></h2>
+      <h2 tabindex="-1" data-t="howTitle"></h2>
       <ol class="how">
-        <li><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><h3 data-t="how1"></h3><p data-t="how1Text"></p></li>
-        <li><svg class="icon" aria-hidden="true"><use href="#i-steps"/></svg><h3 data-t="how2"></h3><p data-t="how2Text"></p></li>
-        <li><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><h3 data-t="how3"></h3><p data-t="how3Text"></p></li>
+        <li><a href="#speak"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><h3 data-t="how1"></h3><p data-t="how1Text"></p></a></li>
+        <li><a href="#today"><svg class="icon" aria-hidden="true"><use href="#i-steps"/></svg><h3 data-t="how2"></h3><p data-t="how2Text"></p></a></li>
+        <li><a id="howVoice" href="#today"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><h3 data-t="how3"></h3><p data-t="how3Text"></p></a></li>
       </ol>
     </div>
-  </div>
-  <div class="speaks">
+  </section>
+  <section id="languages" class="speaks">
     <div class="inner">
-      <h2 data-t="speaksTitle"></h2>
+      <h2 tabindex="-1" data-t="speaksTitle"></h2>
       <ul id="languageList" class="languages"></ul>
     </div>
-  </div>
-  <div class="inner">
-    <h2 data-t="controlTitle"></h2>
-    <ul class="control">
-      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-t="control1"></span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-t="control2"></span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-t="control3"></span></li>
-    </ul>
-  </div>
-  <footer><div class="inner" data-t="footer"></div></footer>
-</main>
+  </section>
+  <section id="privacy">
+    <div class="inner">
+      <h2 tabindex="-1" data-t="controlTitle"></h2>
+      <ul class="control">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-t="control1"></span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-t="control2"></span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-t="control3"></span></li>
+      </ul>
+    </div>
+  </section>
+  <footer class="on-green">
+    <div class="inner">
+      <p data-t="footer"></p>
+      <div class="foot">
+        <a href="#about/how" data-t="homeHow"></a>
+        <a href="#about/languages" data-t="homeLanguages"></a>
+        <a href="#about/privacy" data-t="homePrivacy"></a>
+      </div>
+    </div>
+  </footer>
+</div>
 
-<main id="tasks" class="view screen" hidden>
-  <header class="bar">
-    <a class="brand" href="#about">Chaser</a>
-    <label><span class="vh" data-t="language"></span><select id="language"></select></label>
+<div id="today" class="view" hidden>
+  <header>
+    <h1 id="greeting" tabindex="-1"></h1>
+    <p id="date" class="soft"></p>
   </header>
-  <h1 class="vh" tabindex="-1" data-t="myTasks"></h1>
-  <p id="savedNote" class="soft" hidden data-t="savedNote"></p>
-  <section id="band" class="band stack" data-t-label="nextUp"></section>
-  <h2 data-t="toDo"></h2>
-  <div id="open"></div>
-  <div class="row adders">
-    <a class="btn main" href="#speak"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><span data-t="sayTasks"></span></a>
-    <a class="btn" href="#add"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span data-t="addPaper"></span></a>
-  </div>
-  <div id="finishedBox" hidden>
-    <h2 data-t="finished"></h2>
-    <div id="finished"></div>
-  </div>
-</main>
+  <section id="band" class="sticky stack" data-t-label="nextUp"></section>
+  <section id="soonBox">
+    <div class="head"><h2 data-t="dueSoon"></h2><a class="textlink" href="#tasks" data-t="seeAll"></a></div>
+    <div id="soon"></div>
+  </section>
+</div>
 
-<main id="add" class="view screen" hidden>
-  <a class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="myTasks"></span></a>
+<div id="tasks" class="view" hidden>
+  <h1 id="listTitle" tabindex="-1"></h1>
+  <div id="list"></div>
+</div>
+<p id="nothingOpen" hidden><svg class="icon" aria-hidden="true"><use href="#i-today"/></svg><span data-t="chooseTask"></span></p>
+
+<div id="add" class="view" hidden>
   <form id="addForm" class="stack">
     <h1 tabindex="-1" data-t="addPaper"></h1>
-    <div class="paper on-green">
+    <div class="drop">
       <svg id="paperIcon" class="icon big" aria-hidden="true"><use href="#i-camera"/></svg>
       <img id="preview" data-t-alt="yourDocument" hidden>
       <p id="fileName" class="filename" data-t="paperHint"></p>
@@ -125,10 +162,9 @@
     <p id="addError" class="error" role="alert"></p>
     <button id="addButton" class="main wide" data-t="turnInto"></button>
   </form>
-</main>
+</div>
 
-<main id="speak" class="view screen" hidden>
-  <a class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="myTasks"></span></a>
+<div id="speak" class="view" hidden>
   <div class="stack">
     <h1 id="speakTitle" tabindex="-1"></h1>
     <p id="speakHeard"></p>
@@ -149,15 +185,15 @@
       <button id="speakAgain" class="wide" type="button" data-t="startAgain"></button>
     </form>
   </div>
-</main>
+</div>
 
-<main id="task" class="view screen" hidden>
-  <a class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="myTasks"></span></a>
+<div id="task" class="view" hidden>
+  <div class="backrow"><a class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="myTasks"></span></a></div>
   <div id="taskBody" class="stack"></div>
-</main>
+</div>
 
-<main id="focus" class="view screen on-green" hidden>
-  <a id="focusBack" class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="backTask"></span></a>
+<div id="focus" class="view on-green" hidden>
+  <div class="backrow"><a id="focusBack" class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="backTask"></span></a></div>
   <div class="stack">
     <p data-t="oneStep"></p>
     <h1 id="focusStep" tabindex="-1"></h1>
@@ -170,12 +206,12 @@
     </div>
     <p data-t="keepOpen"></p>
   </div>
-</main>
+</div>
 
-<main id="checkin" class="view screen" hidden>
-  <a id="checkBack" class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="backTask"></span></a>
+<div id="checkin" class="view" hidden>
+  <div class="backrow"><a id="checkBack" class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="backTask"></span></a></div>
   <div class="stack">
-    <h1 id="checkTitle" class="soft" style="color:inherit;font-size:1.1rem" tabindex="-1"></h1>
+    <h1 id="checkTitle" tabindex="-1"></h1>
     <p id="say" aria-live="polite"></p>
     <button id="again" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span data-t="hearAgain"></span></button>
     <p id="heard"></p>
@@ -197,17 +233,21 @@
       </form>
     </div>
   </div>
-</main>
+</div>
 
-<main id="done" class="view screen" hidden>
+<div id="done" class="view on-green" hidden>
   <div class="stack">
-    <div class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></div>
-    <h1 id="doneTitle" tabindex="-1"></h1>
+    <div class="sticky">
+      <h1 id="doneTitle" tabindex="-1"></h1>
+      <ul id="doneSteps" class="ticks" data-t-label="completedSteps"></ul>
+    </div>
     <p id="doneSay"></p>
-    <ul id="doneSteps" data-t-label="completedSteps"></ul>
-    <button id="doneNext" class="wide" type="button"></button>
-    <a class="btn wide" href="#tasks" data-t="backTasks"></a>
+    <div class="actions">
+      <button id="doneNext" class="main" type="button"></button>
+      <a class="btn" href="#today" data-t="backToday"></a>
+    </div>
   </div>
+</div>
 </main>
 
 <a id="timerBar" hidden></a>

@@ -1,5 +1,5 @@
 import { SEND_SCOPE, encodeReply, sendReply } from './gmail.mjs';
-import { LANGUAGES, explain, fillPage, firstLanguage, loadLanguage, niceDate, t } from './i18n.mjs';
+import { LANGUAGES, explain, fillPage, firstLanguage, loadLanguage, longDate, niceDate, t } from './i18n.mjs';
 import { clock, pauseTimer, resumeTimer, startTimer, timeLeft } from './timer.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -290,7 +290,7 @@ function helpBox(task) {
   }
   if (!help) {
     return el('section', { id: 'help', className: 'stack' },
-      button(t('doPart'), () => writeHelp(task, state.language), { className: 'wide', iconName: 'help' }), error);
+      button(t('doPart'), () => writeHelp(task, state.language), { iconName: 'help' }), error);
   }
 
   const box = el('textarea', { value: help.text, maxLength: 2000, lang: help.language });
@@ -406,16 +406,18 @@ function timerTask() {
   return null;
 }
 
+function stayWith(task, minutes) {
+  const other = timerTask();
+  if (other && other !== task && !confirm(t('confirmTimer', { title: other.title }))) return;
+  state.timer = { ...startTimer(minutes, Date.now()), taskId: task.id, step: task.steps.find((s) => !s.done).text };
+  save();
+  readyChime();
+  location.hash = `#focus/${task.id}`;
+}
+
 function stayRow(task) {
-  return el('div', { className: 'stack' }, el('h2', { textContent: t('stayTitle') }),
-    el('div', { className: 'row' }, ...[5, 10, 25].map((minutes) => button(t('minutes', { count: minutes }), () => {
-      const other = timerTask();
-      if (other && other !== task && !confirm(t('confirmTimer', { title: other.title }))) return;
-      state.timer = { ...startTimer(minutes, Date.now()), taskId: task.id, step: task.steps.find((s) => !s.done).text };
-      save();
-      readyChime();
-      location.hash = `#focus/${task.id}`;
-    }))));
+  return el('div', { className: 'stack' }, el('h3', { textContent: t('stayTitle') }),
+    el('div', { className: 'row minutes' }, ...[5, 10, 25].map((minutes) => button(t('minutes', { count: minutes }), () => stayWith(task, minutes)))));
 }
 
 let sound = null;
@@ -469,7 +471,8 @@ function drawTimer() {
   $('timerBar').hidden = !task || onFocus;
   if (!task) {
     $('timerNews').textContent = '';
-    if (onFocus) location.replace(`#task/${route.task.id}`);
+    // The address is checked too: when a timer has just ended, the check-in is already on its way
+    if (onFocus && location.hash === `#focus/${route.task.id}`) location.replace(`#task/${route.task.id}`);
     return;
   }
   const { timer } = state;
@@ -528,59 +531,106 @@ function button(label, run, { className = '', iconName } = {}) {
   return b;
 }
 
-function taskRows(tasks) {
+const isLate = (task) => !task.done && !!task.deadline && daysTo(task.deadline) < 0;
+
+function taskRows(tasks, chosenTask) {
   return el('ul', { className: 'list' }, ...tasks.map((task) => {
     const done = task.steps.filter((s) => s.done).length;
-    return el('li', {}, el('a', { href: `#task/${task.id}` },
+    const link = el('a', { href: `#task/${task.id}` },
       el('span', {}, el('strong', { textContent: task.title }),
-        el('small', { textContent: t('stepsDone', { done, total: task.steps.length }) })),
-      el('span', { className: 'when', textContent: task.done ? t('finished') : dueText(task) }), icon('next')));
+        el('small', { className: isLate(task) ? 'late' : '', textContent: task.done ? t('stepsDone', { done, total: task.steps.length }) : dueText(task) })),
+      icon('next'));
+    if (task === chosenTask) link.setAttribute('aria-current', 'page');
+    return el('li', {}, link);
   }));
 }
 
-function renderTasks() {
-  const open = openTasks();
-  const finished = state.tasks.filter((x) => x.done);
+function renderToday() {
+  const hour = new Date().getHours();
+  $('greeting').textContent = t(hour < 12 ? 'greetMorning' : hour < 17 ? 'greetAfternoon' : 'greetEvening');
+  $('date').textContent = longDate();
   const next = nextTask();
-  $('band').replaceChildren(...(next ? [
-    el('h2', { textContent: next.title }),
-    el('p', {}, el('strong', { textContent: dueText(next) })),
-    el('p', { textContent: t('twoMinutes') }),
-    button(t('startCheck'), () => startCheckin(next), { className: 'main wide', iconName: 'mic' }),
-  ] : [
-    el('h2', { textContent: open.length ? t('nothingToday') : t('nothingWaiting') }),
-    el('p', { textContent: open.length ? t('laterNote') : t('emptyNote') }),
-  ]));
-  $('open').replaceChildren(open.length ? taskRows(open) : el('p', { className: 'soft empty', textContent: t('nothingPending') }));
-  $('finished').replaceChildren(...(finished.length ? [taskRows(finished)] : []));
-  $('finishedBox').hidden = !finished.length;
-  $('savedNote').hidden = !state.tasks.length;
+  const others = openTasks().filter((x) => x !== next);
+  if (next) {
+    $('band').replaceChildren(
+      el('p', { className: 'which' }, el('a', { href: `#task/${next.id}`, textContent: next.title }), el('br'), dueText(next)),
+      el('h2', { className: 'big', textContent: next.steps.find((s) => !s.done).text }),
+      el('div', { className: 'row' },
+        button(t('startTen'), () => stayWith(next, 10), { className: 'main', iconName: 'timer' }),
+        button(t('doPart'), () => { autoHelp = true; location.hash = `#task/${next.id}`; }, { iconName: 'help' }),
+        button(t('checkIn'), () => startCheckin(next), { iconName: 'mic' })));
+  } else {
+    $('band').replaceChildren(
+      el('h2', { className: 'big', textContent: others.length ? t('nothingToday') : t('nothingWaiting') }),
+      el('p', { textContent: others.length ? t('laterNote') : t('emptyNote') }),
+      el('div', { className: 'row' }, el('a', { className: 'btn main', href: '#speak' }, icon('mic'), t('sayTasks'))));
+  }
+  $('soonBox').hidden = !next && !others.length;
+  $('soon').replaceChildren(others.length ? taskRows(others.slice(0, 4)) : el('p', { className: 'soft empty', textContent: t('noneSoon') }));
+}
+
+// The list beside a task shows the tasks of the same kind: open ones, or finished ones.
+function renderList() {
+  const finished = route.view === 'finished' || !!route.task?.done;
+  const tasks = finished ? state.tasks.filter((x) => x.done).reverse() : openTasks();
+  $('listTitle').textContent = t(finished ? 'finished' : 'myTasks');
+  $('list').replaceChildren(tasks.length ? taskRows(tasks, route.task)
+    : el('div', { className: 'stack empty' }, el('p', { textContent: t(finished ? 'noFinished' : 'emptyNote') }),
+      el('a', { className: 'btn main', href: '#speak' }, icon('mic'), t('sayTasks'))));
+  $('nothingOpen').hidden = !!route.task || !tasks.length;
 }
 
 function renderTask(task) {
   const replyOpen = $('taskBody').querySelector('.reply')?.open;
+  const finishedOpen = $('taskBody').querySelector('.past')?.open;
   const current = task.steps.find((s) => !s.done);
-  const steps = el('ul', { className: 'steps' }, ...task.steps.map((step, i) => {
-    const box = el('input', { type: 'checkbox', checked: step.done, disabled: step.kind === 'email_reply' && !!task.replySentId });
+  const row = (step) => {
+    const i = task.steps.indexOf(step);
+    const box = el('input', { type: 'checkbox', id: `step${i}`, checked: step.done, disabled: step.kind === 'email_reply' && !!task.replySentId });
+    const label = el('label', {}, box, el('span', { className: step.done ? 'done' : '', textContent: step.text }));
     box.addEventListener('change', () => {
       step.done = box.checked;
       task.done = task.steps.every((s) => s.done);
-      update(task);
-      $('taskBody').querySelectorAll('.steps input')[i]?.focus();
+      save();
+      if (step.done) label.classList.add('ticking');
+      const from = visit;
+      setTimeout(() => {
+        if (from !== visit) return;
+        update(task);
+        if (showing('task', task)) ($('taskBody').querySelector('.now input') || $(`step${i}`))?.focus();
+      }, step.done ? 200 : 0);
     });
-    const item = el('li', { className: step === current ? 'now' : '' },
-      el('label', {}, box, el('span', { className: step.done ? 'done' : '', textContent: step.text })));
-    if (step === current) item.setAttribute('aria-current', 'step');
-    return item;
-  }));
-  const title = el('h1', { textContent: task.title, tabIndex: -1 });
-  const due = el('div', { className: 'due' }, el('span', { textContent: task.done ? t('finished') : dueText(task) }));
+    return label;
+  };
+  const rows = (steps, className) => el('ul', { className }, ...steps.map((step) => el('li', {}, row(step))));
+  const done = task.steps.filter((s) => s.done);
+  const later = task.steps.filter((s) => !s.done && s !== current);
+
+  const due = el('div', { className: 'due' }, el('span', { className: isLate(task) ? 'late' : '', textContent: task.done ? t('finished') : dueText(task) }));
   if (!task.done && task.deadline) due.append(button(t('calendar'), () => downloadReminder(task), { iconName: 'calendar' }));
-  const body = [title, el('p', { textContent: task.summary }), due];
+  const track = el('div', { className: 'track' }, el('i'));
+  track.firstChild.style.width = `${(done.length / task.steps.length) * 100}%`;
+  const head = el('header', {}, el('h1', { textContent: task.title, tabIndex: -1 }), el('p', { textContent: task.summary }), due,
+    track, el('p', { className: 'soft', textContent: t('stepsDone', { done: done.length, total: task.steps.length }) }));
   if (!task.done && task.remindOn > today()) {
-    body.push(el('p', { className: 'soft', textContent: t('remindOn', { date: niceDate(task.remindOn) }) }));
+    head.append(el('p', { className: 'soft', textContent: t('remindOn', { date: niceDate(task.remindOn) }) }));
   }
-  body.push(steps);
+  const body = [head];
+
+  if (current && !task.done) {
+    const now = el('section', { className: 'now steps' }, el('h2', { className: 'vh', textContent: t('nowStep') }), row(current),
+      el('div', { className: 'row' }, button(t('checkIn'), () => startCheckin(task), { className: 'main', iconName: 'mic' })));
+    if (timerTask() !== task) now.append(stayRow(task));
+    now.append(helpBox(task));
+    body.push(now);
+  }
+  if (later.length) body.push(el('section', {}, el('h2', { textContent: t('laterSteps') }), rows(later, 'steps later')));
+  if (task.done) body.push(rows(done, 'steps'));
+  else if (done.length) {
+    const past = el('details', { className: 'past' }, el('summary', { textContent: t('finishedSteps', { count: done.length }) }), rows(done, 'steps'));
+    if (finishedOpen) past.open = true;
+    body.push(past);
+  }
   if (task.done) {
     body.push(button(t('notFinished'), () => {
       task.done = false;
@@ -588,10 +638,6 @@ function renderTask(task) {
       if (step) step.done = false; else task.done = true;
       update();
     }));
-  } else {
-    body.push(button(t('talkMe'), () => startCheckin(task), { className: 'main', iconName: 'mic' }));
-    if (current && timerTask() !== task) body.push(stayRow(task));
-    if (current) body.push(helpBox(task));
   }
   if (task.draftReply || task.replySubject !== undefined) {
     const reply = replyEditor(task);
@@ -600,10 +646,11 @@ function renderTask(task) {
   }
   body.push(button(t('delete'), () => {
     if (!confirm(t('confirmDelete', { title: task.title }))) return;
+    const back = task.done ? '#finished' : '#tasks';
     state.tasks = state.tasks.filter((x) => x !== task);
     save();
     drawTimer();
-    location.replace('#tasks');
+    location.replace(back);
   }, { className: 'danger', iconName: 'trash' }));
   $('taskBody').replaceChildren(...body);
 }
@@ -613,7 +660,7 @@ function renderDone(task) {
   $('doneTitle').textContent = t('doneTitle', { title: task.title });
   $('doneSay').textContent = doneSay || t('doneSay');
   doneSay = '';
-  $('doneSteps').replaceChildren(...task.steps.map((s) => el('li', {}, icon('check'), el('span', { textContent: s.text }))));
+  $('doneSteps').replaceChildren(...task.steps.map((s) => el('li', { className: 'ticked' }, el('span', { className: 'box' }, icon('check')), el('span', { textContent: s.text }))));
   const next = nextTask();
   $('doneNext').hidden = !next;
   $('doneNext').textContent = next ? t('nextTask', { title: next.title }) : '';
@@ -626,9 +673,14 @@ const showing = (view, task) => route.view === view && (!task || route.task === 
 function update(changed) {
   save();
   if (changed?.done && showing('task', changed)) return location.replace(`#done/${changed.id}`);
-  if (showing('tasks')) renderTasks();
-  if (showing('task')) renderTask(route.task);
+  redraw();
   drawTimer();
+}
+
+function redraw() {
+  if (showing('today')) renderToday();
+  if (['tasks', 'finished', 'task'].includes(route.view)) renderList();
+  if (showing('task')) renderTask(route.task);
 }
 
 function downloadReminder(task) {
@@ -1020,26 +1072,40 @@ $('speakResults').addEventListener('submit', (e) => {
   state.tasks.push(...picked.map(({ title, summary, deadline, steps }) => ({ id: crypto.randomUUID(), title, summary, deadline,
     draftReply: '', steps: steps.map((text) => ({ text, done: false })), remindOn: '', done: false })));
   save();
-  location.replace('#tasks');
+  location.replace('#today');
 });
+
+// A sample task on the home page goes straight to its steps. They are saved only if the person adds them.
+let sample = '';
+document.querySelectorAll('[data-say]').forEach((link) => link.addEventListener('click', () => { sample = t(link.dataset.say); }));
 
 /* ---------- start ---------- */
 
-const TITLES = { about: 'aboutTitle', tasks: 'myTasks', add: 'addPaper', speak: 'sayTasks' };
+const TITLES = { about: 'aboutTitle', today: 'navToday', tasks: 'myTasks', finished: 'finished', add: 'addPaper', speak: 'sayTasks' };
 const setTitle = () => { document.title = `${route.task ? route.task.title : t(TITLES[route.view])} · Chaser`; };
 let route = {};
 
+function markPlace() {
+  const { view, task } = route;
+  const place = task ? (task.done ? 'finished' : 'tasks') : view;
+  document.querySelectorAll('#nav a').forEach((link) => {
+    const here = link.hash === `#${place}`;
+    if (here) link.setAttribute('aria-current', task ? 'true' : 'page'); else link.removeAttribute('aria-current');
+  });
+}
+
 function navigate() {
   const [name, id] = location.hash.slice(1).split('/');
-  let view = name || (state.tasks.length ? 'tasks' : 'about');
+  const view = name || (state.tasks.length ? 'today' : 'about');
   const needsTask = ['task', 'checkin', 'done', 'focus'].includes(view);
   const task = needsTask ? state.tasks.find((x) => x.id === id) : undefined;
-  if (needsTask ? !task : !TITLES[view]) return location.replace('#tasks');
+  if (needsTask ? !task : !TITLES[view]) return location.replace('#today');
   if (view === 'checkin' && task.done) return location.replace(`#task/${id}`);
-
+  if (view === 'done' && !task.done) return location.replace(`#task/${id}`);
   if (view === 'focus' && timerTask() !== task) return location.replace(`#task/${id}`);
 
   const first = !route.view;
+  const samePage = view === 'about' && route.view === 'about';
   visit++;
   if (recorder) recorder.instance.stop();
   replyAudio.pause();
@@ -1047,20 +1113,31 @@ function navigate() {
   $('taskBody').replaceChildren(); // drops an unsent reply form, so nothing can be approved off screen
   route = { view, task };
 
-  if (view === 'tasks') renderTasks();
-  if (view === 'task') renderTask(task);
+  redraw();
   if (view === 'done') renderDone(task);
   if (view === 'speak') openSpeak();
+  if (view === 'about') { // answering by voice needs a task to talk about
+    const next = nextTask();
+    $('howVoice').href = next ? `#checkin/${next.id}` : '#speak';
+  }
   if (view === 'focus') {
     $('focusStep').textContent = state.timer.step;
     $('focusBack').href = `#task/${id}`;
   }
-  document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== view));
+  if (view === 'task') $('task').querySelector('.back').href = task.done ? '#finished' : '#tasks';
+  const lists = ['tasks', 'finished', 'task'].includes(view); // on a laptop the list stays beside the task
+  document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id === 'tasks' ? !lists : v.id !== view));
+  if (!lists) $('nothingOpen').hidden = true;
   document.body.dataset.view = view;
   setTitle();
-  if (!first) {
+  markPlace();
+  const section = view === 'about' && ['how', 'languages', 'privacy'].includes(id) ? $(id) : null;
+  if (section) {
+    section.scrollIntoView({ behavior: samePage && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+    if (!first) section.querySelector('h2').focus({ preventScroll: true });
+  } else if (!first) {
     scrollTo(0, 0);
-    $(view).querySelector('h1').focus({ preventScroll: true });
+    $(view === 'finished' ? 'tasks' : view).querySelector('h1').focus({ preventScroll: true });
   }
   if (view === 'checkin') openCheckin(task);
   drawTimer();
@@ -1069,20 +1146,48 @@ function navigate() {
   autoHelp = false;
   if (startHelp && view === 'task' && $('help')) {
     if (!$('help').querySelector('textarea')) writeHelp(task, state.language);
-    $('help').scrollIntoView();
+    $('help').scrollIntoView({ block: 'center' });
+  }
+  const say = sample;
+  sample = '';
+  if (view === 'speak' && say) {
+    $('speakText').value = say;
+    capture({ said: say });
   }
 }
+
+// N: say a new task. /: the task list. Esc: back. None of them while someone is typing.
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.defaultPrevented) return;
+  if (e.target.closest?.('input:not([type=checkbox]), textarea, select, [contenteditable]')) return;
+  if (e.key === 'n' || e.key === 'N') location.hash = '#speak';
+  else if (e.key === '/') {
+    location.hash = '#tasks';
+    setTimeout(() => $('list').querySelector('a')?.focus(), 50);
+  } else if (e.key === 'Escape' && !['about', 'today'].includes(route.view)) {
+    const back = $(route.view)?.querySelector('.back');
+    location.hash = back ? back.hash : '#today';
+  } else return;
+  e.preventDefault();
+});
 
 for (const id of ['homeLanguage', 'language', 'docLanguage', 'explainLanguage']) {
   $(id).append(...Object.entries(LANGUAGES).map(([value, name]) => el('option', { value, textContent: name })));
 }
-$('languageList').append(...Object.entries(LANGUAGES).map(([lang, textContent]) => el('li', { lang, textContent })));
+$('languageList').append(...Object.entries(LANGUAGES).map(([lang, name]) => {
+  const choose = el('button', { type: 'button', lang, textContent: name });
+  choose.addEventListener('click', async () => {
+    if (await setLanguage(lang)) location.hash = '#today';
+  });
+  return el('li', {}, choose);
+}));
 const pickers = [$('homeLanguage'), $('language'), $('explainLanguage')];
 
 function showLanguage() {
   document.documentElement.lang = state.language;
   pickers.forEach((picker) => (picker.value = state.language));
   fillPage(document);
+  $('languageList').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.lang === state.language));
   const english = state.language === 'en-IN'; // English readers see it in Hindi, with the meaning below
   $('bubbleSay').textContent = english ? 'बिजली का बिल 31 दिसंबर तक भरना है। क्या अभी बिल निकाल लें?' : t('exSay');
   $('bubbleSay').lang = english ? 'hi' : state.language;
@@ -1091,17 +1196,19 @@ function showLanguage() {
   if (chosen && chosen.type !== 'application/pdf') $('photoLabel').textContent = t('retake');
 }
 
-pickers.forEach((picker) => picker.addEventListener('change', async () => {
-  const language = picker.value;
-  if (!await loadLanguage(language)) return;
+async function setLanguage(language) {
+  if (!await loadLanguage(language)) return false;
   state.language = language;
   save();
   $('addError').textContent = '';
   showLanguage();
   setTitle();
-  if (showing('tasks')) renderTasks();
+  if (!showing('task')) redraw(); // a half-written reply or draft stays as it is
+  $('savedNote').textContent = state.tasks.length ? t('savedNote') : '';
   drawTimer();
-}));
+  return true;
+}
+pickers.forEach((picker) => picker.addEventListener('change', () => setLanguage(picker.value)));
 
 await loadLanguage(state.language);
 showLanguage();
