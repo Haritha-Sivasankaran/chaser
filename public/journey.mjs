@@ -84,11 +84,12 @@ function driveOn(map, from, to, across) {
   if (Math.floor((from - 1) / STOPS) !== Math.floor((to - 1) / STOPS)) from = to - 1 - (to - 1) % STOPS; // a new round starts at the first city
   const auto = map.querySelector('.auto'), path = map.querySelector('.track path');
   const [w, h] = [map.clientWidth / across, map.clientHeight * across / STOPS], end = standing(to, across);
-  const near = ([x, y]) => { let best = 0, gap = Infinity; const all = path.getTotalLength(); for (let i = 0; i <= 400; i++) { const p = path.getPointAtLength(all * i / 400), d = Math.hypot(p.x - x, (p.y - y - .62) * 2); if (d < gap) [gap, best] = [d, all * i / 400]; } return best; };
-  const [a, b] = [near(standing(from, across)), near(end)];
-  const points = Array.from({ length: 41 }, (_, i) => path.getPointAtLength(a + (b - a) * i / 40));
+  // The road as points, measured once: asking the browser for each point is slow on a phone.
+  const all = path.getTotalLength(), road = Array.from({ length: 61 }, (_, i) => path.getPointAtLength(all * i / 60));
+  const near = ([x, y]) => road.reduce((best, p, i) => { const gap = Math.hypot(p.x - x, (p.y - y - .62) * 2); return gap < best.gap ? { gap, i } : best; }, { gap: Infinity }).i;
+  const points = [...road.slice(near(standing(from, across)), near(end)), { x: end[0], y: end[1] + .62 }];
   const moves = points.map((p) => ({ transform: `translate(${(p.x - end[0]) * w}px, ${(p.y - end[1] - .62) * h}px) translate(-50%, -82%)` }));
-  const turns = points.map((p, i) => ({ scale: `${(points[i + 1] || p).x < p.x - .001 ? -1 : i < 40 ? 1 : end[2]} 1` }));
+  const turns = points.map((p, i) => ({ scale: `${(points[i + 1] || p).x < p.x - .001 ? -1 : i < points.length - 1 ? 1 : end[2]} 1` }));
   const time = Math.min(2600, 900 * (to - from));
   const drive = { duration: time, delay: 250, easing: 'ease-in-out', fill: 'backwards' };
   auto.animate(moves, drive);
