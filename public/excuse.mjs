@@ -1,5 +1,6 @@
 // "But...": say what is in the way. The chaser answers in one line and offers a two-minute version of the step.
 import { portrait, voiceLine } from './chasers.mjs';
+import { react } from './alive.mjs';
 import { t } from './i18n.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -79,4 +80,5 @@ function show({ kind, say, tiny, voice }) {
   $('excuseTwo').onclick = () => use.startTwo(task, tiny);
   $('excuseTomorrow').onclick = () => { $('excuse').hidePopover(); use.tomorrow(task); };
   $('excuseSay').focus();
+  if (!care) react('excuse');
 }

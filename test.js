@@ -487,7 +487,7 @@ test('every language has the same words, names and gaps as English', async () =>
     if (file !== 'en.json') assert.ok(strings.stepsDone.indexOf('{total}') < strings.stepsDone.indexOf('{done}'), `${file} says "of 5, 2 done"`);
   }
   // Every key the page asks for exists, and none is left over.
-  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs') + await read('./public/journey.mjs') + await read('./public/recap.mjs');
+  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs') + await read('./public/journey.mjs') + await read('./public/recap.mjs') + await read('./public/guide.mjs') + await read('./public/alive.mjs') + await read('./public/opening.mjs');
   const asked = [...page.matchAll(/data-t(?:-\w+)?="(\w+)"|\bt\('(\w+)'/g)].map((m) => m[1] || m[2]);
   assert.deepEqual([...new Set(asked)].filter((key) => !english[key]), []);
   assert.deepEqual(Object.keys(english).filter((key) => !new RegExp(`['"]${key}['"]`).test(page) && !key.startsWith('err')), []);

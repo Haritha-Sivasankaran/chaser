@@ -13,12 +13,7 @@ import gmailConfig from './api/gmail-config.js';
 
 const port = process.env.PORT || 3000;
 const routes = { '/api/explain': explain, '/api/checkin': checkin, '/api/capture': capture, '/api/help': help, '/api/excuse': excuse, '/api/recap': recap, '/api/draft': draft, '/api/gmail-config': gmailConfig, '/api/reply-voice': replyVoice };
-const files = {
-  '/': ['index.html', 'text/html'], '/app.css': ['app.css', 'text/css'],
-  '/app.mjs': ['app.mjs', 'text/javascript'], '/gmail.mjs': ['gmail.mjs', 'text/javascript'],
-  '/timer.mjs': ['timer.mjs', 'text/javascript'], '/tasks.mjs': ['tasks.mjs', 'text/javascript'], '/i18n.mjs': ['i18n.mjs', 'text/javascript'],
-  '/scene.mjs': ['scene.mjs', 'text/javascript'], '/picker.mjs': ['picker.mjs', 'text/javascript'], '/chasers.mjs': ['chasers.mjs', 'text/javascript'], '/excuse.mjs': ['excuse.mjs', 'text/javascript'], '/journey.mjs': ['journey.mjs', 'text/javascript'], '/recap.mjs': ['recap.mjs', 'text/javascript'],
-};
+const files = { '/': ['index.html', 'text/html'], '/app.css': ['app.css', 'text/css'] };
 
 createServer(async (req, res) => {
   const handler = routes[req.url];
@@ -40,7 +35,7 @@ createServer(async (req, res) => {
     return handler(req, res);
   }
   const path = req.url.split('?')[0];
-  const [file, type] = files[path] || (/^\/strings\/[a-z]{2}\.json$/.test(path) ? [path.slice(1), 'application/json']
+  const [file, type] = files[path] || (/^\/[a-z0-9]+\.mjs$/.test(path) ? [path.slice(1), 'text/javascript'] : /^\/strings\/[a-z]{2}\.json$/.test(path) ? [path.slice(1), 'application/json']
     : /^\/voices\/[a-z]{2}-[a-z]+\.mp3$/.test(path) ? [path.slice(1), 'audio/mpeg'] : []);
   if (file) {
     const body = await readFile(new URL(`./public/${file}`, import.meta.url)).catch(() => null);

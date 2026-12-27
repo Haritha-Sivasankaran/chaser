@@ -77,7 +77,7 @@ const standing = (count, across) => { if (!count) return [.16, 0, 1]; const i = 
 function park(map, count, across) {
   const [x, y, way] = standing(count, across);
   Object.assign(map.querySelector('.auto').style, { left: `${x / across * 100}%`, top: `${(y + .62) * across / STOPS * 100}%` });
-  map.querySelector('.auto svg').style.scale = `${way} 1`;
+  map.querySelector('.auto .car').style.scale = `${way} 1`;
 }
 
 function driveOn(map, from, to, across) {
@@ -93,8 +93,8 @@ function driveOn(map, from, to, across) {
   const time = Math.min(2600, 900 * (to - from));
   const drive = { duration: time, delay: 250, easing: 'ease-in-out', fill: 'backwards' };
   auto.animate(moves, drive);
-  auto.querySelector('svg').animate(turns, drive);
-  auto.querySelectorAll('.wheel').forEach((wheel) => wheel.animate([{ transform: 'none' }, { transform: `rotate(${360 * (to - from)}deg)` }], drive));
+  auto.querySelector('.car').animate(turns, drive);
+  auto.querySelectorAll('span.wheel').forEach((wheel) => wheel.animate([{ transform: 'none' }, { transform: `rotate(${360 * (to - from)}deg)` }], drive));
   const last = map.querySelectorAll('li')[(to - 1) % STOPS].querySelector('svg');
   last.animate([{ opacity: 0, transform: 'scale(1.9) rotate(-18deg)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 150 + time, easing: 'cubic-bezier(.3, 1.4, .6, 1)', fill: 'backwards' });
 }

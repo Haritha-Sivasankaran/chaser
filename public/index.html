@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="description" content="Say what you’ve been putting off. Chaser breaks it into small steps, then checks in by voice, in your language, until it’s finished.">
 <title>Chaser</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23ffc21a'/%3E%3Cpath d='M6 12l4 4 8-8' fill='none' stroke='%23dd1f67' stroke-width='4'/%3E%3C/svg%3E">
@@ -31,6 +31,9 @@
   <symbol id="i-today" viewBox="0 0 24 24"><path d="M4 4h16v10l-6 6H4zM14 20v-6h6"/></symbol>
   <symbol id="i-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
   <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/></symbol>
+  <symbol id="i-road" viewBox="0 0 24 24"><path d="M5 20c8 0 2-8 8-8s5-7 5-7M4 5.500a2.500 2.500 0 1 0 5 0 2.500 2.500 0 1 0-5 0M16 20h4"/></symbol>
+  <symbol id="i-you" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.500"/><path d="M4 21c0-5 3.500-7.500 8-7.500s8 2.500 8 7.500"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></symbol>
 </svg>
 
@@ -38,57 +41,63 @@
   <a class="brand" href="#about">Chaser</a>
   <nav id="nav" data-t-label="mainMenu">
     <ul>
-      <li><a href="#today"><svg class="icon" aria-hidden="true"><use href="#i-today"/></svg><span class="laptop" data-t="navToday"></span><span class="phone" data-t="navToday"></span></a></li>
-      <li><a href="#tasks" aria-keyshortcuts="/"><svg class="icon" aria-hidden="true"><use href="#i-steps"/></svg><span class="laptop" data-t="navAll"></span><span class="phone" data-t="navTasks"></span><kbd class="laptop" aria-hidden="true">/</kbd></a></li>
-      <li><a href="#speak" class="speak" aria-keyshortcuts="N"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><span class="laptop" data-t="sayTasks"></span><span class="phone" data-t="navSpeak"></span><kbd class="laptop" aria-hidden="true">N</kbd></a></li>
-      <li><a href="#add"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span class="laptop" data-t="addPaper"></span><span class="phone" data-t="navAdd"></span></a></li>
-      <li><a href="#finished"><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg><span class="laptop" data-t="finished"></span><span class="phone" data-t="navDone"></span></a></li>
+      <li><a href="#today"><svg class="icon" aria-hidden="true"><use href="#i-today"/></svg><span data-t="navToday"></span></a></li>
+      <li><a href="#tasks" aria-keyshortcuts="/"><svg class="icon" aria-hidden="true"><use href="#i-steps"/></svg><span data-t="navTasks"></span></a></li>
+      <li><a href="#journey"><svg class="icon" aria-hidden="true"><use href="#i-road"/></svg><span data-t="navJourney"></span></a></li>
+      <li><a href="#you"><svg class="icon" aria-hidden="true"><use href="#i-you"/></svg><span data-t="navYou"></span></a></li>
     </ul>
   </nav>
-  <label class="language"><span class="laptop" data-t="language"></span><select id="language" data-icon="globe" data-t-label="language"></select></label>
+  <button id="addTask" type="button" data-add aria-keyshortcuts="N"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="laptop" data-t="addTask"></span><span class="phone" data-t="navAdd"></span></button>
+  <label class="language"><select id="language" data-icon="globe" data-t-label="language"></select></label>
   <p id="savedNote" role="status"></p>
 </header>
 
 <main id="main">
 <div id="about" class="view" hidden>
-  <header id="top">
-    <div class="inner">
-      <a class="brand" href="#about">Chaser</a>
-      <nav data-t-label="onThisPage">
-        <a href="#about/how" data-t="homeHow"></a>
-        <a href="#about/languages" data-t="homeLanguages"></a>
-        <a href="#about/privacy" data-t="homePrivacy"></a>
-      </nav>
-      <label class="language"><select id="homeLanguage" data-icon="globe" data-t-label="language"></select></label>
-      <a class="btn" href="#today" data-t="openChaser"></a>
-    </div>
-  </header>
   <div class="hero scene">
     <div class="sun" aria-hidden="true"></div>
     <div class="inner words">
       <h1 tabindex="-1" data-t="aboutTitle"></h1>
-      <p class="lead" data-t="aboutLead"></p>
-      <div class="row">
-        <a class="btn dark" href="#speak"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><span data-t="sayTasks"></span></a>
-        <a class="btn" href="#add"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span data-t="addFile"></span></a>
+      <div class="first">
+        <button class="main" type="button" data-add><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span data-t="addTask"></span></button>
+        <div class="ways">
+          <button type="button" data-way="speak"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><span data-t="speakIt"></span></button>
+          <button type="button" data-way="type"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span data-t="typeIt"></span></button>
+          <button type="button" data-way="photo"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span data-t="photoPaper"></span></button>
+        </div>
+        <div id="carryOn" class="ways" hidden><a class="btn dark" href="#today"></a><a class="btn" href="#tasks" data-t="seeTasks"></a></div>
       </div>
     </div>
     <div class="street">
-      <div class="city" aria-hidden="true"></div><div class="road" aria-hidden="true"></div>
+      <div data-art="world" aria-hidden="true"></div>
       <div class="auto" data-art="auto" aria-hidden="true"></div>
-      <a class="runner second" href="#speak" data-say="quickBill" data-colour="#8fe0ff"><span class="vh" data-t="quickBill"></span></a>
-      <a class="runner first" href="#speak" data-say="exBank" data-colour="#fff"><span class="vh" data-t="exBank"></span></a>
+      <a class="runner second" href="#speak" data-say="quickBill" data-colour="#8fe0ff"><span class="vh" data-t="quickBill"></span><span class="dodge"></span></a>
+      <a class="runner first" href="#speak" data-say="exBank" data-colour="#fff"><span class="vh" data-t="exBank"></span><span class="dodge"></span></a>
     </div>
   </div>
   <div class="fringe" aria-hidden="true"></div>
   <section id="how">
     <div class="inner">
       <h2 tabindex="-1" data-t="howTitle"></h2>
-      <ol class="how">
-        <li><a href="#speak"><span class="stone passed" aria-hidden="true">1</span><h3 data-t="how1"></h3><p data-t="how1Text"></p></a></li>
-        <li><a href="#today"><span class="stone next" aria-hidden="true">2</span><h3 data-t="how2"></h3><p data-t="how2Text"></p></a></li>
-        <li><a id="howVoice" href="#today"><span class="stone ahead" aria-hidden="true">3</span><h3 data-t="how3"></h3><p data-t="how3Text"></p></a></li>
-      </ol>
+      <p class="lead" data-t="aboutLead"></p>
+    </div>
+    <div class="story" data-beat="3">
+      <div class="stage inner">
+        <ol class="how">
+          <li><a href="#speak"><span class="stone" aria-hidden="true">1</span><h3 data-t="how1"></h3><p data-t="how1Text"></p></a></li>
+          <li><a href="#today"><span class="stone" aria-hidden="true">2</span><h3 data-t="how2"></h3><p data-t="how2Text"></p></a></li>
+          <li><a id="howVoice" href="#today"><span class="stone" aria-hidden="true">3</span><h3 data-t="how3"></h3><p data-t="how3Text"></p></a></li>
+          <li><a href="#journey"><span class="stone" aria-hidden="true">4</span><h3 data-t="finished"></h3><p data-t="doneSay"></p></a></li>
+        </ol>
+        <div class="tale street" aria-hidden="true">
+          <div data-art="world"></div>
+          <div class="auto" data-art="auto"></div>
+          <div class="prey" data-say="quickBill"></div>
+          <div class="kerb"><div class="stone">1</div><div class="stone">2</div><div class="stone">3</div></div>
+          <p class="asked" data-t="exSay"></p>
+          <div class="prize"></div>
+        </div>
+      </div>
     </div>
   </section>
   <div class="fringe" aria-hidden="true"></div>
@@ -136,6 +145,7 @@
         <a href="#about/languages" data-t="homeLanguages"></a>
         <a href="#about/privacy" data-t="homePrivacy"></a>
       </div>
+      <label class="switch"><input class="motion" type="checkbox"><span data-t="motion"></span></label><label class="switch"><input class="sound" type="checkbox"><span data-t="sound"></span></label>
     </div>
   </footer>
 </div>
@@ -154,7 +164,6 @@
   <div class="plan">
     <div class="todo">
       <section id="band" data-t-label="nextUp"></section>
-      <div class="asks"><button class="who" type="button"></button><button id="todayBut" class="but" type="button" data-t="but"></button></div>
   <section id="quick">
     <h2 data-t="quickTitle"></h2>
     <ul class="quick">
@@ -173,12 +182,6 @@
         <div id="soon"></div>
         <button id="pickOne" type="button" data-t="pickOne"></button>
       </section>
-      <section id="wins">
-        <h2 data-t="winsTitle"></h2>
-        <p id="winsText"></p>
-        <ol id="winsDays"></ol>
-        <button id="recapOpen" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span data-t="recapOpen"></span></button>
-      </section>
     </div>
   </div>
 </div>
@@ -189,9 +192,10 @@
 </div>
 <div id="nothingOpen" hidden><div class="loaded" data-art="loaded" aria-hidden="true"></div><p data-t="chooseTask"></p></div>
 
-<section id="journey" aria-labelledby="journeyTitle" hidden><h2 id="journeyTitle" data-t="journeyTitle"></h2><p class="far"></p><div class="map"></div></section>
+<section id="journey" aria-labelledby="journeyTitle" hidden><h1 id="journeyTitle" tabindex="-1" data-t="journeyTitle"></h1><section id="wins"><h2 data-t="winsTitle"></h2><p id="winsText"></p><ol id="winsDays"></ol><button id="recapOpen" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span data-t="recapOpen"></span></button></section><p class="far"></p><div class="map"></div></section>
 
 <div id="add" class="view" hidden>
+  <div class="backrow"><a class="back" href="#today"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="backToday"></span></a></div>
   <form id="addForm" class="stack">
     <h1 tabindex="-1" data-t="addPaper"></h1>
     <div class="drop">
@@ -213,6 +217,7 @@
 </div>
 
 <div id="speak" class="view" hidden>
+  <div class="backrow"><a class="back" href="#today"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="backToday"></span></a></div>
   <div class="stack">
     <h1 id="speakTitle" tabindex="-1"></h1>
     <p id="speakHeard"></p>
@@ -245,6 +250,14 @@
   </div>
 </div>
 
+<div id="you" class="view" hidden>
+  <h1 tabindex="-1" data-t="navYou"></h1>
+  <section><h2 data-t="chaserTitle"></h2><div id="youChasers"></div></section>
+  <section><h2 data-t="language"></h2><select id="youLanguage" data-icon="globe" data-t-label="language"></select></section>
+  <section class="moves"><label class="switch"><input class="motion" type="checkbox"><span data-t="motion"></span></label><p data-t="motionNote"></p><label class="switch"><input class="sound" type="checkbox"><span data-t="sound"></span></label></section>
+  <section class="row"><button id="guideAgain" type="button" data-t="guideAgain"></button><a class="btn" href="#about/how" data-t="homeHow"></a><a class="btn" href="#about/privacy" data-t="homePrivacy"></a></section>
+</div>
+
 <div id="task" class="view" hidden>
   <div class="backrow"><a class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="myTasks"></span></a></div>
   <div id="taskBody"></div>
@@ -272,7 +285,7 @@
   <div class="stack">
     <div class="about-task"><h1 id="checkTitle" tabindex="-1"></h1><p id="checkDue"></p></div>
     <p id="say" aria-live="polite"></p>
-    <div class="driver"><div class="auto" data-art="auto" aria-hidden="true"></div>
+    <div class="driver"><div id="checkFace" aria-hidden="true"></div>
     <button id="again" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span data-t="hearAgain"></span></button></div>
     <p id="heard"></p>
     <p id="checkStatus" class="status" role="status"></p>
@@ -300,22 +313,32 @@
 </div>
 
 <div id="done" class="view" hidden>
-  <div id="bits" aria-hidden="true"></div>
   <div class="stack">
     <div class="sticky">
       <h1 id="doneTitle" tabindex="-1"></h1>
       <ul id="doneSteps" class="ticks" data-t-label="completedSteps"></ul>
     </div>
     <a id="doneStamp" href="#finished"><span class="pressed"></span><span><strong class="reached"></strong><span class="see" data-t="seeJourney"></span></span></a>
-    <p id="doneSay"></p>
+    <div class="says"><div id="doneFace" aria-hidden="true"></div><p id="doneSay"></p></div>
     <div class="actions">
       <button id="doneNext" class="main" type="button"></button>
       <a class="btn" href="#today" data-t="backToday"></a>
     </div>
   </div>
-  <div class="street" aria-hidden="true"><div class="city"></div><div class="road"></div><div class="caught"><div class="rider"></div><div class="auto" data-art="auto"></div></div></div>
+  <div class="street" aria-hidden="true"><div data-art="world"></div><div class="caught"><div class="rider"></div><div class="auto" data-art="auto"></div></div></div>
 </div>
 </main>
+
+<div id="adder" class="panel" popover role="dialog" aria-labelledby="adderTitle">
+  <h2 id="adderTitle" tabindex="-1" data-t="addTask"></h2>
+  <button class="mic" type="button" data-way="speak"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span data-t="speakIt"></span></button>
+  <form id="adderForm">
+    <label><span data-t="typeIt"></span><textarea id="adderText" maxlength="1000" data-t-hint="speakExample"></textarea></label>
+    <button class="dark"><span data-t="findTasks"></span></button>
+  </form>
+  <button class="wide" type="button" data-way="photo"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span data-t="photoPaper"></span></button>
+  <button type="button" class="plain" popovertarget="adder" popovertargetaction="hide" data-t="close"></button>
+</div>
 
 <div id="excuse" class="panel" popover role="dialog" aria-labelledby="excuseTitle" data-step="ask">
   <h2 id="excuseTitle" tabindex="-1"></h2>
@@ -361,6 +384,8 @@
   <div></div>
   <button class="main" type="button" popovertarget="chasers" popovertargetaction="hide" data-t="letsGo"></button>
 </div>
+
+<div id="guide" popover="manual" role="dialog" aria-labelledby="guideText"><p id="guideText" tabindex="-1"></p><div class="row"><button id="guideSkip" type="button" data-t="guideSkip"></button><button id="guideNext" class="main" type="button"></button></div></div>
 
 <a id="timerBar" hidden></a>
 <p id="timerNews" class="vh" role="status"></p>

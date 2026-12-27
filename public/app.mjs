@@ -1,11 +1,14 @@
 import { SEND_SCOPE, encodeReply, sendReply } from './gmail.mjs';
 import { LANGUAGES, explain, fillPage, firstLanguage, loadLanguage, longDate, niceDate, t, weekday } from './i18n.mjs';
-import { badge, chooser, hush, known, seat } from './chasers.mjs';
+import { badge, chooser, hush, known, portrait, sample as sampleVoice, seat } from './chasers.mjs';
 import { openExcuse, setUp } from './excuse.mjs';
 import { dropdown, showChoice } from './picker.mjs';
-import { AUTO, burst, drawNote, drive, onResize, places, still, street } from './scene.mjs';
+import { AUTO, WORLD, catchNote, drawNote, drive, finale, keepUp, onResize, places, still, street, watch } from './scene.mjs';
+import { drawSky, openHome } from './opening.mjs';
+import { lipSync, react, retell, setUpMotion } from './alive.mjs';
+import { endGuide, guiding, startGuide } from './guide.mjs';
 import { openRecap, setUpRecap } from './recap.mjs';
-import { drawJourney, drawStamp } from './journey.mjs';
+import { stampArt, drawJourney, drawStamp } from './journey.mjs';
 import { lastSevenDays, loadState, pickTask, stampTrips, tick, weekOf } from './tasks.mjs';
 import { clock, pauseTimer, resumeTimer, startTimer, timeLeft } from './timer.mjs';
 
@@ -15,6 +18,8 @@ const $ = (id) => document.getElementById(id);
 const state = loadState(JSON.parse(localStorage.getItem('chaser') || '{}'), firstLanguage(navigator.languages));
 stampTrips(state); // tasks finished before there were stamps
 const save = () => { stampTrips(state); localStorage.setItem('chaser', JSON.stringify(state)); };
+
+state.guided ??= state.tasks.length > 0; // the first-visit guide is for people who have just arrived
 
 const today = () => new Date().toLocaleDateString('en-CA');
 const daysTo = (date) => Math.round((Date.parse(date) - Date.parse(today())) / 86400000);
@@ -281,7 +286,7 @@ async function writeHelp(task, language) {
   redraw();
   if (!showing('task', task) || !$('help')) return;
   $('help').querySelector('.error').textContent = problem;
-  $('help').querySelector(problem ? 'button' : 'h2')?.focus();
+  (problem ? document.querySelector('#task .helpers button') : $('help').querySelector('h2'))?.focus();
 }
 
 function helpBox(task) {
@@ -296,8 +301,7 @@ function helpBox(task) {
     return el('section', { id: 'help', className: 'help' }, status, el('div', { className: 'progress' }), error);
   }
   if (!help) {
-    return el('section', { id: 'help', className: 'stack ask' },
-      button(t('doPart'), () => writeHelp(task, state.language), { iconName: 'help', className: 'dark' }), error);
+    return el('section', { id: 'help', className: 'ask' }, error); // the button that starts it is in the row of helpers
   }
 
   const box = el('textarea', { value: help.text, maxLength: 2000, lang: help.language });
@@ -488,9 +492,19 @@ function stayWith(task, minutes, tiny = '') {
   location.hash = `#focus/${task.id}`;
 }
 
-function stayRow(task) {
-  return el('div', { className: 'stack stay' }, el('h3', { textContent: t('stayTitle') }),
+// The three ways to get help with a step, together and in the same order wherever a step is shown.
+function helpers(task, doPart) {
+  const stay = el('div', { className: 'stack stay', hidden: true }, el('h3', { textContent: t('stayTitle') }),
     el('div', { className: 'row minutes' }, ...[5, 10, 25].map((minutes) => button(t('minutes', { count: minutes }), () => stayWith(task, minutes), { className: minutes === 10 ? 'main' : '' }))));
+  const company = button(t('stayWith'), () => {
+    if (timerTask() === task) return void (location.hash = `#focus/${task.id}`);
+    stay.hidden = !stay.hidden;
+    company.setAttribute('aria-expanded', !stay.hidden);
+    if (!stay.hidden) stay.querySelector('.main').focus();
+  }, { iconName: 'timer' });
+  company.setAttribute('aria-expanded', false);
+  return el('div', { className: 'hand' }, el('h3', { textContent: t('needHand') }), el('div', { className: 'helpers' },
+    button(t('doPart'), doPart, { iconName: 'help' }), company, button(t('noMood'), () => openExcuse(task), { iconName: 'moon' })), stay);
 }
 
 let sound = null;
@@ -534,7 +548,7 @@ function askHowItWent(task) {
   state.timer = null;
   save();
   autoStart = worked = true;
-  location.replace(`#checkin/${task.id}`);
+  swap(`#checkin/${task.id}`);
 }
 
 // Runs every half second and on every screen change. All it reads is the saved end time.
@@ -545,7 +559,7 @@ function drawTimer() {
   if (!task) {
     $('timerNews').textContent = '';
     // The address is checked too: when a timer has just ended, the check-in is already on its way
-    if (onFocus && location.hash === `#focus/${route.task.id}`) location.replace(`#task/${route.task.id}`);
+    if (onFocus && location.hash === `#focus/${route.task.id}`) swap(`#task/${route.task.id}`);
     return;
   }
   const { timer } = state;
@@ -636,6 +650,8 @@ function taskRows(tasks, chosenTask) {
       el('span', {}, el('strong', { textContent: task.title }),
         el('small', { className: isLate(task) ? 'late' : '', textContent: task.done ? t('stepsDone', { done, total: task.steps.length }) : dueText(task) })),
       icon('next'), mini);
+    if (!task.done && task.deadline && daysTo(task.deadline) < 1) mini.classList.add('restless');
+    watch(mini);
     if (task === chosenTask) link.setAttribute('aria-current', 'page');
     const row = el('li', { className: justAdded.has(task.id) ? 'dropped' : '' }, link);
     row.style.setProperty('--i', Math.min(i, 8));
@@ -643,6 +659,8 @@ function taskRows(tasks, chosenTask) {
     return row;
   }));
 }
+
+const addButton = () => button(t('addTask'), openAdder, { className: 'main', iconName: 'plus' });
 
 let notThese = null; // tasks turned down since "Pick one for me" was pressed, or null when it was not
 function pickOne(turnedDown) {
@@ -659,12 +677,12 @@ function renderWins() {
   const week = days.reduce((sum, day) => sum + day.steps, 0);
   $('winsText').textContent = week ? `${t('winsToday', { count: days[6].steps })}. ${t('winsWeek', { count: week })}.` : t('winsNone');
   $('winsDays').hidden = $('recapOpen').hidden = !week;
-  $('wins').hidden = !week && !state.tasks.length; // nothing to say to someone who has just arrived
   $('winsDays').replaceChildren(...days.map(({ date, steps }) => el('li', {},
     el('span', { className: steps ? 'day some' : 'day', textContent: steps || '' }),
     el('small', { textContent: weekday(new Date(date + 'T00:00'), 'short') }))));
 }
 
+let drawnFor; // the task the street on Today was last drawn for
 function renderToday() {
   const hour = new Date().getHours();
   $('greeting').textContent = t(hour < 12 ? 'greetMorning' : hour < 17 ? 'greetAfternoon' : 'greetEvening');
@@ -679,25 +697,25 @@ function renderToday() {
       el('h2', { className: 'big', tabIndex: -1, textContent: next.steps.find((s) => !s.done).text }),
       ...(picked ? [el('p', { className: 'why' }, t(picked.why, { date: next.deadline && niceDate(next.deadline) }),
         ...(picked.why === 'whyOnly' ? [] : [button(t('notThis'), () => pickOne([...notThese, next.id]))]))] : []),
-      el('div', { className: 'acts' },
-        button(t('startTen'), () => stayWith(next, 10), { className: 'main', iconName: 'timer' }),
-        button(t('doPart'), () => { autoHelp = true; location.hash = `#task/${next.id}`; }, { className: 'dark', iconName: 'help' }),
-        button(t('checkIn'), () => startCheckin(next), { iconName: 'mic' })));
+      button(t('checkIn'), () => startCheckin(next), { className: 'main wide', iconName: 'mic' }),
+      helpers(next, () => { autoHelp = true; location.hash = `#task/${next.id}`; }));
   } else {
     $('which').replaceChildren();
     $('band').replaceChildren(
       el('h2', { className: 'big', textContent: others.length ? t('nothingToday') : t('nothingWaiting') }),
       el('p', { textContent: others.length ? t('laterNote') : t('emptyNote') }),
-      el('div', { className: 'acts' }, el('a', { className: 'btn main', href: '#speak' }, icon('mic'), t('sayTasks'))));
+      addButton());
   }
-  $('todayBut').hidden = !next;
-  $('todayBut').onclick = () => openExcuse(next);
+  const passed = new Set([...$('todayStreet').querySelectorAll('.stone.passed')].map((stone) => stone.dataset.key));
+  const before = showing('today') && !$('today').hidden && drawnFor === next?.id ? places($('todayStreet')) : new Map();
+  drawnFor = next?.id;
   $('todayStreet').replaceChildren(street(next?.steps));
+  if (before.size) drive(before, $('todayStreet'), passed);
   if (others.length) document.querySelector('.todo').append($('quick')); else document.querySelector('.beside').prepend($('quick'));
   $('soonBox').hidden = !others.length;
   $('pickOne').hidden = !next || !others.length;
-  renderWins();
   $('soon').replaceChildren(taskRows(others.slice(0, 6)));
+  if (others.length) driveOff($('soon'));
 }
 
 // The list beside a task shows the tasks of the same kind: open ones, or finished ones.
@@ -707,12 +725,23 @@ function renderList() {
   $('listTitle').textContent = t(finished ? 'finished' : 'myTasks');
   $('list').replaceChildren(tasks.length ? taskRows(tasks, route.task)
     : el('div', { className: 'stack empty' }, el('p', { textContent: t(finished ? 'noFinished' : 'emptyNote') }),
-      el('a', { className: 'btn main', href: '#speak' }, icon('mic'), t('sayTasks'))));
+      addButton()));
+  const finishedCount = state.tasks.filter((x) => x.done).length;
+  if (!finished && finishedCount) $('list').append(el('a', { className: 'textlink', href: '#journey', textContent: t('recapFinished', { count: finishedCount }) }));
   foldAway();
+  if (!finished && tasks.length) driveOff($('list'));
   $('nothingOpen').hidden = finished || !!route.task || !tasks.length;
 }
 
+// The home page takes someone who already has tasks straight back to theirs.
+function showCarryOn() {
+  const on = nextTask() || openTasks()[0];
+  $('carryOn').hidden = !on;
+  if (on) Object.assign($('carryOn').firstChild, { href: `#task/${on.id}`, textContent: t('continueTask', { title: on.title }) });
+}
+
 function renderJourney() {
+  renderWins();
   drawJourney($('journey'), state.stamps, state.seen ?? 0, wide() ? 4 : 3);
   if (state.seen === state.stamps.length) return;
   state.seen = state.stamps.length;
@@ -734,6 +763,26 @@ function foldAway() {
   const by = ghost.offsetHeight + 12;
   ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scaleY(.1)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.then(() => ghost.remove(), () => ghost.remove());
   rows.slice(folding.at).forEach((row) => row.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3, .8, .3, 1)' }));
+}
+
+// A finished task drives off its road, once, the next time the open ones are shown.
+let leaving = null;
+function driveOff(box) {
+  const task = leaving;
+  const list = box.querySelector('.list');
+  if (!task || !list || still()) return;
+  leaving = null;
+  const ghost = taskRows([task]).firstChild;
+  ghost.inert = true;
+  ghost.classList.add('off');
+  ghost.setAttribute('aria-hidden', 'true');
+  list.prepend(ghost);
+  setTimeout(() => {
+    const by = ghost.offsetHeight + 12;
+    const rest = [...list.children].slice(1);
+    ghost.remove();
+    rest.forEach((row) => row.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3, .8, .3, 1)' }));
+  }, 1500);
 }
 
 function renderTask(task) {
@@ -770,10 +819,8 @@ function renderTask(task) {
 
   if (current && !task.done) {
     const now = el('section', { className: 'now steps' }, el('h2', { className: 'vh', textContent: t('nowStep') }), row(current),
-      button(t('but'), () => openExcuse(task), { className: 'but' }),
-      el('div', { className: 'row' }, button(t('checkIn'), () => startCheckin(task), { iconName: 'mic' })));
-    now.append(helpBox(task));
-    if (timerTask() !== task) now.append(stayRow(task));
+      button(t('checkIn'), () => startCheckin(task), { className: 'main', iconName: 'mic' }),
+      helpers(task, () => { if ($('help').querySelector('textarea')) $('help').querySelector('h2').focus(); else writeHelp(task, state.language); }), helpBox(task));
     body.push(now);
   }
   if (later.length) body.push(el('section', {}, el('h2', { textContent: t('laterSteps') }), rows(later, 'steps later')));
@@ -798,18 +845,19 @@ function renderTask(task) {
   }
   body.push(button(t('delete'), () => {
     if (!confirm(t('confirmDelete', { title: task.title }))) return;
-    const back = task.done ? '#finished' : '#tasks';
+    const back = task.done ? '#journey' : '#tasks';
     const fold = { task, at: (task.done ? state.tasks.filter((x) => x.done).reverse() : openTasks()).indexOf(task) };
     state.tasks = state.tasks.filter((x) => x !== task);
     folding = fold;
     setTimeout(() => { if (folding === fold) folding = null; }, 400);
     save();
     drawTimer();
-    location.replace(back);
+    swap(back);
   }, { className: 'danger', iconName: 'trash' }));
   const passed = new Set([...$('taskBody').querySelectorAll('.stone.passed')].map((stone) => stone.dataset.key));
   const before = places($('taskBody')); // empty when the page has just been opened, so nothing moves then
   $('taskBody').replaceChildren(head, el('div', { className: 'fringe' }), el('div', { className: 'stack sheet' }, ...body));
+  keepUp($('taskBody'));
   drive(before, $('taskBody'), passed);
 }
 
@@ -825,8 +873,13 @@ function renderDone(task) {
   $('doneNext').textContent = next ? t('nextTask', { title: next.title }) : '';
   $('done').querySelector('.rider').replaceChildren(drawNote(t('answerDone'), { legs: false }));
   $('doneNext').onclick = () => startCheckin(next);
-  $('bits').replaceChildren();
-  burst($('bits'));
+  $('doneFace').innerHTML = portrait(known(state.chaser));
+}
+// The two seconds after a task is finished.
+function celebrate(task) {
+  leaving = task;
+  finale(stampArt(state.stamps.findIndex((stamp) => stamp.task === task.id)), $('doneStamp').querySelector('.cityStamp'));
+  setTimeout(() => react('finish'), still() ? 0 : 1500);
 }
 
 const showing = (view, task) => route.view === view && (!task || route.task === task);
@@ -834,7 +887,7 @@ const showing = (view, task) => route.view === view && (!task || route.task === 
 // Saves and redraws. A task that has just been finished on its own page moves on to the done page.
 function update(changed) {
   save();
-  if (changed?.done && showing('task', changed)) return location.replace(`#done/${changed.id}`);
+  if (changed?.done && showing('task', changed)) return swap(`#done/${changed.id}`);
   redraw();
   drawTimer();
 }
@@ -955,7 +1008,7 @@ $('addForm').addEventListener('submit', async (e) => {
     justAdded.add(task.id);
     choose(null);
     update();
-    if (showing('add')) location.replace(`#task/${task.id}`);
+    if (showing('add')) swap(`#task/${task.id}`);
   } catch (err) {
     $('addError').textContent = err.message;
   } finally {
@@ -1066,8 +1119,9 @@ function applyAnswer(task, { intent, remind_on, say }) {
   drawTimer();
   if (task.done) {
     doneSay = say;
-    return location.replace(`#done/${task.id}`);
+    return swap(`#done/${task.id}`);
   }
+  if (intent === 'step_done') react('tick'); else if (intent !== 'task_done') react('excuse');
   const later = intent === 'later';
   const next = later && nextTask();
   $('answers').hidden = later;
@@ -1149,6 +1203,7 @@ async function recordVoice(button, onAudio, onError, onFinish = () => {}) {
       recorder = null;
       text.textContent = label;
       button.classList.remove('recording');
+      document.body.classList.remove('listening');
       try {
         const audioType = instance.mimeType;
         await onAudio({ audio: await toBase64(new Blob(parts, { type: audioType })), audioType });
@@ -1163,6 +1218,7 @@ async function recordVoice(button, onAudio, onError, onFinish = () => {}) {
     followLevel(stream, button, () => recorder?.instance === instance);
     text.textContent = t('stopRecording');
     button.classList.add('recording');
+    document.body.classList.add('listening');
   } catch {
     stream?.getTracks().forEach((track) => track.stop());
     onError(new Error(t('errMic')));
@@ -1193,6 +1249,7 @@ function chooseChaser(name) {
   state.chaser = name;
   save();
   seat(name);
+  $('checkFace').innerHTML = portrait(name);
   document.querySelectorAll('button.who').forEach((b) => badge(b, name));
 }
 
@@ -1200,8 +1257,10 @@ function chooseChaser(name) {
 function showChaser() {
   const name = known(state.chaser);
   seat(name);
+  $('checkFace').innerHTML = portrait(name);
   document.querySelectorAll('button.who').forEach((b) => badge(b, name));
   chooser($('homeChasers'), name, state.language, chooseChaser);
+  chooser($('youChasers'), name, state.language, chooseChaser);
 }
 document.querySelectorAll('button.who').forEach((b) => b.addEventListener('click', () => {
   $('voice').pause();
@@ -1231,6 +1290,36 @@ setUp({
 
 setUpRecap({ api, week: () => weekOf(state, today()), language: () => state.language, chaser: () => known(state.chaser) });
 $('recapOpen').addEventListener('click', openRecap);
+
+/* ---------- add a task: one sheet, three ways ---------- */
+
+let sample = '';       // words to turn into tasks as soon as the page for it opens
+let speakNow = false;  // true when the person has already asked to speak
+function openAdder(e, typing = false) {
+  $('adderText').value = '';
+  $('adder').showPopover();
+  $(typing ? 'adderText' : 'adderTitle').focus();
+}
+function openWay(way) {
+  if (way === 'type') return openAdder(null, true);
+  $('adder').hidePopover();
+  if (way === 'photo') return void (location.hash = '#add');
+  speakNow = true;
+  if (showing('speak')) navigate(); else location.hash = '#speak';
+}
+document.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', openAdder));
+document.querySelectorAll('[data-way]').forEach((b) => b.addEventListener('click', () => openWay(b.dataset.way)));
+$('adderForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  sample = $('adderText').value.trim();
+  if (!sample) return $('adderText').focus();
+  $('adder').hidePopover();
+  if (showing('speak')) navigate(); else location.hash = '#speak';
+});
+// On a phone the menu makes room for the keyboard.
+const writes = (e) => e.target.matches('input:not([type=checkbox], [type=radio], [type=file], [type=date]), textarea') && matchMedia('(pointer: coarse)').matches;
+addEventListener('focusin', (e) => document.body.classList.toggle('typing', writes(e)));
+addEventListener('focusout', () => document.body.classList.remove('typing'));
 
 /* ---------- say your tasks ---------- */
 
@@ -1325,11 +1414,10 @@ $('speakResults').addEventListener('submit', (e) => {
     draftReply: '', steps: steps.map((text) => ({ text, done: false })), remindOn: '', done: false, added: Date.now() })));
   state.tasks.slice(-picked.length).forEach((task) => justAdded.add(task.id));
   save();
-  location.replace('#today');
+  swap('#today');
 });
 
-// A sample task on the home page goes straight to its steps. They are saved only if the person adds them.
-let sample = '';
+// A sample task goes straight to its steps. They are saved only if the person adds them.
 document.querySelectorAll('[data-say]').forEach((link) => link.addEventListener('click', (e) => {
   if (!showing('speak')) return void (sample = t(link.dataset.say));
   e.preventDefault(); // already on the page that does it
@@ -1340,14 +1428,33 @@ document.querySelectorAll('[data-say]').forEach((link) => link.addEventListener(
 
 /* ---------- start ---------- */
 
-const TITLES = { about: 'aboutTitle', today: 'navToday', tasks: 'myTasks', finished: 'finished', add: 'addPaper', speak: 'sayTasks' };
+const TITLES = { about: 'aboutTitle', today: 'navToday', tasks: 'myTasks', finished: 'journeyTitle', you: 'navYou', add: 'addPaper', speak: 'sayTasks' };
 const setTitle = () => { document.title = `${route.task ? route.task.title : t(TITLES[route.view])} · Chaser`; };
 let route = {};
+
+// The page a person came from is kept with each page. A Back link to it goes back, so the browser's Back button never loops.
+let last = location.hash;
+let kept = null;
+function swap(hash) {
+  kept = history.state?.from ?? '';
+  location.replace(hash);
+}
+function remember() {
+  if (!history.state) history.replaceState({ from: kept ?? last }, '');
+  kept = null;
+  last = location.hash;
+}
+document.addEventListener('click', (e) => {
+  const back = e.target.closest?.('a.back');
+  if (!back || back.hash !== history.state?.from || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  history.back();
+});
 let arrival = 0;
 
 function markPlace() {
   const { view, task } = route;
-  const place = task ? (task.done ? 'finished' : 'tasks') : view;
+  const place = task ? (task.done ? 'journey' : 'tasks') : view === 'finished' ? 'journey' : view;
   document.querySelectorAll('#nav a').forEach((link) => {
     const here = link.hash === `#${place}`;
     if (here) link.setAttribute('aria-current', task ? 'true' : 'page'); else link.removeAttribute('aria-current');
@@ -1357,15 +1464,17 @@ function markPlace() {
 const wide = () => matchMedia('(min-width: 900px)').matches; // the list and the task are side by side
 const LISTS = ['tasks', 'finished', 'task'];
 function navigate() {
+  remember();
   let [name, id] = location.hash.slice(1).split('/');
+  if (name === 'journey') name = 'finished'; // its address in older links
   if (name === 'tasks' && wide() && openTasks().length) [name, id] = ['task', openTasks()[0].id]; // there is room to open the first one too
   const view = name || (state.tasks.length ? 'today' : 'about');
   const needsTask = ['task', 'checkin', 'done', 'focus'].includes(view);
   const task = needsTask ? state.tasks.find((x) => x.id === id) : undefined;
-  if (needsTask ? !task : !TITLES[view]) return location.replace('#today');
-  if (view === 'checkin' && task.done) return location.replace(`#task/${id}`);
-  if (view === 'done' && !task.done) return location.replace(`#task/${id}`);
-  if (view === 'focus' && timerTask() !== task) return location.replace(`#task/${id}`);
+  if (needsTask ? !task : !TITLES[view]) return swap('#today');
+  if (view === 'checkin' && task.done) return swap(`#task/${id}`);
+  if (view === 'done' && !task.done) return swap(`#task/${id}`);
+  if (view === 'focus' && timerTask() !== task) return swap(`#task/${id}`);
 
   const first = !route.view;
   const arriving = !LISTS.includes(route.view) && LISTS.includes(view) || view === 'today' && route.view !== 'today';
@@ -1376,9 +1485,12 @@ function navigate() {
   hush();
   document.querySelectorAll('.panel:popover-open').forEach((panel) => panel.hidePopover());
   if (view !== 'done') $('voice').pause(); // the congratulation may finish on the done page
+  endGuide();
   notThese = null;
   $('taskBody').replaceChildren(); // drops an unsent reply form, so nothing can be approved off screen
+  const fresh = view === 'today' ? state.tasks.filter((x) => justAdded.has(x.id)) : [];
   route = { view, task };
+  drawSky();
 
   redraw();
   document.body.classList.toggle('arriving', arriving); // tickets come in one after another, once a visit
@@ -1391,12 +1503,13 @@ function navigate() {
   if (view === 'about') { // answering by voice needs a task to talk about
     const next = nextTask();
     $('howVoice').href = next ? `#checkin/${next.id}` : '#speak';
+    showCarryOn();
   }
   if (view === 'focus') {
     $('focusStep').textContent = state.timer.tiny || state.timer.step;
     $('focusBack').href = `#task/${id}`;
   }
-  if (view === 'task') $('task').querySelector('.back').href = task.done ? '#finished' : '#tasks';
+  if (view === 'task') $('task').querySelector('.back').href = task.done ? '#journey' : '#tasks';
   const lists = LISTS.includes(view); // on a laptop the list stays beside the task
   document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id === 'tasks' ? !lists : v.id !== view));
   if (!lists) $('nothingOpen').hidden = true;
@@ -1406,13 +1519,18 @@ function navigate() {
   markPlace();
   const section = view === 'about' && ['how', 'languages', 'privacy'].includes(id) ? $(id) : null;
   if (section) {
-    section.scrollIntoView({ behavior: samePage && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+    section.scrollIntoView({ behavior: samePage && !still() ? 'smooth' : 'auto' });
     if (!first) section.querySelector('h2').focus({ preventScroll: true });
   } else if (!first) {
     scrollTo(0, 0);
-    $(view === 'finished' ? 'tasks' : view).querySelector('h1').focus({ preventScroll: true });
+    $(view === 'finished' ? 'journey' : view).querySelector('h1').focus({ preventScroll: true });
   }
   if (view === 'checkin') openCheckin(task);
+  if (view === 'done' && !first) celebrate(task);
+  if (view === 'today') keepUp($('todayStreet'));
+  if (view === 'about') retell();
+  if (view === 'about' && !samePage && !section) openHome();
+  if (fresh.length) catchNote($('todayStreet').firstChild, fresh.at(-1).title);
   drawTimer();
   keepAwake();
   const startHelp = autoHelp;
@@ -1426,14 +1544,22 @@ function navigate() {
   if (view === 'speak' && say) {
     $('speakText').value = say;
     capture({ said: say });
+  } else if (view === 'speak' && speakNow) $('speakMic').click();
+  speakNow = false;
+  if (view === 'today' && !state.guided) {
+    state.guided = true;
+    save();
+    startGuide();
   }
 }
+$('guideAgain').addEventListener('click', startGuide);
 
-// N: say a new task. /: the task list. Esc: back. None of them while someone is typing.
+// N: add a task. /: the task list. Esc: back. None of them while someone is typing.
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.defaultPrevented) return;
+  if (e.key === 'Escape' && guiding()) return endGuide();
   if (e.target.closest?.('input:not([type=checkbox]), textarea, select, [contenteditable]') || document.querySelector('.panel:popover-open')) return; // Esc only closes an open panel
-  if (e.key === 'n' || e.key === 'N') location.hash = '#speak';
+  if (e.key === 'n' || e.key === 'N') openAdder();
   else if (e.key === '/') {
     location.hash = '#tasks';
     setTimeout(() => $('list').querySelector('a')?.focus(), 50);
@@ -1444,7 +1570,7 @@ addEventListener('keydown', (e) => {
   e.preventDefault();
 });
 
-for (const id of ['homeLanguage', 'language', 'docLanguage', 'explainLanguage']) {
+for (const id of ['language', 'youLanguage', 'docLanguage', 'explainLanguage']) {
   $(id).append(...Object.entries(LANGUAGES).map(([value, name]) => el('option', { value, textContent: name })));
   dropdown($(id));
 }
@@ -1455,7 +1581,7 @@ $('languageList').append(...Object.entries(LANGUAGES).map(([lang, name]) => {
   });
   return el('li', {}, choose);
 }));
-const pickers = [$('homeLanguage'), $('language'), $('explainLanguage')];
+const pickers = [$('language'), $('youLanguage'), $('explainLanguage')];
 
 function showLanguage() {
   document.documentElement.lang = state.language;
@@ -1478,9 +1604,9 @@ function showLanguage() {
 
 function drawRunners() {
   document.querySelectorAll('.runner').forEach((link) => {
-    link.querySelector('svg')?.remove();
-    link.append(drawNote(t(link.dataset.say), { colour: link.dataset.colour }));
+    link.querySelector('.dodge').replaceChildren(drawNote(t(link.dataset.say), { colour: link.dataset.colour }));
   });
+  document.querySelector('.prey').replaceChildren(drawNote(t('quickBill'), { colour: '#fff' }));
   document.querySelectorAll('[data-art=loaded]').forEach((box) => box.replaceChildren(
     ...['exBank', 'quickBill', 'quickReply'].map((key, i) => el('div', { className: 'rider' }, drawNote(t(key), { colour: ['#fff', '#8fe0ff', '#ffb3cf'][i], legs: false }))),
     el('div', { className: 'auto', innerHTML: AUTO })));
@@ -1493,6 +1619,8 @@ async function setLanguage(language) {
   $('addError').textContent = '';
   showLanguage();
   setTitle();
+  if (showing('finished')) renderJourney();
+  if (showing('about')) showCarryOn();
   if (!showing('task')) redraw(); // a half-written reply or draft stays as it is
   $('savedNote').textContent = state.tasks.length ? t('savedNote') : '';
   drawTimer();
@@ -1501,6 +1629,15 @@ async function setLanguage(language) {
 pickers.forEach((picker) => picker.addEventListener('change', () => setLanguage(picker.value)));
 
 document.querySelectorAll('[data-art=auto]').forEach((box) => (box.innerHTML = AUTO));
+document.querySelectorAll('[data-art=world]').forEach((box) => { box.outerHTML = WORLD; });
+document.querySelectorAll('#about .street, #done .street, .chat').forEach(watch);
+document.querySelector('.prize').innerHTML = stampArt(0);
+setUpMotion(state, save, () => { if (!showing('task') && !showing('checkin')) redraw(); if (showing('about')) retell(); });
+const speaking = (id) => () => [...document.querySelectorAll(`${id} .portrait`)];
+lipSync($('voice'), speaking(':is(#checkFace, #doneFace)'));
+lipSync($('excuseVoice'), speaking('#excuseFace'));
+lipSync($('recapVoice'), speaking('#recapFace'));
+lipSync(sampleVoice, () => [...document.querySelectorAll('.faces input:checked + .portrait')]);
 await loadLanguage(state.language);
 showLanguage();
 document.fonts.ready.then(drawRunners); // the writing is measured, so it is drawn again in the real typeface

@@ -2,7 +2,7 @@
 // The names of tasks stay off the card unless the person turns them on, and they are never sent anywhere.
 import { known, portrait } from './chasers.mjs';
 import { cityName, stampArt } from './journey.mjs';
-import { AUTO } from './scene.mjs';
+import { PICTURE } from './scene.mjs';
 import { niceDate, t, weekday } from './i18n.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -76,7 +76,7 @@ async function draw() {
   const cityArt = css.getPropertyValue('--city-art').match(/url\("(.*)"\)/s)[1];
   const skyline = new Image();
   skyline.src = cityArt;
-  const [auto, ...stamps] = await Promise.all([picture(AUTO, 460), ...week.stamps.slice(-3).map((n) => picture(stampArt(n), 240)), skyline.decode()]);
+  const [auto, ...stamps] = await Promise.all([picture(PICTURE, 460), ...week.stamps.slice(-3).map((n) => picture(stampArt(n), 240)), skyline.decode()]);
   if (mine !== drawing) return;
 
   const canvas = $('recapCanvas'), c = canvas.getContext('2d');
