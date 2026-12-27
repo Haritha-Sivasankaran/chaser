@@ -9,6 +9,7 @@ import { lipSync, react, retell, setUpMotion } from './alive.mjs';
 import { endGuide, guiding, startGuide } from './guide.mjs';
 import { callLink, emailLink, findEmail, findPhone, fly, follow, isEmail, readPhone, whatsappLink } from './reach.mjs';
 import { dropDate, googleLink, makeIcs, saveIcs, turnTo } from './calendar.mjs';
+import { dress, goHome, perch } from './mascot.mjs';
 import { pullUp, setOff } from './jokes.mjs';
 import { openRecap, setUpRecap } from './recap.mjs';
 import { stampArt, drawJourney, drawStamp } from './journey.mjs';
@@ -768,9 +769,9 @@ function renderToday() {
     $('which').replaceChildren(el('a', { href: `#task/${next.id}`, textContent: next.title }), facts(next));
     $('band').replaceChildren(
       el('p', { className: 'stop', textContent: t('nextUp') }),
-      el('h2', { className: 'big', tabIndex: -1, textContent: next.steps.find((s) => !s.done).text }),
       ...(picked ? [el('p', { className: 'why' }, t(picked.why, { date: next.deadline && niceDate(next.deadline) }),
         ...(picked.why === 'whyOnly' ? [] : [button(t('notThis'), () => pickOne([...notThese, next.id]))]))] : []),
+      perch(el('h2', { className: 'big', tabIndex: -1, textContent: next.steps.find((s) => !s.done).text }), state.chaser),
       button(t('checkIn'), () => startCheckin(next), { className: 'main wide', iconName: 'mic' }),
       helpers(next, () => { autoHelp = true; location.hash = `#task/${next.id}`; }));
   } else {
@@ -892,7 +893,7 @@ function renderTask(task) {
   const body = [];
 
   if (current && !task.done) {
-    const now = el('section', { className: 'now steps' }, el('h2', { className: 'vh', textContent: t('nowStep') }), row(current),
+    const now = el('section', { className: 'now steps' }, el('h2', { className: 'vh', textContent: t('nowStep') }), perch(row(current), state.chaser),
       button(t('checkIn'), () => startCheckin(task), { className: 'main', iconName: 'mic' }),
       helpers(task, () => { if ($('help').querySelector('textarea')) $('help').querySelector('h2').focus(); else writeHelp(task, state.language); }), helpBox(task));
     body.push(now);
@@ -1390,6 +1391,7 @@ function chooseChaser(name) {
   state.chaser = name;
   save();
   seat(name);
+  dress(name);
   $('checkFace').innerHTML = portrait(name);
   document.querySelectorAll('button.who').forEach((b) => badge(b, name));
 }
@@ -1669,7 +1671,7 @@ function navigate() {
   if (view === 'checkin') openCheckin(task);
   if (view === 'done' && !first) celebrate(task);
   if (view === 'today') keepUp($('todayStreet'));
-  if (view === 'about') retell();
+  if (view === 'about') { retell(); goHome(state.chaser); }
   if (view === 'about' && !samePage && !section) openHome();
   if (fresh.length) catchNote($('todayStreet').firstChild, fresh.at(-1).title);
   drawTimer();
@@ -1776,6 +1778,7 @@ document.querySelector('.prize').innerHTML = stampArt(0);
 setUpMotion(state, save, () => { if (!showing('task') && !showing('checkin')) redraw(); if (showing('about')) retell(); });
 const speaking = (id) => () => [...document.querySelectorAll(`${id} .portrait`)];
 lipSync($('voice'), speaking(':is(#checkFace, #doneFace)'));
+lipSync(replyAudio, () => [...document.querySelectorAll('.mascot .portrait')]);
 lipSync($('excuseVoice'), speaking('#excuseFace'));
 lipSync($('recapVoice'), speaking('#recapFace'));
 lipSync(sampleVoice, () => [...document.querySelectorAll('.faces input:checked + .portrait')]);

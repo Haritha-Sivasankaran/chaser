@@ -195,5 +195,6 @@
   "calSaved": "chaser.ics is a file name.",
   "askFriend": "Small button on a task.",
   "friendAsk": "A note from the person to a close friend, informal. {task} is the task name.",
-  "friendDue": "A note from the person to a close friend, informal. {task} is the task name."
+  "friendDue": "A note from the person to a close friend, informal. {task} is the task name.",
+  "excuseMeter": "A joke sign: an auto-rickshaw meter that counts excuses."
 }

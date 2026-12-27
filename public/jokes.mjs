@@ -226,6 +226,7 @@ const ACTS = {
 // Every joke once in a new order, and never the same one twice running.
 let bag = [], last = '';
 export function nextJoke() {
+  if ('gentle' in document.body.dataset) return Promise.resolve(); // not after someone has told us something sad
   if (!bag.length) {
     bag = Object.keys(ACTS).sort(() => Math.random() - .5);
     if (bag[0] === last) bag.push(bag.shift());

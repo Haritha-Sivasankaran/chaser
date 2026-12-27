@@ -1,5 +1,6 @@
 // Everything that makes Chaser look alive: the on/off switch for motion, the eyes and mouths of the
 // chasers, how they react, the horn, and the notes that dodge a finger. It is decoration only.
+import { t } from './i18n.mjs';
 import { hop, rush, still, watch } from './scene.mjs';
 
 const all = (what, root = document) => [...root.querySelectorAll(what)];
@@ -121,14 +122,34 @@ export function lipSync(audio, who) {
 const turn = (...steps) => steps.map(([deg, y = 0, size = 1]) => ({ transform: `translateY(${y}%) rotate(${deg}deg) scale(${size})` }));
 const MOVES = {
   friend: { tick: [turn([0], [4, 5], [-3, -2], [0]), 900], excuse: [turn([0], [-11, 2], [-11, 2], [0]), 1700], finish: [turn([0], [-7, -7], [7, -7], [-5, -4], [0]), 1300] },
-  amma: { tick: [turn([0], [0, 9], [0, 0], [0]), 480], excuse: [turn([0], [-9], [9], [-9], [9], [-5], [0]), 900], finish: [turn([0], [0, 9], [0], [0, 9, 1.06], [0]), 1000] },
+  amma: { tick: [turn([0], [0, 9], [0, 0], [0]), 480], excuse: [turn([0], [-10, 1], [-10, 1], [-10, 1], [0], [3, -2, 1.05], [3, -2, 1.05], [3, -2, 1.05], [0]), 2600], finish: [turn([0], [0, 9], [0], [0, 9, 1.06], [0]), 1000] },
   driver: { tick: [turn([0], [-3, -12], [0], [3, -6], [0]), 620], excuse: [turn([0], [9, 3], [9, 3], [-6], [0]), 1200], finish: [turn([0], [-6, -14], [0], [6, -14], [0], [0, -7], [0]), 1300] },
 };
+// What each chaser does with an excuse: she turns slowly and one eyebrow goes up, he taps the meter.
+function hearExcuse(node) {
+  const { who } = node.dataset;
+  if (who === 'amma') {
+    look(node, -3, 0);
+    [-2, -1, 0].forEach((x, i) => setTimeout(() => look(node, x, 0), 650 + i * 170));
+    setTimeout(() => node.classList.add('raised'), 1300);
+    setTimeout(() => node.classList.remove('raised'), 2900);
+  }
+  if (who === 'driver' && !node.parentElement.querySelector('.meter')) {
+    const meter = Object.assign(document.createElement('span'), { className: 'meter' });
+    meter.append(document.createElement('b'), t('excuseMeter'));
+    node.after(meter);
+    let count = 7;
+    const ticking = setInterval(() => { meter.firstChild.textContent = String(count += 3).padStart(3, '0'); }, 140);
+    meter.firstChild.textContent = '007';
+    setTimeout(() => { clearInterval(ticking); meter.remove(); }, 3200);
+  }
+}
 export function react(kind) {
   if (still()) return;
   all('.portrait').filter(seen).forEach((node) => {
     const [frames, duration] = MOVES[node.dataset.who][kind];
     node.querySelector('.head').animate(frames, { duration, easing: 'ease-in-out' });
+    if (kind === 'excuse' && (node.parentElement.matches('.mascot') || node.offsetWidth > 60)) hearExcuse(node);
   });
 }
 
