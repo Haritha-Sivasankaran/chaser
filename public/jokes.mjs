@@ -12,7 +12,7 @@ const auto = () => street.querySelector(':scope > .auto');
 
 const HEAD = `<g class="nod"><path d="M44 26Q34 18 38 6M60 24Q68 14 62 4"/><path d="M32 34L16 28 26 44M66 32L82 28 72 42" fill="#ffb3cf" stroke-width="5"/><path d="M30 32Q48 18 68 32L63 62Q60 74 47 74 34 74 33 62Z" fill="#fff"/><g class="jaw"><path d="M34 69Q22 75 13 68" stroke="#17a673" stroke-width="5"/><path d="M31 61Q47 52 64 61 64 76 48 77 31 76 31 61Z" fill="#ffb3cf" stroke-width="5"/><path d="M42 65V67M54 65V67" stroke-width="4"/></g><g stroke-width="3.500"><circle cx="40" cy="42" r="7" fill="#fff"/><circle cx="58" cy="42" r="7" fill="#fff"/></g><g class="pupils" fill="${K}" stroke="none"><circle cx="40" cy="44" r="3.500"/><circle cx="58" cy="44" r="3.500"/></g><path class="lids" d="M33 42A7 7 0 0 1 47 42ZM51 42A7 7 0 0 1 65 42Z" fill="#ffd9e6" stroke-width="3.500"/><path d="M42 20Q50 28 58 19" stroke="#ff8a00" stroke-width="9"/></g>`;
 const leg = (x, cls) => `<path class="leg ${cls}" d="M${x} 92V128"/>`;
-const COW = `<svg viewBox="0 0 200 140"><g stroke="${K}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" fill="none"><g class="legs"><g stroke="#fff" stroke-width="15">${leg(70, 'a')}${leg(142, 'b')}</g><g stroke-width="5">${leg(63, 'a')}${leg(77, 'a')}${leg(135, 'b')}${leg(149, 'b')}</g></g><g class="folded"><path d="M66 92Q40 90 40 100 42 108 78 106ZM136 94Q112 94 112 102 114 109 160 106Z" fill="#fff"/></g><path class="tail" d="M168 52Q190 60 182 92"/><path d="M52 46Q54 36 70 38 84 20 98 36H150Q172 38 170 66 170 98 148 98H72Q50 98 52 46Z" fill="#fff"/><path d="M104 38Q100 64 122 66 144 62 138 37Z" fill="#c98a4b" stroke-width="4"/><rect class="neck" x="43" y="-26" width="23" height="100" fill="#fff"/><g class="up">${HEAD}</g></g></svg>`;
+export const COW = `<svg viewBox="0 0 200 140"><g stroke="${K}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" fill="none"><g class="legs"><g stroke="#fff" stroke-width="15">${leg(70, 'a')}${leg(142, 'b')}</g><g stroke-width="5">${leg(63, 'a')}${leg(77, 'a')}${leg(135, 'b')}${leg(149, 'b')}</g></g><g class="folded"><path d="M66 92Q40 90 40 100 42 108 78 106ZM136 94Q112 94 112 102 114 109 160 106Z" fill="#fff"/></g><path class="tail" d="M168 52Q190 60 182 92"/><path d="M52 46Q54 36 70 38 84 20 98 36H150Q172 38 170 66 170 98 148 98H72Q50 98 52 46Z" fill="#fff"/><path d="M104 38Q100 64 122 66 144 62 138 37Z" fill="#c98a4b" stroke-width="4"/><rect class="neck" x="43" y="-26" width="23" height="100" fill="#fff"/><g class="up">${HEAD}</g></g></svg>`;
 
 const say = (node, word) => {
   const bubble = Object.assign(document.createElement('b'), { className: 'peep', textContent: word });
@@ -35,8 +35,8 @@ const slide = (walker, from, to, duration, easing = 'linear') => {
   return walker.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], { duration, easing }).finished.catch(() => {});
 };
 
-const chew = (cow, times = 2) => cow.querySelector('.jaw').animate([{ transform: 'none' }, { transform: 'translate(-5px, 3px) rotate(-5deg)' }, { transform: 'translate(0, 5px)' }, { transform: 'translate(5px, 2px) rotate(5deg)' }, { transform: 'none' }], { duration: 330, iterations: times, easing: 'ease-in-out' });
-const eye = (cow, x, y = 0) => { cow.querySelector('.pupils').style.transform = `translate(${x}px, ${y}px)`; };
+export const chew = (cow, times = 2) => cow.querySelector('.jaw').animate([{ transform: 'none' }, { transform: 'translate(-5px, 3px) rotate(-5deg)' }, { transform: 'translate(0, 5px)' }, { transform: 'translate(5px, 2px) rotate(5deg)' }, { transform: 'none' }], { duration: 330, iterations: times, easing: 'ease-in-out' });
+export const eye = (cow, x, y = 0) => { cow.querySelector('.pupils').style.transform = `translate(${x}px, ${y}px)`; };
 
 // It sits in the road, exactly where the auto has to stop.
 export function sitCow() {

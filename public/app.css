@@ -663,11 +663,11 @@ body[data-view=done], body[data-view=done] #main { background: var(--green); }
 #done .says p { font-size: 1.25rem; }
 #done .actions { width: min(100%, 30rem); display: grid; gap: .625rem; }
 #done .actions .main { background: var(--ink); }
-#done > .street { width: 100%; max-width: none; margin-top: 0; }
+#done > .street { order: -1; width: 100%; max-width: none; margin-top: 0; }
 .caught { position: absolute; bottom: calc(var(--road) * .22); left: 50%; width: var(--auto); margin-left: calc(var(--auto) / -2); animation: arrive .8s cubic-bezier(.2, .7, .3, 1) backwards; }
 .caught .rider { position: absolute; left: 8%; bottom: 74%; width: 62%; rotate: -6deg; animation: hop .5s ease-in .6s backwards; }
 .caught .auto { position: relative; }
-#done { position: relative; }
+#done { position: relative; overflow-x: clip; }
 /* two seconds of celebration. It cannot be pressed: the buttons under it work all the time */
 .finale { position: fixed; z-index: 4; inset: 0; overflow: hidden; pointer-events: none; }
 .slam { position: absolute; inset: 0 0 12vh; margin: auto; width: min(58vw, 42vh); height: min(58vw, 42vh); }
@@ -678,8 +678,8 @@ body[data-view=done], body[data-view=done] #main { background: var(--green); }
 @keyframes arrive { from { transform: translateX(-60vw); } }
 @keyframes hop { from { transform: translate(150%, 60%) rotate(20deg); } 60% { transform: translate(60%, -40%) rotate(-10deg); } }
 /* on a phone the street comes first, so the catch is seen before the words */
-@media (max-width: 899px) { #done { --city: 42px; --road: 50px; --auto: 124px; padding: 0 !important; } #done > .stack { align-content: start; padding-block: 1.75rem 2.5rem; } #done > .street { order: -1; height: calc(var(--auto) * 1.28); } }
-@media (min-width: 900px) { #done .sticky h1 { font-size: 2.75rem; } #done .actions:not(:has([hidden])) { width: min(100%, 40rem); grid-template-columns: 1fr 1fr; } #done > .stack { padding-bottom: 7rem; } }
+@media (max-width: 899px) { #done { --city: 42px; --road: 50px; --auto: 124px; padding: 0 !important; } #done > .stack { align-content: start; padding-block: 1.75rem 2.5rem; } #done > .street { height: calc(var(--auto) * 1.28); } }
+@media (min-width: 900px) { #done .sticky h1 { font-size: 2.75rem; } #done .actions:not(:has([hidden])) { width: min(100%, 40rem); grid-template-columns: 1fr 1fr; } #done { --city: 54px; --road: 62px; --auto: 172px; padding-top: 0; } #done > .stack { grid-template-columns: 28rem 30rem; justify-content: center; align-items: center; column-gap: 2.5rem; align-content: start; padding-block: 2.25rem 2.5rem; } #done .sticky { grid-row: 1 / span 3; } #done > .street { height: 215px; } }
 
 /* ---------- home page ---------- */
 #about { padding: 0; }
@@ -947,3 +947,16 @@ footer .inner { display: flex; flex-wrap: wrap; align-items: center; justify-con
 #excuseFace .meter { right: auto; left: 0; }
 [data-gentle] .mascot { display: none; }
 #how .mascot { margin-bottom: 0; border-bottom: 5px solid var(--ink); }
+
+/* the big finish */
+.ribbon { position: absolute; z-index: 3; bottom: calc(var(--road) * .3); width: 10px; }
+.ribbon svg { display: block; overflow: visible; }
+.oops { position: absolute; inset: 0; opacity: 0; }
+.oops :is(.see > circle, path) { stroke: var(--ink); stroke-width: 3; }
+.embarrassed .oops { opacity: 1; }
+.balls { transition: transform .12s; }
+.petal.scrap { width: 14px; height: 18px; border-radius: 2px; }
+.half { position: fixed; }
+.half svg { display: block; width: 100%; overflow: visible; }
+.stands .leg { animation-play-state: paused; }
+#done .guest { z-index: 3; width: calc(var(--auto) * .7); bottom: calc(var(--road) * .1); }

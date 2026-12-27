@@ -3,12 +3,13 @@ import { LANGUAGES, explain, fillPage, firstLanguage, loadLanguage, longDate, ni
 import { badge, chooser, hush, known, portrait, sample as sampleVoice, seat } from './chasers.mjs';
 import { openExcuse, setUp } from './excuse.mjs';
 import { dropdown, showChoice } from './picker.mjs';
-import { AUTO, WORLD, catchNote, drawNote, drive, finale, keepUp, onResize, places, still, street, watch } from './scene.mjs';
+import { AUTO, WORLD, catchNote, drawNote, drive, keepUp, onResize, places, still, street, watch } from './scene.mjs';
 import { drawSky, openHome } from './opening.mjs';
 import { lipSync, react, retell, setUpMotion } from './alive.mjs';
 import { endGuide, guiding, startGuide } from './guide.mjs';
 import { callLink, emailLink, findEmail, findPhone, fly, follow, isEmail, readPhone, whatsappLink } from './reach.mjs';
 import { dropDate, googleLink, makeIcs, saveIcs, turnTo } from './calendar.mjs';
+import { finale } from './finish.mjs';
 import { dress, goHome, perch } from './mascot.mjs';
 import { pullUp, setOff } from './jokes.mjs';
 import { openRecap, setUpRecap } from './recap.mjs';
@@ -946,15 +947,16 @@ function renderDone(task) {
   drawStamp($('doneStamp'), state.stamps, task);
   $('doneNext').hidden = !next;
   $('doneNext').textContent = next ? t('nextTask', { title: next.title }) : '';
+  $('done').querySelector('.rider').style.visibility = '';
   $('done').querySelector('.rider').replaceChildren(drawNote(t('answerDone'), { legs: false }));
   $('doneNext').onclick = () => startCheckin(next);
   $('doneFace').innerHTML = portrait(known(state.chaser));
 }
-// The two seconds after a task is finished.
+// What happens after a task is finished.
 function celebrate(task) {
   leaving = task;
-  finale(stampArt(state.stamps.findIndex((stamp) => stamp.task === task.id)), $('doneStamp').querySelector('.cityStamp'));
-  setTimeout(() => react('finish'), still() ? 0 : 1500);
+  finale(stampArt(state.stamps.findIndex((stamp) => stamp.task === task.id)), $('doneStamp').querySelector('.cityStamp'), $('done').querySelector('.street'));
+  setTimeout(() => react('finish'), still() ? 0 : 2800);
 }
 
 const showing = (view, task) => route.view === view && (!task || route.task === task);
