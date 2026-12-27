@@ -506,7 +506,7 @@ const said = (answer) => post(checkin, { task, language: 'ta-IN', lastSaid: 'Hav
 
 test('checkin: Prism decides, and only a sure answer ticks a step', async () => {
   fake.model = { intent: 'task_done', remind_on: '', say: 'Good' }; // the writer never overrules Prism
-  for (const [choice, sure, intent, rest] of [['step_done', 0.7, 'step_done', { task_done: 0.2 }], ['task_done', 0.6, 'step_done', { step_done: 0.3 }], ['step_done', 0.6, 'other', { task_done: 0.1 }], ['step_done', 0.85, 'step_done'], ['step_done', 0.84, 'other'], ['task_done', 0.99, 'task_done'], ['task_done', 0.6, 'other'], ['stuck', 0.5, 'stuck'], ['other', 0.9, 'other']]) {
+  for (const [choice, sure, intent, rest] of [['step_done', 0.7, 'step_done', { task_done: 0.2 }], ['task_done', 0.6, 'step_done', { step_done: 0.3 }], ['step_done', 0.6, 'other', { task_done: 0.1 }], ['step_done', 0.85, 'step_done'], ['step_done', 0.84, 'other'], ['task_done', 0.99, 'task_done'], ['task_done', 0.6, 'other'], ['stuck', 0.5, 'stuck'], ['later', 0.7, 'later'], ['later', 0.52, 'other'], ['other', 0.9, 'other']]) {
     fake.prism = [choice, sure, rest];
     assert.equal((await said('முடிஞ்சுது')).body.intent, intent, `${choice} ${sure}`);
   }
@@ -553,7 +553,7 @@ test('draft: translation keeps blanks, emails, links and numbers', async () => {
   assert.deepEqual([asked.model, asked.source_language_code, asked.target_language_code], ['sarvam-translate:v1', 'en-IN', 'hi-IN']);
   fake.translate = () => '[४] १,८४० [२] [३] [१]'; // moved about, in Hindi digits
   assert.equal(await translateDraft(text, 'en-IN', 'hi-IN'), '[day] १,८४० www.example.org meena@example.org [your name]');
-  for (const bad of ['[1] ₹1,804 [2] [3] [4]', '[1] ₹1,840 [2] [3]', '[1] [1] ₹1,840 [2] [3] [4]', '[1] ₹1,840 [2] [3] [4] 98400', '']) {
+  for (const bad of ['[1] ₹1,804 [2] [3] [4]', '[1] ₹1,840 [2] [3]', '[1] [1] ₹1,840 [2] [3] [4]', '[1] ₹1,840 [2] [3] [4] 98400', '[1] ₹1,840 [2] [3] [4] 12', '']) {
     fake.translate = () => bad;
     const lost = await post(draft, { action: 'translate', text, from: 'en-IN', language: 'hi-IN' });
     assert.equal(lost.code, 502, bad);

@@ -102,7 +102,7 @@ Every function also stops at a daily limit.
 2. Chaser’s code picks the first unfinished step. Sarvam 105B writes one or two short sentences about it, and Bulbul speaks them.
 3. You answer aloud. Saaras turns your answer into text.
 4. If Chaser only heard its own question repeated, the step stays open. Otherwise Prism decides what you meant: step done, whole task done, later, stuck or something else.
-5. A step is ticked only if Prism is at least 85% sure it is finished. Below that, Chaser asks again. Sarvam 105B then writes the reply. “Later” is never earlier than tomorrow.
+5. A step is ticked only if Prism is at least 85% sure it is finished. Below that, Chaser asks again. It also asks again if it is less than 60% sure you mean “later”. Sarvam 105B then writes the reply. “Later” is never earlier than tomorrow.
 6. The page ticks the step, sets the new day or offers a smaller step, and Bulbul speaks the reply.
 
 If the voice fails, the words are still on screen and the check-in carries on.
@@ -113,7 +113,7 @@ If the voice fails, the words are still on screen and the check-in carries on.
 - **Unknown details become blanks.** In a draft, any number of three or more digits, email address or link that isn’t in your task becomes a blank for you to fill.
 - **Time never ticks a step.** A step is finished only when you say so, tick it or send its email.
 - **Incomplete answers get a second and third chance.** If the model’s reply is cut off or the wrong shape, Chaser asks once more, then asks a backup model, then tells you.
-- **Translation keeps the facts.** Blanks, links and email addresses are held back and put in again afterwards. If a number of three or more digits changes, the translation is not used.
+- **Translation keeps the facts.** Blanks, links and email addresses are held back and put in again afterwards. If a number of two or more digits changes, the translation is not used.
 - **No framework and no packages.** Chaser is plain HTML, CSS and JavaScript, so it stays small and easy to read.
 
 ### Where things are

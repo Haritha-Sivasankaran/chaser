@@ -35,6 +35,9 @@ const MEANINGS =
 // After a bare "done" it can hesitate between the step and the whole task. Either way the step is finished,
 // so those two chances are added up for the step. The whole task needs to reach the bar by itself.
 const SURE = 0.85;
+// "Later" puts the task off, so a weak guess is not enough. In real answers a clear "later" scored 0.70 or more,
+// and "I haven't yet" or "nobody picked up" 0.52 or less.
+const LATER = 0.6;
 async function meaning(whole_task, current_step, helper_asked, person_answered) {
   try {
     const { choice, chances } = await choose(
@@ -49,6 +52,7 @@ async function meaning(whole_task, current_step, helper_asked, person_answered) 
       },
     );
     if (!INTENTS.includes(choice)) return null;
+    if (choice === 'later') return chances.later >= LATER ? 'later' : 'other';
     if (!choice.endsWith('_done')) return choice;
     if (chances.task_done >= SURE) return 'task_done';
     return chances.step_done + chances.task_done >= SURE ? 'step_done' : 'other';

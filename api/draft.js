@@ -1,15 +1,17 @@
 // Two helpers for the draft box: Sarvam Translate for another language, Dictate for saying it aloud.
 // Both only suggest text. The page keeps the original and changes nothing until the person says so.
 import { LANGUAGES, dictate, endpoint, translate } from '../lib/sarvam.js';
-import { digits, NUMBER } from './help.js';
+import { digits } from './help.js';
 import { overLimit } from '../lib/limits.js';
 
 // A blank, link or email address: Sarvam Translate once rewrote the name inside an email address.
 const KEEP = /\[[^\[\]\n]{1,80}\]|https?:\/\/\S+|www\.\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi;
+// Days, times and amounts, so two digits count too. A single digit may fairly become a word.
+const NUMBER = /\p{Nd}(?:,?\p{Nd})+/gu;
 const numbers = (text) => (text.match(NUMBER) || []).map(digits).sort().join();
 
 // Those travel as [1], [2]... so they come back exactly as they were.
-// Returns null if one of them, or a number of three digits or more was lost or changed on the way.
+// Returns null if one of them, or a number of two digits or more was lost or changed on the way.
 export async function translateDraft(text, from, to) {
   const kept = [];
   const sent = text.replace(KEEP, (part) => `[${kept.push(part)}]`);
