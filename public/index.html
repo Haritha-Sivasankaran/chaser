@@ -282,7 +282,11 @@
     <a id="checkHome" class="btn" href="#tasks" hidden data-t="backTasks"></a>
     <div id="answers" class="stack" hidden>
       <button id="mic" class="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span id="micLabel" data-label></span></button>
-      <div class="row">
+      <div id="wholeRow" class="row" hidden>
+        <button data-answer="Yes, the whole task is finished." data-whole="yes" type="button" data-t="wholeYes"></button>
+        <button data-answer="Not yet." data-whole="no" type="button" data-t="wholeNo"></button>
+      </div>
+      <div id="stepRow" class="row">
         <button data-answer="I finished this step." type="button" data-t="answerDone"></button>
         <button data-answer="Remind me tomorrow." type="button" data-t="answerLater"></button>
         <button data-answer="I am stuck on this step. Help me." type="button" data-t="stuck"></button>

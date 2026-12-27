@@ -132,6 +132,8 @@
   "answerDone": "Done",
   "answerLater": "Later",
   "stuck": "I’m stuck",
+  "wholeYes": "Yes",
+  "wholeNo": "Not yet",
   "orAnswer": "Or type your answer",
   "send": "Send",
   "stayTitle": "Stay with me while I do it",

@@ -166,5 +166,7 @@
   "stamped": "Read by screen readers after a city name.",
   "recapCard": "Title on the picture the person shares, so it says \"my\".",
   "recapSteps": "Under a very large number.",
-  "recapShare": "Opens the phone’s share menu, or saves the picture where there is none."
+  "recapShare": "Opens the phone’s share menu, or saves the picture where there is none.",
+  "wholeYes": "Answers \"Is the whole task finished?\"",
+  "wholeNo": "Answers \"Is the whole task finished?\" when some of it is left."
 }

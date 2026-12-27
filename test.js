@@ -18,7 +18,7 @@ let calls, fake;
 
 beforeEach(() => {
   calls = [];
-  fake = { job: 'completed', transcript: 'kal karunga', model: {}, documentTail: '', voiceFails: false, down: 0, prism: null, translate: (text) => `«${text}»`, dictate: 'Tidy words.' };
+  fake = { job: 'completed', transcript: 'kal karunga', model: {}, documentTail: '', voiceFails: false, down: 0, prism: null, everything: 0, translate: (text) => `«${text}»`, dictate: 'Tidy words.' };
 });
 
 globalThis.fetch = async (url, options = {}) => {
@@ -37,6 +37,7 @@ globalThis.fetch = async (url, options = {}) => {
     return fake.voiceFails ? { ok: false, status: 500, statusText: 'down', json: async () => ({}) } : ok({ audios: ['bXAz'] });
   }
   const fails = (status) => ({ ok: false, status, statusText: 'down', json: async () => ({}) });
+  if (path === '/v2/systemone' && JSON.parse(options.body).questions.pick.criteria.everything) return ok({ answers: { pick: { choice: 'everything', probabilities: { everything: fake.everything } } } });
   if (path === '/v2/systemone') return fake.prism ? ok({ answers: { pick: { choice: fake.prism[0], confidence: 0.99, probabilities: { step_done: 0, task_done: 0, [fake.prism[0]]: fake.prism[1], ...fake.prism[2] } } } }) : fails(503);
   if (path === '/translate') return ok({ translated_text: fake.translate(JSON.parse(options.body).input) });
   if (path === '/v2/dictate') return ok({ text: fake.dictate, transcript: 'um', degraded: null });
@@ -603,6 +604,39 @@ test('checkin: an echo never reaches Prism, and Prism being away does not stop t
   assert.ok(!paths().includes('/v2/systemone'));
   fake.prism = null;
   assert.equal((await said('Done')).body.intent, 'step_done');
+});
+
+test('checkin: "everything is finished" ticks one step and asks about the whole task', async () => {
+  fake.model = { say: 'Good' };
+  const answer = async (steps, extra = {}) => (await post(checkin, { task: { ...task, steps }, language: 'hi-IN', answer: 'सब हो गया', ...extra })).body;
+  const two = [{ text: 'a', done: false }, { text: 'b', done: false }];
+  fake.prism = ['step_done', 0.9];
+  assert.equal((await answer(two)).ask_whole, undefined); // a plain "done"
+  fake.everything = 0.9;
+  for (const [choice, sure, rest] of [['step_done', 0.9], ['task_done', 0.6, { step_done: 0.3 }]]) {
+    fake.prism = [choice, sure, rest];
+    const { intent, say, ask_whole, voice } = await answer(two);
+    assert.deepEqual({ intent, say, ask_whole, spoken: !!voice }, { intent: 'step_done', say: 'क्या पूरा काम हो गया?', ask_whole: true, spoken: true });
+  }
+  assert.equal((await answer(two.slice(1))).ask_whole, undefined); // the last step finishes the task anyway
+  fake.prism = ['step_done', 0.6]; // not even sure of the step
+  assert.deepEqual([(await answer(two)).intent, (await answer(two)).ask_whole], ['other', undefined]);
+});
+
+test('checkin: only a clear yes finishes the whole task', async () => {
+  fake.model = { say: 'Good', remind_on: '' };
+  const answer = async (extra) => (await post(checkin, { task, language: 'en-IN', lastSaid: 'Is the whole task finished?', whole: 'asked', ...extra })).body;
+  for (const [choice, sure, intent, again] of [['yes', 0.95, 'task_done'], ['yes', 0.84, 'other', true], ['unclear', 0.9, 'other', true], ['left', 0.6, 'other'], ['stuck', 0.6, 'stuck'], ['later', 0.8, 'later'], ['later', 0.5, 'other', true]]) {
+    fake.prism = [choice, sure];
+    const r = await answer({ answer: 'hmm' });
+    assert.deepEqual([r.intent, r.ask_whole], [intent, again], `${choice} ${sure}`);
+  }
+  fake.prism = ['yes', 1];
+  assert.equal((await answer({ answer: 'The whole task is finished' })).intent, 'task_done');
+  assert.match(JSON.parse(calls.filter((c) => c.path === '/v2/chat/completions').at(-1).body).messages[1].content, /"current_step":"none"/); // the praise names no leftover step
+  assert.equal((await answer({ answer: 'is the whole task finished' })).intent, 'other'); // the microphone heard the question
+  fake.prism = null; // Prism is away: an answer finishes nothing, the buttons still work
+  assert.deepEqual([(await answer({ answer: 'yes' })).intent, (await answer({ answer: 'Yes', whole: 'yes' })).intent, (await answer({ answer: 'Not yet.', whole: 'no' })).intent], ['other', 'task_done', 'other']);
 });
 
 test('backup: another model answers when 105B is down or gives nothing usable twice', async () => {

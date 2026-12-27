@@ -19,9 +19,10 @@ export function isEcho(heard, lastSaid) {
 // What each meaning asks Sarvam 105B to write in "say", which is read out to the person.
 const REPLY = {
   step_done: 'they have finished current_step. In say, praise them briefly and ask them to do next_step, or congratulate them on finishing if next_step is none.',
-  task_done: 'they have finished the whole task. In say, congratulate them.',
+  task_done: 'they have finished the whole task. In say, congratulate them. Nothing is left to do, so do not ask or offer anything.',
   later: 'they want to do it another day. In say, tell them that is fine and which day you will remind them.',
   stuck: 'they need help. In say, answer them and give one much smaller first action they can do now for current_step.',
+  left: 'the whole task is not finished yet. In say, tell them that is fine, and ask them to do current_step now.',
   other: 'it is not clear that current_step is finished, so do not praise them or say that it is. In say, ask one short question: did they finish current_step, or is some of it left?',
 };
 // Used only when Prism cannot be reached: Sarvam 105B works out the meaning too.
@@ -63,7 +64,64 @@ async function meaning(whole_task, current_step, helper_asked, person_answered) 
   }
 }
 
-export default endpoint(async ({ task, language, lastSaid = '', audio, audioType = '', answer = '', worked = false, chaser = 'friend' }) => {
+// Prism is rarely sure that "everything is finished" means the whole task, least of all in Hindi, so it is also asked
+// about the words alone. In real answers "everything" scored 0.75 or more and a plain "done" 0.19 or less.
+// This never finishes a task. It only makes the chaser ask.
+async function saysEverything(whole_task, person_answered) {
+  try {
+    const { chances } = await choose(
+      { whole_task, person_answered },
+      'Does person_answered use words that mean everything or the whole job? The answer may be in any Indian language, or in one written with English letters.',
+      {
+        everything: 'Yes, with words such as "everything", "all of it", "the whole thing", "sab kuch", "poora kaam" or "ellaam"',
+        not_everything: 'No, only "done", "finished" or "yes", or it names a single action',
+      },
+    );
+    return chances.everything >= 0.5;
+  } catch (err) {
+    console.error(err.message);
+    return false;
+  }
+}
+
+const WHOLE = {
+  'en-IN': 'Is the whole task finished?',
+  'hi-IN': 'क्या पूरा काम हो गया?',
+  'ta-IN': 'முழு வேலையும் முடிந்துவிட்டதா?',
+  'te-IN': 'పని మొత్తం పూర్తయిందా?',
+  'kn-IN': 'ಇಡೀ ಕೆಲಸ ಮುಗಿಯಿತೇ?',
+  'ml-IN': 'മുഴുവൻ ജോലിയും കഴിഞ്ഞോ?',
+  'mr-IN': 'पूर्ण काम झालं का?',
+  'bn-IN': 'পুরো কাজটা কি শেষ হয়েছে?',
+  'gu-IN': 'શું આખું કામ પૂરું થઈ ગયું?',
+  'pa-IN': 'ਕੀ ਪੂਰਾ ਕੰਮ ਹੋ ਗਿਆ?',
+};
+// The answer to that question. Only a clear yes finishes the task. If Prism is away, the two buttons still work.
+async function wholeAnswer(whole_task, helper_asked, person_answered) {
+  if (words(person_answered).join(' ') === words(helper_asked).join(' ')) return 'unclear'; // its own voice
+  try {
+    const { choice, chances } = await choose(
+      { whole_task, helper_asked, person_answered },
+      'helper_asked whether the whole of whole_task is finished. What does person_answered say? The answer may be in any Indian language, or in one written with English letters.',
+      {
+        yes: 'They clearly say yes, or clearly say that all of it is finished',
+        left: 'They say no or not yet, or that something is still left to do',
+        later: 'They want to do the rest at another time',
+        stuck: 'They cannot do it, need help or ask how to do it',
+        unclear: 'Anything else: not sure, "maybe", "I think so", a promise to do it, or something unrelated',
+      },
+    );
+    if (choice === 'yes') return chances.yes >= SURE ? 'task_done' : 'unclear';
+    if (choice === 'later') return chances.later >= LATER ? 'later' : 'unclear';
+    return ['left', 'stuck'].includes(choice) ? choice : 'unclear';
+  } catch (err) {
+    console.error(err.message);
+    return 'unclear';
+  }
+}
+
+// whole: 'asked' after "Is the whole task finished?", or 'yes' or 'no' when a button answered it.
+export default endpoint(async ({ task, language, lastSaid = '', audio, audioType = '', answer = '', worked = false, chaser = 'friend', whole = '' }) => {
   if (!task?.title || !Array.isArray(task.steps)) return { code: 400, error: 'No task to check in on.' };
   if (!LANGUAGES[language]) return { code: 400, error: 'Choose a listed language.' };
 
@@ -83,15 +141,16 @@ export default endpoint(async ({ task, language, lastSaid = '', audio, audioType
 
   // Picked here, not by the model, so the step it talks about is the step the page ticks.
   const [current, next] = task.steps.filter((s) => !s.done);
-  const facts = 'Facts: ' + JSON.stringify({
+  const factsWhen = (finished) => 'Facts: ' + JSON.stringify({
     today: indiaDate(),
     title: task.title,
     summary: task.summary,
     deadline: task.deadline || 'none',
-    steps: task.steps.map((s) => ({ text: s.text, done: !!s.done })),
-    current_step: current?.text || 'none',
-    next_step: next?.text || 'none',
+    steps: task.steps.map((s) => ({ text: s.text, done: finished || !!s.done })),
+    current_step: (!finished && current?.text) || 'none',
+    next_step: (!finished && next?.text) || 'none',
   });
+  const facts = factsWhen(false);
   const style =
     mannerOf(chaser) +
     `You get people to finish any everyday task they keep putting off. Speak ${LANGUAGES[language]}, ` +
@@ -110,7 +169,7 @@ export default endpoint(async ({ task, language, lastSaid = '', audio, audioType
       facts + '\nDo not copy the facts. Reply with the "say" object only.',
       (r) => r.say?.trim(),
     );
-  } else if (isEcho(heard, String(lastSaid))) {
+  } else if (!whole && isEcho(heard, String(lastSaid))) {
     const { say } = await decide(
       'again',
       { say: text },
@@ -120,16 +179,19 @@ export default endpoint(async ({ task, language, lastSaid = '', audio, audioType
     );
     result = { intent: 'other', remind_on: '', say };
   } else {
-    const intent = await meaning(task.title, current?.text, lastSaid, heard);
-    result = await decide(
+    const intent = whole === 'yes' ? 'task_done' : whole === 'no' ? 'left'
+      : whole ? await wholeAnswer(task.title, WHOLE[language], heard) : await meaning(task.title, current?.text, lastSaid, heard);
+    const ask = intent === 'unclear' || (intent === 'step_done' && next && await saysEverything(task.title, heard));
+    if (ask) result = { intent: intent === 'step_done' ? intent : 'other', remind_on: '', say: WHOLE[language], ask_whole: true };
+    else result = await decide(
       'turn',
       { ...(intent ? {} : { intent: { type: 'string', enum: INTENTS } }), remind_on: text, say: text },
       style + (intent ? `You have already worked out what their answer means: ${REPLY[intent]} ` : MEANINGS) +
         'remind_on is YYYY-MM-DD when they want to do it later (tomorrow if they name no day), otherwise an empty string. ',
-      `${facts}\nYou last said: ${lastSaid}\nThey answered: ${heard}`,
+      `${factsWhen(intent === 'task_done')}\nYou last said: ${lastSaid}\nThey answered: ${heard}`,
       (r) => r.say?.trim() && (intent || INTENTS.includes(r.intent)),
     );
-    if (intent) result.intent = intent;
+    if (intent) result.intent = { left: 'other', unclear: 'other' }[intent] || intent;
     if (result.intent === 'later') {
       const tomorrow = indiaDate(1);
       if (!isDate(result.remind_on) || result.remind_on < tomorrow) result.remind_on = tomorrow;

@@ -974,6 +974,7 @@ let autoStart = false;  // true when a button opened the check-in, so it may spe
 let worked = false;     // true when a timer opened the check-in, so it asks how the step went
 let talking = false;    // true once the conversation has started
 let lastSaid = '';
+let askWhole = false;   // true while the question is "Is the whole task finished?"
 let recorder = null;
 let requestingMic = false;
 
@@ -985,6 +986,7 @@ function startCheckin(task) {
 function openCheckin(task) {
   talking = false;
   lastSaid = '';
+  showWhole(false);
   $('checkBack').href = `#task/${task.id}`;
   $('checkTitle').textContent = task.title;
   $('checkDue').textContent = dueText(task);
@@ -1005,6 +1007,12 @@ const setBusy = (busy, except) => $('checkin').querySelectorAll('button, input')
   if (b !== except) b.disabled = busy;
 });
 
+function showWhole(on) {
+  askWhole = on;
+  $('wholeRow').hidden = !on;
+  $('stepRow').hidden = on;
+}
+
 async function turn(input) {
   const { task } = route;
   const from = visit;
@@ -1015,9 +1023,10 @@ async function turn(input) {
   setBusy(true);
   $('checkin').classList.add('thinking');
   try {
-    const r = await api('/api/checkin', { task, language: state.language, chaser: known(state.chaser), lastSaid, ...input });
+    const r = await api('/api/checkin', { task, language: state.language, chaser: known(state.chaser), lastSaid, ...(askWhole && { whole: 'asked' }), ...input });
     if (from !== visit) return;
     lastSaid = r.say;
+    showWhole(!!r.ask_whole);
     $('say').textContent = r.say;
     $('say').lang = state.language;
     $('heard').textContent = r.heard && (input.audio || input.typed) ? t('youSaid', { text: r.heard }) : '';
@@ -1082,7 +1091,7 @@ $('again').addEventListener('click', () => {
   $('voice').play().catch(() => {});
 });
 
-document.querySelectorAll('[data-answer]').forEach((b) => b.addEventListener('click', () => turn({ answer: b.dataset.answer })));
+document.querySelectorAll('[data-answer]').forEach((b) => b.addEventListener('click', () => turn({ answer: b.dataset.answer, ...(b.dataset.whole && { whole: b.dataset.whole }) })));
 
 $('typed').addEventListener('submit', (e) => {
   e.preventDefault();

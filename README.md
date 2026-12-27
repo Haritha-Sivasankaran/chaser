@@ -111,7 +111,7 @@ Every function also stops at a daily limit.
 2. Chaser’s code picks the first unfinished step. Sarvam 105B writes one or two short sentences about it, and Bulbul speaks them.
 3. You answer aloud. Saaras turns your answer into text.
 4. If Chaser only heard its own question repeated, the step stays open. Otherwise Prism decides what you meant: step done, whole task done, later, stuck or something else.
-5. A step is ticked only if Prism is at least 85% sure it is finished. Below that, Chaser asks again. It also asks again if it is less than 60% sure you mean “later”. Sarvam 105B then writes the reply. “Later” is never earlier than tomorrow.
+5. A step is ticked only if Prism is at least 85% sure it is finished. If you say that everything is finished, Chaser ticks that step and asks whether the whole task is done. Only a clear yes finishes it. Below that, Chaser asks again. It also asks again if it is less than 60% sure you mean “later”. Sarvam 105B then writes the reply. “Later” is never earlier than tomorrow.
 6. The page ticks the step, sets the new day or offers a smaller step, and Bulbul speaks the reply.
 
 If the voice fails, the words are still on screen and the check-in carries on.
