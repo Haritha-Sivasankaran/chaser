@@ -14,7 +14,11 @@ const statusNote = (err) => (err?.status ? ` (status ${err.status})` : ` (${err?
 
 export default endpoint(async (body) => {
   try {
-    if (!process.env.QSTASH_TOKEN || process.env.NUDGES_OFF) {
+    if (!process.env.QSTASH_TOKEN) {
+      console.error('Nudges are off: QSTASH_TOKEN is not set.');
+      return { code: 503, error: 'Nudges are switched off just now.' };
+    }
+    if (process.env.NUDGES_OFF) {
       return { code: 503, error: 'Nudges are switched off just now.' };
     }
     const input = body && typeof body === 'object' ? body : {};

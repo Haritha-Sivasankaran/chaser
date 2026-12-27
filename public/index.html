@@ -42,6 +42,7 @@
   <symbol id="i-road" viewBox="0 0 24 24"><path d="M5 20c8 0 2-8 8-8s5-7 5-7M4 5.500a2.500 2.500 0 1 0 5 0 2.500 2.500 0 1 0-5 0M16 20h4"/></symbol>
   <symbol id="i-you" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.500"/><path d="M4 21c0-5 3.500-7.500 8-7.500s8 2.500 8 7.500"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 3v2M6 11a6 6 0 0 1 12 0c0 4 2 6 2 6H4c0 0 2-2 2-6zM10 20a2 2 0 0 0 4 0"/></symbol>
 </svg>
 
 <header id="side">
@@ -140,6 +141,7 @@
         <li data-t="control1"></li>
         <li data-t="control2"></li>
         <li data-t="control3"></li>
+        <li data-t="control4"></li>
       </ul>
       <div class="rear"></div>
     </div>
@@ -262,8 +264,9 @@
   <h1 tabindex="-1" data-t="navYou"></h1>
   <section><h2 data-t="chaserTitle"></h2><div id="youChasers"></div></section>
   <section><h2 data-t="language"></h2><select id="youLanguage" data-icon="globe" data-t-label="language"></select></section>
+  <section id="youNudges" hidden><h2 data-t="nudgeHeading"></h2><div id="youNudgeBody"></div></section>
   <section class="moves"><label class="switch"><input class="motion" type="checkbox"><span data-t="motion"></span></label><p data-t="motionNote"></p><label class="switch"><input class="sound" type="checkbox"><span data-t="sound"></span></label></section>
-  <section class="row"><button id="guideAgain" type="button" data-t="guideAgain"></button><a class="btn" href="#about/how" data-t="homeHow"></a><a class="btn" href="#about/privacy" data-t="homePrivacy"></a></section>
+  <section class="row"><button id="installApp" type="button" hidden data-t="install"></button><button id="guideAgain" type="button" data-t="guideAgain"></button><a class="btn" href="#about/how" data-t="homeHow"></a><a class="btn" href="#about/privacy" data-t="homePrivacy"></a></section>
 </div>
 
 <div id="task" class="view" hidden>
@@ -463,6 +466,23 @@
     <button type="button" class="plain" popovertarget="calendar" popovertargetaction="hide" data-t="close"></button>
   </div>
   <p class="small" data-t="calNote"></p>
+</div>
+
+<div id="nudge" class="panel" popover role="dialog" aria-labelledby="nudgeTitle">
+  <h2 id="nudgeTitle" tabindex="-1" data-t="nudgeTitle"></h2>
+  <p data-t="nudgeIntro"></p>
+  <p class="small" data-t="nudgeWhere"></p>
+  <label class="switch"><input id="nudgeHide" type="checkbox"><span data-t="nudgeHide"></span></label>
+  <ol id="nudgeIphone" hidden>
+    <li data-t="nudgeIphone1"></li>
+    <li data-t="nudgeIphone2"></li>
+    <li data-t="nudgeIphone3"></li>
+  </ol>
+  <p id="nudgeStatus" class="status" role="status"></p>
+  <div class="acts">
+    <button id="nudgeTurnOn" class="main" type="button"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span data-t="nudgeOn"></span></button>
+    <button type="button" class="plain" popovertarget="nudge" popovertargetaction="hide" data-t="close"></button>
+  </div>
 </div>
 
 <div id="friend" class="panel" popover role="dialog" aria-labelledby="friendTitle">

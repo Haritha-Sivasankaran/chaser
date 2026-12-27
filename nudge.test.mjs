@@ -2,9 +2,12 @@
 import { afterEach, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPublicKey, verify as cryptoVerify } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
 import nudge from './api/nudge.js';
 import { cancel, keys, pushHost, sendPush, sign, verify } from './lib/push.js';
 import { dropNudges, planNudges } from './lib/limits.js';
+import { settle } from './public/nudges.mjs';
 
 const TOKEN = 'qstash-test-token-do-not-leak';
 const FCM = 'https://fcm.googleapis.com/fcm/send/example-endpoint';
@@ -319,10 +322,16 @@ test('missing token or NUDGES_OFF returns 503 and never calls fetch', async () =
     assert.equal(res.code, 503);
     assert.equal(res.body.error, 'Nudges are switched off just now.');
   }
+  assert.deepEqual(errors, [
+    'Nudges are off: QSTASH_TOKEN is not set.',
+    'Nudges are off: QSTASH_TOKEN is not set.',
+    'Nudges are off: QSTASH_TOKEN is not set.',
+  ]);
   process.env.QSTASH_TOKEN = TOKEN;
   process.env.NUDGES_OFF = '1';
   const off = await post({ action: 'key' });
   assert.equal(off.code, 503);
+  assert.equal(errors.length, 3);
   assert.equal(calls.length, 0);
 });
 
@@ -342,4 +351,145 @@ test('QSTASH_URL and VERCEL_PROJECT_PRODUCTION_URL are validated and applied', a
   process.env.QSTASH_URL = 'https://qstash.upstash.io.evil.example';
   await post({ action: 'plan', visitor: 'visitor-url-000003', push: FCM, times: [at] });
   assert.equal(calls[0].url, 'https://qstash.upstash.io/v2/publish/https://my-chaser.vercel.app/api/nudge');
+});
+
+test('settle cancels gone entries unless wanted again, and drops past ones', () => {
+  const now = Date.UTC(2026, 11, 28, 12, 0, 0);
+  const min = 60 * 1000;
+  const lGone = '1'.repeat(24);
+  const lGoneLater = '2'.repeat(24);
+  const lRevived = '3'.repeat(24);
+  const lDupGone = '4'.repeat(24);
+  const lPastGone = '5'.repeat(24);
+  const lNowGone = '6'.repeat(24);
+  const lFinished = '7'.repeat(24);
+  const lKeepLater = '8'.repeat(24);
+
+  const tasks = [
+    { id: 'open', done: false },
+    { id: 'done', done: true },
+  ];
+  const wanted = [
+    { at: now + 30 * min, id: 'open', kind: 'morning' },
+  ];
+  const list = [
+    { at: now + 10 * min, id: 'done', kind: 'eve', label: lGone, words: 'old', gone: true },
+    { at: now + 20 * min, id: 'open', kind: 'later', label: lGoneLater, words: 'snoozed', gone: true },
+    { at: now + 30 * min, id: 'open', kind: 'eve', label: lRevived, words: 'revived', gone: true },
+    { at: now + 30 * min, id: 'open', kind: 'eve', label: lDupGone, words: 'dup', gone: true },
+    { at: now - 10 * min, id: 'open', kind: 'eve', label: lPastGone, words: 'past', gone: true },
+    { at: now, id: 'open', kind: 'eve', label: lNowGone, words: 'now', gone: true },
+    { at: now + 40 * min, id: 'done', kind: 'eve', label: lFinished, words: 'fin' },
+    { at: now + 50 * min, id: 'open', kind: 'later', label: lKeepLater, words: 'later' },
+  ];
+
+  const res = settle({ list, wanted, tasks, now });
+  assert.deepEqual(res.cancel, [lGone, lGoneLater, lDupGone, lFinished]);
+  assert.deepEqual(res.add, []);
+  assert.equal(res.keep.length, 2);
+  assert.deepEqual(res.keep[0], { at: now + 30 * min, id: 'open', kind: 'morning', label: lRevived, words: 'revived' });
+  assert.equal('gone' in res.keep[0], false);
+  assert.deepEqual(res.keep[1], { at: now + 50 * min, id: 'open', kind: 'later', label: lKeepLater, words: 'later' });
+});
+
+function makeFakeWorker(source, initialRecord) {
+  let record = initialRecord;
+  const listeners = {};
+  const shownNotices = [];
+  const fakeIndexedDB = {
+    open() {
+      const req = {};
+      queueMicrotask(() => {
+        req.result = {
+          objectStoreNames: { contains: () => true },
+          createObjectStore() {},
+          close() {},
+          transaction() {
+            const tx = {
+              objectStore() {
+                return {
+                  get() {
+                    const getReq = {};
+                    queueMicrotask(() => {
+                      getReq.result = record;
+                      getReq.onsuccess?.();
+                      queueMicrotask(() => tx.oncomplete?.());
+                    });
+                    return getReq;
+                  },
+                  put(val) {
+                    record = val;
+                    return {};
+                  },
+                };
+              },
+              abort() {},
+            };
+            return tx;
+          },
+        };
+        req.onsuccess?.();
+      });
+      return req;
+    },
+  };
+  const self = {
+    indexedDB: fakeIndexedDB,
+    registration: {
+      async showNotification(title, options) {
+        shownNotices.push({ title, options });
+      },
+    },
+    addEventListener(type, fn) {
+      listeners[type] = fn;
+    },
+  };
+  runInNewContext(source, { self });
+  return {
+    getRecord: () => record,
+    shownNotices,
+    async triggerPush() {
+      const waits = [];
+      listeners.push({ waitUntil: (p) => waits.push(p) });
+      await Promise.all(waits);
+    },
+  };
+}
+
+test('service worker ignores entries marked gone and shows nothing when none remain', async () => {
+  const swSource = await readFile(new URL('./public/sw.js', import.meta.url), 'utf8');
+  const now = Date.now();
+
+  const onlyGone = makeFakeWorker(swSource, {
+    title: 'Chaser',
+    nothing: 'Nothing right now',
+    open: 'Open',
+    later: 'Later',
+    list: [{ at: now - 1000, id: 'done', words: 'Finished task', gone: true }],
+    shown: [],
+  });
+  await onlyGone.triggerPush();
+  assert.equal(onlyGone.shownNotices.length, 1);
+  assert.equal(onlyGone.shownNotices[0].title, 'Chaser');
+  assert.equal(onlyGone.shownNotices[0].options.body, 'Nothing right now');
+  assert.equal(onlyGone.shownNotices[0].options.tag, 'chaser-nothing');
+  assert.deepEqual(onlyGone.getRecord().shown, []);
+
+  const liveAt = now - 5000;
+  const mixed = makeFakeWorker(swSource, {
+    title: 'Chaser',
+    nothing: 'Nothing right now',
+    open: 'Open',
+    later: 'Later',
+    list: [
+      { at: liveAt, id: 'live', words: 'Live reminder' },
+      { at: now - 1000, id: 'gone', words: 'Finished task', gone: true },
+    ],
+    shown: [],
+  });
+  await mixed.triggerPush();
+  assert.equal(mixed.shownNotices.length, 1);
+  assert.equal(mixed.shownNotices[0].options.body, 'Live reminder');
+  assert.equal(mixed.shownNotices[0].options.tag, 'chaser-live');
+  assert.deepEqual([...mixed.getRecord().shown], [liveAt]);
 });

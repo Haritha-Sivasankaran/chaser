@@ -594,7 +594,7 @@ test('every language has the same words, names and gaps as English', async () =>
     if (file !== 'en.json') assert.ok(strings.stepsDone.indexOf('{total}') < strings.stepsDone.indexOf('{done}'), `${file} says "of 5, 2 done"`);
   }
   // Every key the page asks for exists, and none is left over.
-  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs') + await read('./public/journey.mjs') + await read('./public/recap.mjs') + await read('./public/guide.mjs') + await read('./public/alive.mjs') + await read('./public/opening.mjs') + await read('./public/reach.mjs') + await read('./public/jokes.mjs') + await read('./public/calendar.mjs') + await read('./public/mascot.mjs') + await read('./public/practice.mjs') + await read('./public/ring.mjs');
+  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs') + await read('./public/journey.mjs') + await read('./public/recap.mjs') + await read('./public/guide.mjs') + await read('./public/alive.mjs') + await read('./public/opening.mjs') + await read('./public/reach.mjs') + await read('./public/jokes.mjs') + await read('./public/calendar.mjs') + await read('./public/mascot.mjs') + await read('./public/practice.mjs') + await read('./public/ring.mjs') + await read('./public/nudges.mjs');
   const asked = [...page.matchAll(/data-t(?:-\w+)?="(\w+)"|\bt\('(\w+)'/g)].map((m) => m[1] || m[2]);
   assert.deepEqual([...new Set(asked)].filter((key) => !english[key]), []);
   assert.deepEqual(Object.keys(english).filter((key) => !new RegExp(`['"]${key}['"]`).test(page) && !key.startsWith('err')), []);
@@ -604,7 +604,7 @@ test('errors people can meet are ones the page can translate', async () => {
   const { readFile } = await import('node:fs/promises');
   const read = async (path) => readFile(new URL(path, import.meta.url), 'utf8');
   const known = Object.values(JSON.parse(await read('./public/strings/en.json')));
-  const code = await read('./public/gmail.mjs') + (await Promise.all(['capture', 'explain', 'draft', 'ring'].map((f) => read(`./api/${f}.js`)))).join('') + await read('./lib/limits.js');
+  const code = await read('./public/gmail.mjs') + (await Promise.all(['capture', 'explain', 'draft', 'ring', 'nudge'].map((f) => read(`./api/${f}.js`)))).join('') + await read('./lib/limits.js');
   for (const start of ['Enter one valid', 'Enter a subject', 'Could not confirm', 'Gmail rejected', 'I could not hear', 'I didn’t catch', 'That PDF is too long', 'No text found', 'Could not read the document', 'The translation lost', 'Chaser has reached']) {
     const text = known.find((s) => s.startsWith(start));
     assert.ok(text && code.includes(text), start);

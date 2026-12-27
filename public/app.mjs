@@ -14,6 +14,7 @@ import { finale } from './finish.mjs';
 import { dress, goHome, perch } from './mascot.mjs';
 import { pullUp, setOff } from './jokes.mjs';
 import { openRing, ringNow, ringOpen, setUpRing } from './ring.mjs';
+import { setUpNudges } from './nudges.mjs';
 import { openRecap, setUpRecap } from './recap.mjs';
 import { stampArt, drawJourney, drawStamp } from './journey.mjs';
 import { lastSevenDays, loadState, pickTask, stampTrips, tick, weekOf } from './tasks.mjs';
@@ -24,7 +25,12 @@ const $ = (id) => document.getElementById(id);
 // Tasks live only in this browser.
 const state = loadState(JSON.parse(localStorage.getItem('chaser') || '{}'), firstLanguage(navigator.languages));
 stampTrips(state); // tasks finished before there were stamps
-const save = () => { stampTrips(state); localStorage.setItem('chaser', JSON.stringify(state)); };
+let nudges = null;
+const save = () => { stampTrips(state); localStorage.setItem('chaser', JSON.stringify(state)); nudges?.plan(); };
+const visitor = () => { // a random name for this browser, so that calls and nudges can be counted. It says nothing about the person
+  if (!state.visitor) { state.visitor = crypto.randomUUID(); save(); }
+  return state.visitor;
+};
 
 state.guided ??= state.tasks.length > 0; // the first-visit guide is for people who have just arrived
 
@@ -571,7 +577,7 @@ function stayWith(task, minutes, tiny = '') {
 }
 
 // The three ways to get help with a step, together and in the same order wherever a step is shown.
-function helpers(task, doPart) {
+function helpers(task, doPart, onTask = false) {
   const stay = el('div', { className: 'stack stay', hidden: true }, el('h3', { textContent: t('stayTitle') }),
     el('div', { className: 'row minutes' }, ...[5, 10, 25].map((minutes) => button(t('minutes', { count: minutes }), () => stayWith(task, minutes), { className: minutes === 10 ? 'main' : '' }))));
   const company = button(t('stayWith'), () => {
@@ -583,7 +589,7 @@ function helpers(task, doPart) {
   company.setAttribute('aria-expanded', false);
   const step = task.steps.find((s) => !s.done);
   const calls = isCall(step.text) || (task.help?.kind === 'call' && task.help.step === step.text);
-  return el('div', { className: 'hand' }, el('h3', { textContent: t('needHand') }), ...(calls ? [button(t('practise'), () => openPractice(task, step.text), { iconName: 'phone', className: 'practise' })] : []), callRow(task), el('div', { className: 'helpers' },
+  return el('div', { className: 'hand' }, el('h3', { textContent: t('needHand') }), ...(calls ? [button(t('practise'), () => openPractice(task, step.text), { iconName: 'phone', className: 'practise' })] : []), callRow(task), ...(onTask && !task.done ? [nudgeRow(task)] : []), el('div', { className: 'helpers' },
     button(t('doPart'), doPart, { iconName: 'help' }), company, button(t('noMood'), () => openExcuse(task), { iconName: 'moon' })), stay);
 }
 
@@ -815,6 +821,7 @@ function renderToday() {
   const before = showing('today') && !$('today').hidden && drawnFor === next?.id ? places($('todayStreet')) : new Map();
   drawnFor = next?.id;
   $('todayStreet').replaceChildren(street(next?.steps));
+  drawTodayBell();
   if (before.size) drive(before, $('todayStreet'), passed);
   if (others.length) document.querySelector('.todo').append($('quick')); else document.querySelector('.beside').prepend($('quick'));
   $('soonBox').hidden = !others.length;
@@ -925,7 +932,7 @@ function renderTask(task) {
   if (current && !task.done) {
     const now = el('section', { className: 'now steps' }, el('h2', { className: 'vh', textContent: t('nowStep') }), perch(row(current), state.chaser),
       button(t('checkIn'), () => startCheckin(task), { className: 'main', iconName: 'mic' }),
-      helpers(task, () => { if ($('help').querySelector('textarea')) $('help').querySelector('h2').focus(); else writeHelp(task, state.language); }), helpBox(task));
+      helpers(task, () => { if ($('help').querySelector('textarea')) $('help').querySelector('h2').focus(); else writeHelp(task, state.language); }, true), helpBox(task));
     body.push(now);
   }
   if (later.length) body.push(el('section', {}, el('h2', { textContent: t('laterSteps') }), rows(later, 'steps later')));
@@ -1002,6 +1009,7 @@ function redraw() {
   if (showing('today')) renderToday();
   if (['tasks', 'finished', 'task'].includes(route.view)) renderList();
   if (showing('task')) renderTask(route.task);
+  if (showing('you')) renderYouNudges();
 }
 
 let dated = null; // the task in the calendar panel
@@ -1464,10 +1472,7 @@ setUp({
 
 setUpRing({
   api, language: () => state.language, chaser: () => known(state.chaser), care: openCare, checkin: startCheckin, due: dueText,
-  visitor: () => { // a random name for this browser, so that calls can be counted. It says nothing about the person
-    if (!state.visitor) { state.visitor = crypto.randomUUID(); save(); }
-    return state.visitor;
-  },
+  visitor,
   tick: (task, words) => {
     const step = task.steps.find((s) => !s.done);
     if (step?.text !== words) return;
@@ -1491,6 +1496,178 @@ setUpPractice({
 
 setUpRecap({ api, week: () => weekOf(state, today()), language: () => state.language, chaser: () => known(state.chaser) });
 $('recapOpen').addEventListener('click', openRecap);
+
+/* ---------- nudges when Chaser is closed ---------- */
+
+let justTurnedOff = false;
+let ringBell = false;
+let installPrompt = null;
+
+nudges = setUpNudges({
+  api,
+  state,
+  save,
+  visitor,
+  update: () => {
+    if (showing('you')) renderYouNudges();
+    updateNudgeRow();
+    if (showing('today')) drawTodayBell();
+  },
+});
+
+function nudgeRow(task) {
+  if (nudges.isOn()) {
+    const next = nudges.nextFor(task.id);
+    let text;
+    if (next) {
+      const d = new Date(next);
+      const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      text = t('nudgeNext', { date: niceDate(ymd), time: niceTime(next) });
+    } else {
+      text = t('nudgeNoDate');
+    }
+    return el('p', { className: 'booked nudge-slot' }, icon('bell'), el('span', { textContent: text }));
+  }
+  if (!nudges.isAvailable()) return el('span', { className: 'nudge-slot', hidden: true });
+  return button(t('nudgeMe'), openNudge, { iconName: 'bell', className: 'nudgeme nudge-slot' });
+}
+
+function updateNudgeRow() {
+  const slot = $('taskBody').querySelector('.nudge-slot');
+  if (slot && showing('task') && !route.task.done) slot.replaceWith(nudgeRow(route.task));
+}
+
+function drawTodayBell() {
+  const auto = $('todayStreet').querySelector('.auto');
+  if (!auto) return;
+  const existing = auto.querySelector('.auto-bell');
+  if (!nudges.isOn()) {
+    existing?.remove();
+    return;
+  }
+  let bell = existing;
+  if (!bell) {
+    bell = el('span', { className: 'auto-bell', innerHTML: '<svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>' });
+    bell.setAttribute('aria-hidden', 'true');
+    auto.append(bell);
+  }
+  if (ringBell) {
+    ringBell = false;
+    if (!still()) {
+      bell.classList.remove('ring');
+      void bell.offsetWidth;
+      bell.classList.add('ring');
+    }
+  }
+}
+
+function openNudge() {
+  $('nudgeHide').checked = nudges.isHide();
+  $('nudgeStatus').textContent = '';
+  const iphone = nudges.isIphoneTab();
+  const supported = nudges.isSupported();
+  $('nudgeIphone').hidden = !iphone;
+  if (iphone) {
+    $('nudgeTurnOn').hidden = true;
+  } else if (!supported) {
+    $('nudgeTurnOn').hidden = true;
+    $('nudgeStatus').textContent = t('nudgeUnsupported');
+  } else {
+    $('nudgeTurnOn').hidden = nudges.isOn();
+    if (nudges.isOn()) $('nudgeStatus').textContent = t('nudgeReady');
+    else if (Notification.permission === 'denied') $('nudgeStatus').textContent = t('nudgeRefused');
+    else if (nudges.getBlocked()) $('nudgeStatus').textContent = nudges.getBlocked();
+  }
+  $('nudge').showPopover();
+  $('nudgeTitle').focus();
+}
+
+function renderYouNudges() {
+  const section = $('youNudges');
+  const body = $('youNudgeBody');
+  if (nudges.isOn()) {
+    section.hidden = false;
+    const existing = body.querySelector('input[type=checkbox]');
+    if (existing) {
+      existing.checked = nudges.isHide();
+      body.querySelector('p').textContent = t('nudgeIsOn');
+      body.querySelector('label span').textContent = t('nudgeHide');
+      body.querySelector('button').textContent = t('nudgeOff');
+      return;
+    }
+    const hideBox = el('input', { type: 'checkbox', checked: nudges.isHide() });
+    hideBox.addEventListener('change', () => {
+      nudges.setHide(hideBox.checked);
+      $('nudgeHide').checked = hideBox.checked;
+    });
+    const hideLabel = el('label', { className: 'switch' }, hideBox, el('span', { textContent: t('nudgeHide') }));
+    const off = button(t('nudgeOff'), async () => {
+      off.disabled = true;
+      await nudges.turnOff();
+      justTurnedOff = true;
+      renderYouNudges();
+    });
+    body.replaceChildren(el('p', { textContent: t('nudgeIsOn') }), hideLabel, off);
+    return;
+  }
+  const statusText = justTurnedOff ? t('nudgeIsOff') : nudges.getBlocked();
+  const available = nudges.isAvailable();
+  if (!available && !statusText) {
+    section.hidden = true;
+    body.replaceChildren();
+    return;
+  }
+  section.hidden = false;
+  const items = [];
+  if (statusText) {
+    const status = el('p', { className: 'status', textContent: statusText });
+    status.setAttribute('role', 'status');
+    items.push(status);
+  }
+  if (available) items.push(button(t('nudgeMe'), openNudge, { iconName: 'bell', className: 'nudgeme' }));
+  body.replaceChildren(...items);
+}
+
+$('nudgeHide').addEventListener('change', () => nudges.setHide($('nudgeHide').checked));
+$('nudgeTurnOn').addEventListener('click', async () => {
+  const res = await nudges.turnOn();
+  if (res.ok) {
+    justTurnedOff = false;
+    ringBell = true;
+    $('nudgeTurnOn').hidden = true;
+    $('nudgeStatus').textContent = res.error || t('nudgeReady');
+    updateNudgeRow();
+    if (showing('you')) renderYouNudges();
+    if (showing('today')) drawTodayBell();
+  } else if (res.reason === 'iphone') {
+    $('nudgeIphone').hidden = false;
+    $('nudgeTurnOn').hidden = true;
+  } else if (res.reason === 'unsupported') {
+    $('nudgeTurnOn').hidden = true;
+    $('nudgeStatus').textContent = t('nudgeUnsupported');
+  } else if (res.reason === 'refused') {
+    $('nudgeStatus').textContent = t('nudgeRefused');
+  } else if (res.reason === 'unavailable' || res.reason === 'failed') {
+    $('nudgeStatus').textContent = t('errWrong');
+  }
+});
+
+addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  $('installApp').hidden = false;
+});
+$('installApp').addEventListener('click', async () => {
+  if (!installPrompt) return;
+  const event = installPrompt;
+  installPrompt = null;
+  $('installApp').hidden = true;
+  try { await event.prompt(); } catch {}
+});
+addEventListener('appinstalled', () => {
+  installPrompt = null;
+  $('installApp').hidden = true;
+});
 
 /* ---------- add a task: one sheet, three ways ---------- */
 
@@ -1679,7 +1856,10 @@ function navigate() {
 
   const first = !route.view;
   const arriving = !LISTS.includes(route.view) && LISTS.includes(view) || view === 'today' && route.view !== 'today';
+  const enteringToday = view === 'today' && route.view !== 'today';
   const samePage = view === 'about' && route.view === 'about';
+  if (view !== 'you') justTurnedOff = false;
+  if (enteringToday) ringBell = true;
   visit++;
   if (recorder) recorder.instance.stop();
   replyAudio.pause();
@@ -1729,6 +1909,7 @@ function navigate() {
   if (view === 'checkin') openCheckin(task);
   if (view === 'done' && !first) celebrate(task);
   if (view === 'today') keepUp($('todayStreet'));
+  if (view === 'task' || view === 'you') nudges.ensureKey();
   if (view === 'about') { retell(); goHome(state.chaser); }
   if (view === 'about' && !samePage && !section) openHome();
   if (fresh.length) catchNote($('todayStreet').firstChild, fresh.at(-1).title);
@@ -1823,6 +2004,7 @@ async function setLanguage(language) {
   if (showing('finished')) renderJourney();
   if (showing('about')) showCarryOn();
   if (!showing('task')) redraw(); // a half-written reply or draft stays as it is
+  else updateNudgeRow();
   $('savedNote').textContent = state.tasks.length ? t('savedNote') : '';
   drawTimer();
   return true;
@@ -1843,6 +2025,11 @@ lipSync($('recapVoice'), speaking('#recapFace'));
 lipSync(sampleVoice, () => [...document.querySelectorAll('.faces input:checked + .portrait')]);
 await loadLanguage(state.language);
 showLanguage();
+if (nudges.isOn()) {
+  nudges.ensureKey();
+  nudges.refreshCache().then(() => { updateNudgeRow(); });
+  nudges.plan();
+}
 document.fonts.ready.then(drawRunners); // the writing is measured, so it is drawn again in the real typeface
 onResize(() => { if (showing('today')) renderToday(); if (showing('finished')) renderJourney(); });
 // While a ticket grows, the browser shows a picture of the page. A tap then ends the movement and still counts.

@@ -210,5 +210,10 @@
   "ringBooked": "{time} is a time of day. The chaser will ring inside the app then.",
   "ringNoFriend": "A funny, kind line after the person did not take the call.",
   "ringNoAmma": "A funny, kind line from a mother after the person did not take the call.",
-  "ringNoDriver": "A funny, kind line from an auto-rickshaw driver after the person did not take the call."
+  "ringNoDriver": "A funny, kind line from an auto-rickshaw driver after the person did not take the call.",
+  "nudgeSecret": "Stands in the place of a task name in a notification, when the person hides task names.",
+  "nudgeWhere": "Must stay exact: which times, 9 pm to 8 am, two a day, what waits with Upstash and until when.",
+  "nudgeNothing": "A friendly notification when nothing is due.",
+  "nudgeEveDriver": "A notification from an auto-rickshaw driver, the evening before the due date.",
+  "nudgeEveAmma": "A notification from a mother, the evening before the due date."
 }

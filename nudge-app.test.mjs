@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { nudgeTimes, quietUntil } from './public/when.mjs';
+import { settle } from './public/nudges.mjs';
 
 const SW_SOURCE = await readFile(new URL('./public/sw.js', import.meta.url), 'utf8');
 const MINUTE = 60 * 1000;
@@ -660,4 +661,133 @@ test('install caches offline.html with reload and activate removes old chaser ca
   assert.equal(sw.caches.has('chaser-offline-1'), true);
   assert.equal(sw.caches.has('other-cache'), true);
   assert.equal(sw.claimCalled, true);
+});
+
+/* ---------- nudges.mjs settle ---------- */
+
+test('settle: an unchanged plan needs no call', () => {
+  const now = local(2026, 6, 15, 10, 0);
+  const t1 = local(2026, 6, 16, 19, 0);
+  const t2 = local(2026, 6, 17, 9, 0);
+  const tasks = [{ id: 'a', done: false }];
+  const list = [
+    { at: t1, id: 'a', kind: 'eve', label: 'aaaa00000000000000000001', words: 'Eve words' },
+    { at: t2, id: 'a', kind: 'morning', label: 'aaaa00000000000000000002', words: 'Morning words' },
+  ];
+  const wanted = [
+    { at: t1, id: 'a', kind: 'eve' },
+    { at: t2, id: 'a', kind: 'morning' },
+  ];
+  assert.deepEqual(settle({ list, wanted, tasks, now }), { keep: list, cancel: [], add: [] });
+});
+
+test('settle: finishing a task cancels its future label', () => {
+  const now = local(2026, 6, 15, 10, 0);
+  const t1 = local(2026, 6, 16, 19, 0);
+  const tasks = [{ id: 'a', done: true }];
+  const list = [
+    { at: t1, id: 'a', kind: 'eve', label: 'bbbb00000000000000000001', words: 'Eve words' },
+  ];
+  assert.deepEqual(settle({ list, wanted: [], tasks, now }), {
+    keep: [],
+    cancel: ['bbbb00000000000000000001'],
+    add: [],
+  });
+});
+
+test('settle: a changed date cancels one label and adds one time', () => {
+  const now = local(2026, 6, 15, 10, 0);
+  const oldAt = local(2026, 6, 16, 19, 0);
+  const newAt = local(2026, 6, 19, 19, 0);
+  const tasks = [{ id: 'a', done: false }];
+  const list = [
+    { at: oldAt, id: 'a', kind: 'eve', label: 'cccc00000000000000000001', words: 'Old eve' },
+  ];
+  const wanted = [{ at: newAt, id: 'a', kind: 'eve' }];
+  assert.deepEqual(settle({ list, wanted, tasks, now }), {
+    keep: [],
+    cancel: ['cccc00000000000000000001'],
+    add: [{ at: newAt, id: 'a', kind: 'eve' }],
+  });
+});
+
+test('settle: a later entry survives while its task is open and cancels when done or deleted', () => {
+  const now = local(2026, 6, 15, 10, 0);
+  const tLater1 = local(2026, 6, 15, 11, 0);
+  const tLater2 = local(2026, 6, 15, 12, 0);
+  const entryNoKind = { at: tLater1, id: 'open', words: 'Snoozed', label: 'dddd00000000000000000001' };
+  const entryLaterKind = { at: tLater2, id: 'open', kind: 'later', words: 'Snoozed 2', label: 'dddd00000000000000000002' };
+
+  assert.deepEqual(settle({
+    list: [entryNoKind, entryLaterKind],
+    wanted: [],
+    tasks: [{ id: 'open', done: false }],
+    now,
+  }), {
+    keep: [entryNoKind, entryLaterKind],
+    cancel: [],
+    add: [],
+  });
+
+  assert.deepEqual(settle({
+    list: [entryNoKind, entryLaterKind],
+    wanted: [],
+    tasks: [{ id: 'open', done: true }],
+    now,
+  }), {
+    keep: [],
+    cancel: ['dddd00000000000000000001', 'dddd00000000000000000002'],
+    add: [],
+  });
+
+  assert.deepEqual(settle({
+    list: [entryNoKind, entryLaterKind],
+    wanted: [],
+    tasks: [],
+    now,
+  }), {
+    keep: [],
+    cancel: ['dddd00000000000000000001', 'dddd00000000000000000002'],
+    add: [],
+  });
+});
+
+test('settle: another task taking the same minute reuses the label', () => {
+  const now = local(2026, 6, 15, 10, 0);
+  const sameAt = local(2026, 6, 16, 9, 0);
+  const tasks = [
+    { id: 'a', done: false },
+    { id: 'b', done: false },
+  ];
+  const list = [
+    { at: sameAt, id: 'a', kind: 'morning', label: 'eeee00000000000000000001', words: 'Task A' },
+  ];
+  const wanted = [{ at: sameAt, id: 'b', kind: 'again' }];
+  assert.deepEqual(settle({ list, wanted, tasks, now }), {
+    keep: [{ at: sameAt, id: 'b', kind: 'again', label: 'eeee00000000000000000001', words: 'Task A' }],
+    cancel: [],
+    add: [],
+  });
+});
+
+test('settle: a recent past entry stays for an open task, an old one or closed task entry goes', () => {
+  const now = local(2026, 6, 15, 14, 0);
+  const recentOpen = { at: now - 5 * HOUR, id: 'open', kind: 'morning', label: 'ffff00000000000000000001', words: 'Recent' };
+  const exactSixHours = { at: now - 6 * HOUR, id: 'open', kind: 'morning', label: 'ffff00000000000000000002', words: 'Edge' };
+  const tooOld = { at: now - 6 * HOUR - 1, id: 'open', kind: 'morning', label: 'ffff00000000000000000003', words: 'Old' };
+  const recentDone = { at: now - HOUR, id: 'done', kind: 'morning', label: 'ffff00000000000000000004', words: 'Done' };
+  const tasks = [
+    { id: 'open', done: false },
+    { id: 'done', done: true },
+  ];
+  assert.deepEqual(settle({
+    list: [recentOpen, exactSixHours, tooOld, recentDone],
+    wanted: [],
+    tasks,
+    now,
+  }), {
+    keep: [recentOpen, exactSixHours],
+    cancel: [],
+    add: [],
+  });
 });

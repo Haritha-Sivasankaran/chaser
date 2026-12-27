@@ -149,6 +149,7 @@ function handlePush() {
     var shownSet = new Set(shown);
     var due = list.filter(function (item) {
       return item && typeof item === 'object'
+        && !item.gone
         && Number.isFinite(item.at)
         && item.at >= now - SIX_HOURS
         && item.at <= now + TWO_MIN

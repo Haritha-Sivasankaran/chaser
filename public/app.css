@@ -264,6 +264,8 @@ button.plain { background: none; border-color: transparent; }
 #you h2 { margin-bottom: 1rem; }
 #you .picker { max-width: 24rem; margin: 0; }
 #you .moves { padding: 1rem 1.125rem; background: #fff; border-radius: var(--r-ticket); }
+#youNudgeBody { display: grid; justify-items: start; gap: .75rem; }
+#youNudgeBody .status:empty { display: none; }
 
 /* ---------- today ---------- */
 #today { padding: 0; }
@@ -891,7 +893,7 @@ footer .inner { display: flex; flex-wrap: wrap; align-items: center; justify-con
   .bubble p:first-child { font-size: 2rem; }
   .languages { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
   .languages button { min-height: 120px; font-size: 2rem; }
-  .control { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+  .control { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
 }
 
 /* a ticket grows into its task */
@@ -964,7 +966,18 @@ footer .inner { display: flex; flex-wrap: wrap; align-items: center; justify-con
 
 /* ---------- the chaser calls: a whole screen, like a phone that is ringing ---------- */
 .hand .callme { justify-self: stretch; }
+.hand .nudgeme { justify-self: stretch; }
 .booked { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .875rem; margin: 0; font-weight: 700; }
+.auto-bell { position: absolute; right: 2%; top: -4%; width: 22%; aspect-ratio: 1; display: grid; place-items: center; color: var(--ink); background: var(--sun); border: 3px solid var(--ink); border-radius: 50%; transform-origin: 50% 10%; pointer-events: none; }
+.auto-bell .icon { width: 65%; height: 65%; }
+.auto-bell.ring { animation: bell-swing .5s ease-in-out 3; }
+@keyframes bell-swing { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(16deg); } 50% { transform: rotate(-14deg); } 75% { transform: rotate(8deg); } }
+@media (max-width: 899px) { .auto-bell { border-width: 2px; } }
+#nudge > * { width: 100%; max-width: 30rem; }
+#nudge p { text-align: center; }
+#nudge .switch { justify-self: start; }
+#nudge .acts > :not(.main) { grid-column: 1 / -1; }
+#nudgeIphone { display: grid; gap: .5rem; margin: 0; padding-left: 1.5rem; font-weight: 700; }
 #ring { inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; overflow: hidden auto; overscroll-behavior: contain; padding: .75rem 1rem calc(1rem + env(safe-area-inset-bottom)); color: var(--ink); background: var(--sky); }
 #ring:popover-open { display: grid; justify-items: center; align-content: space-evenly; gap: .75rem; grid-template-columns: minmax(0, 1fr); }
 #ring > * { width: 100%; max-width: 30rem; }
