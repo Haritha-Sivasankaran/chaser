@@ -353,6 +353,151 @@ test('QSTASH_URL and VERCEL_PROJECT_PRODUCTION_URL are validated and applied', a
   assert.equal(calls[0].url, 'https://qstash.upstash.io/v2/publish/https://my-chaser.vercel.app/api/nudge');
 });
 
+test('QStash fallback tries next region on 401 and remembers it for booking and cancel', async () => {
+  const token = 'qstash-fallback-remember-token';
+  process.env.QSTASH_TOKEN = token;
+  const at = nowSeconds() + 3600;
+  fetchImpl = async (url) => (
+    url.startsWith('https://qstash.upstash.io/')
+      ? { ok: false, status: 401, json: async () => ({ error: 'wrong region' }) }
+      : { ok: true, status: 200, json: async () => ({}) }
+  );
+
+  const first = await post({ action: 'plan', visitor: 'visitor-fallback-1', push: FCM, times: [at] });
+  assert.equal(first.code, 200);
+  assert.equal(first.body.planned.length, 1);
+  assert.equal(calls.length, 2);
+  assert.ok(calls[0].url.startsWith('https://qstash.upstash.io/v2/publish/'));
+  assert.ok(calls[1].url.startsWith('https://qstash-us-east-1.upstash.io/v2/publish/'));
+  assert.equal(calls[0].options.headers['Upstash-Label'], calls[1].options.headers['Upstash-Label']);
+  assert.equal(calls[0].options.redirect, 'error');
+  assert.equal(calls[1].options.redirect, 'error');
+  assert.ok(calls[0].options.signal instanceof AbortSignal);
+  assert.equal(calls[1].options.signal, calls[0].options.signal);
+  assert.equal(errors.length, 0);
+
+  calls = [];
+  const second = await post({ action: 'plan', visitor: 'visitor-fallback-2', push: FCM, times: [at + 60] });
+  assert.equal(second.code, 200);
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].url.startsWith('https://qstash-us-east-1.upstash.io/v2/publish/'));
+
+  calls = [];
+  const dropped = await cancel([first.body.planned[0].label]);
+  assert.equal(dropped, 1);
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].url.startsWith('https://qstash-us-east-1.upstash.io/v2/messages?'));
+  assert.equal(calls[0].options.method, 'DELETE');
+  assert.equal(calls[0].options.redirect, 'error');
+});
+
+test('QStash 500 and timeout stop immediately without trying another address', async () => {
+  const token500 = 'qstash-stop-500-token';
+  process.env.QSTASH_TOKEN = token500;
+  const at = nowSeconds() + 3600;
+  fetchImpl = async () => ({ ok: false, status: 500, json: async () => ({ error: 'server broke' }) });
+
+  const down = await post({ action: 'plan', visitor: 'visitor-stop-500-1', push: FCM, times: [at] });
+  assert.equal(down.code, 502);
+  assert.equal(down.body.error, 'The nudge couldn’t be set. Please try again.');
+  assert.equal(calls.length, 1);
+  assert.equal(errors.length, 1);
+  assert.ok(errors[0].includes('status 500'));
+  assert.ok(errors[0].includes('qstash:500'));
+  assert.ok(errors[0].includes('server broke'));
+  assert.ok(!errors[0].includes(token500));
+
+  calls = [];
+  errors = [];
+  const tokenTimeout = 'qstash-stop-timeout-token';
+  process.env.QSTASH_TOKEN = tokenTimeout;
+  fetchImpl = async () => { throw new DOMException('timed out', 'TimeoutError'); };
+
+  const timed = await post({ action: 'plan', visitor: 'visitor-stop-timeout', push: FCM, times: [at] });
+  assert.equal(timed.code, 502);
+  assert.equal(timed.body.error, 'The nudge couldn’t be set. Please try again.');
+  assert.equal(calls.length, 1);
+  assert.equal(errors.length, 1);
+  assert.ok(errors[0].includes('TimeoutError'));
+  assert.ok(!errors[0].includes(tokenTimeout));
+});
+
+test('QStash all 401 gives one error and never logs token, push address or label', async () => {
+  const token = 'qstash-all-401-secret-token';
+  process.env.QSTASH_TOKEN = token;
+  const at = nowSeconds() + 3600;
+  fetchImpl = async (_url, options) => ({
+    ok: false,
+    status: 401,
+    json: async () => ({
+      error: `Bad token ${token}\npush ${FCM} label ${options.headers['Upstash-Label']} mail user@example.com!`,
+    }),
+  });
+
+  const res = await post({ action: 'plan', visitor: 'visitor-all-401-01', push: FCM, times: [at] });
+  assert.equal(res.code, 502);
+  assert.equal(res.body.error, 'The nudge couldn’t be set. Please try again.');
+  assert.equal(calls.length, 3);
+  assert.deepEqual(
+    calls.map((c) => new URL(c.url).hostname),
+    ['qstash.upstash.io', 'qstash-us-east-1.upstash.io', 'qstash-eu-central-1.upstash.io'],
+  );
+  assert.equal(errors.length, 1);
+  const label = calls[0].options.headers['Upstash-Label'];
+  const line = errors[0];
+  assert.ok(line.includes('status 401'));
+  assert.ok(line.includes('qstash:401, qstash-us-east-1:401, qstash-eu-central-1:401'));
+  assert.ok(line.includes('Bad token'));
+  assert.ok(!line.includes('\n') && !line.includes('\r'));
+  assert.ok(!line.includes(token));
+  assert.ok(!line.includes(FCM));
+  assert.ok(!line.includes(label));
+  assert.ok(!line.toLowerCase().includes('http'));
+  assert.ok(!line.includes('@'));
+
+  errors = [];
+  process.env.QSTASH_TOKEN = 'qstash-long-reason-token';
+  fetchImpl = async () => ({
+    ok: false,
+    status: 401,
+    json: async () => ({ error: `${'word! '.repeat(30)}${'a'.repeat(16)}` }),
+  });
+  await post({ action: 'plan', visitor: 'visitor-all-401-02', push: FCM, times: [at + 60] });
+  const match = errors[0].match(/; ([^;]+)\)\.$/);
+  assert.ok(match);
+  assert.ok(match[1].length <= 120);
+  assert.match(match[1], /^[A-Za-z0-9 .,:'-]+$/);
+  assert.ok(!match[1].includes('a'.repeat(16)));
+});
+
+test('bad QSTASH_URL values are never used', async () => {
+  const at = nowSeconds() + 3600;
+  const badUrls = [
+    'http://qstash.upstash.io',
+    'https://other.example',
+    'https://qstash.upstash.io.evil.example',
+    'https://user:pass@qstash.upstash.io',
+    'https://user@qstash.upstash.io',
+    'https://.upstash.io',
+  ];
+  for (const [index, bad] of badUrls.entries()) {
+    calls = [];
+    errors = [];
+    const token = `qstash-bad-url-token-${index}`;
+    process.env.QSTASH_TOKEN = token;
+    process.env.QSTASH_URL = bad;
+    fetchImpl = async () => ({ ok: false, status: 401 });
+    await post({ action: 'plan', visitor: `visitor-bad-url-${index}`, push: FCM, times: [at] });
+    assert.deepEqual(
+      calls.map((c) => new URL(c.url).origin),
+      ['https://qstash.upstash.io', 'https://qstash-us-east-1.upstash.io', 'https://qstash-eu-central-1.upstash.io'],
+      bad,
+    );
+    assert.ok(calls.every((c) => c.options.redirect === 'error'), bad);
+    assert.ok(!errors[0].includes(token), bad);
+  }
+});
+
 test('settle cancels gone entries unless wanted again, and drops past ones', () => {
   const now = Date.UTC(2026, 11, 28, 12, 0, 0);
   const min = 60 * 1000;
@@ -492,4 +637,17 @@ test('service worker ignores entries marked gone and shows nothing when none rem
   assert.equal(mixed.shownNotices[0].options.body, 'Live reminder');
   assert.equal(mixed.shownNotices[0].options.tag, 'chaser-live');
   assert.deepEqual([...mixed.getRecord().shown], [liveAt]);
+});
+
+test('a key or address pasted with quotes and spaces still works', async () => {
+  process.env.QSTASH_TOKEN = ' "quoted-token-for-tests" ';
+  process.env.QSTASH_URL = '"https://qstash-us-east-1.upstash.io/" ';
+  const real = globalThis.fetch, seen = [];
+  globalThis.fetch = async (url, init) => { seen.push([String(url), init.headers.Authorization]); return Response.json({ messageId: 'm' }); };
+  try {
+    const { schedule } = await import('./lib/push.js');
+    await schedule({ push: 'https://fcm.googleapis.com/fcm/send/x', at: Math.floor(Date.now() / 1000) + 3600, label: 'a'.repeat(24) });
+  } finally { globalThis.fetch = real; delete process.env.QSTASH_TOKEN; delete process.env.QSTASH_URL; }
+  assert.ok(seen[0][0].startsWith('https://qstash-us-east-1.upstash.io/v2/publish/https://'));
+  assert.equal(seen[0][1], 'Bearer quoted-token-for-tests');
 });

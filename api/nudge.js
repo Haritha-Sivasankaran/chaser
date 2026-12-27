@@ -3,18 +3,24 @@
 import { randomBytes } from 'node:crypto';
 import { endpoint } from '../lib/sarvam.js';
 import { dropNudges, planNudges } from '../lib/limits.js';
-import { cancel, isLabel, keys, pushHost, schedule, sendPush, verify } from '../lib/push.js';
+import { cancel, isLabel, keys, pushHost, pushToken, schedule, sendPush, verify } from '../lib/push.js';
 
 const VISITOR = /^[a-z0-9-]{16,40}$/i;
 const NINETY_DAYS = 90 * 86400;
 const SIX_HOURS = 6 * 3600;
 const INVALID = { code: 400, error: 'That nudge isn’t valid.' };
 const FAILED = { code: 502, error: 'The nudge couldn’t be set. Please try again.' };
-const statusNote = (err) => (err?.status ? ` (status ${err.status})` : ` (${err?.name || 'error'})`);
+const statusNote = (err) => {
+  const head = err?.status ? `status ${err.status}` : (err?.name || 'error');
+  const parts = [head];
+  if (Array.isArray(err?.hosts) && err.hosts.length) parts.push(err.hosts.join(', '));
+  if (err?.reason) parts.push(err.reason);
+  return ` (${parts.join('; ')})`;
+};
 
 export default endpoint(async (body) => {
   try {
-    if (!process.env.QSTASH_TOKEN) {
+    if (!pushToken()) {
       console.error('Nudges are off: QSTASH_TOKEN is not set.');
       return { code: 503, error: 'Nudges are switched off just now.' };
     }
