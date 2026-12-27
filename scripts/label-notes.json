@@ -201,5 +201,14 @@
   "practiceEasy": "How the pretend person on the phone behaves.",
   "practiceHard": "How the pretend person on the phone behaves.",
   "practiceLeft": "{count} is how many more times the person can speak in this practice call.",
-  "practiceNoVoice": "The spoken voice has failed, so only text is shown."
+  "practiceNoVoice": "The spoken voice has failed, so only text is shown.",
+  "ringMe": "A button: the person asks the app, named Chaser, to phone them inside the app.",
+  "ringIn": "{count} is a number of minutes. A button: call me in 10 minutes.",
+  "ringSet": "A button beside a time box: call me at that time.",
+  "ringAgain": "{time} is a time of day such as 6:30 pm.",
+  "ringRemind": "{date} is a date such as 28 Dec.",
+  "ringBooked": "{time} is a time of day. The chaser will ring inside the app then.",
+  "ringNoFriend": "A funny, kind line after the person did not take the call.",
+  "ringNoAmma": "A funny, kind line from a mother after the person did not take the call.",
+  "ringNoDriver": "A funny, kind line from an auto-rickshaw driver after the person did not take the call."
 }

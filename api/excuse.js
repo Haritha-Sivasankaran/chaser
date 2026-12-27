@@ -14,7 +14,7 @@ const KINDS = {
 // It is far worse to joke with someone in distress than to be gentle with someone who is only bored.
 const MAYBE = 0.15;
 
-async function kindOf(person_said, step) {
+export async function kindOf(person_said, step) {
   const { choice, chances } = await choose({ step, person_said },
     'The person was asked to do a small step and answered with person_said. What kind of reason is it? The answer may be in any Indian language, or in one written with English letters.', KINDS);
   return chances.distress >= MAYBE ? 'distress' : Object.hasOwn(KINDS, choice) ? choice : null;

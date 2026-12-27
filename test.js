@@ -511,6 +511,59 @@ test('rehearse: plays by role, keeps secrets out, and stops after six turns', as
   assert.equal((await ask({ action: 'review', said })).code, 400);
 });
 
+test('ring: calls only our agent, never shows the key, and keeps to its limits', async () => {
+  const { default: ring } = await import('./api/ring.js');
+  const { endCall, startCall } = await import('./lib/limits.js');
+  const task = { title: 'Pay the bill', step: 'Find the bill' }, visitor = 'visitor-0000-0001';
+  const ask = async (more) => { calls = []; return post(ring, { visitor, task, language: 'en-IN', ...more }); };
+  delete process.env.SARVAM_AGENTS_API_KEY;
+  assert.equal((await ask({ action: 'start' })).code, 503);
+  process.env.SARVAM_AGENTS_API_KEY = 'agents-secret';
+  process.env.CALLS_OFF = '1';
+  assert.equal((await ask({ action: 'start' })).code, 503);
+  delete process.env.CALLS_OFF;
+  const real = globalThis.fetch;
+  let asked = [], address = 'wss://calls.sarvam.ai/abc';
+  globalThis.fetch = async (url, options) => (String(url).startsWith('https://apps.sarvam.ai/') ? (asked.push([String(url), options]), Response.json({ url: address, reference_id: 'r' })) : real(url, options));
+  try {
+    // Ids sent by the page are ignored
+    let { code, body } = await ask({ action: 'start', chaser: 'amma', due: 'Due today', today: 'Sunday, 27 December', app_id: 'other', org_id: 'other' });
+    assert.equal(code, 200);
+    assert.match(asked[0][0], /apps\/Chaser-call-4c7957fa-2037\/url\?interaction_type=call&version=1$/);
+    assert.equal(asked[0][1].headers['X-API-Key'], 'agents-secret');
+    assert.ok(!JSON.stringify(body).includes('agents-secret'));
+    assert.deepEqual(body.hello, { initial_language_name: 'English', agent_variables: { task_name: 'Pay the bill', next_step: 'Find the bill', due_words: 'Due today', chaser_style: 'strict_amma', today_words: 'Sunday, 27 December' } });
+    assert.match(new URL(body.url).searchParams.get('user_identifier'), /^[0-9a-f-]{36}$/);
+    // One at a time, then three a day. A call that never rang through is not counted
+    assert.equal((await ask({ action: 'start' })).code, 409);
+    await ask({ action: 'end' });
+    address = 'wss://elsewhere.example/abc';
+    assert.equal((await ask({ action: 'start' })).code, 502);
+    address = 'wss://calls.sarvam.ai/abc';
+    for (const want of [200, 200, 429]) { assert.equal((await ask({ action: 'start' })).code, want); await ask({ action: 'end' }); }
+    assert.equal((await ask({ action: 'start', visitor: 'x' })).code, 400);
+    for (let i = 0; i < 12; i++) assert.equal(startCall(`other-visitor-${i}`), null);
+    assert.equal(startCall('one-more-visitor').code, 429); // 15 in all
+    endCall('other-visitor-1', true);
+    assert.equal(startCall('one-more-visitor'), null);
+  } finally { globalThis.fetch = real; delete process.env.SARVAM_AGENTS_API_KEY; }
+  // A secret goes nowhere, and a voice in distress ends the chase
+  assert.deepEqual((await ask({ action: 'line', who: 'user', words: 'my OTP is 482913' })).body, { secret: true });
+  assert.deepEqual(calls, []);
+  assert.deepEqual((await ask({ action: 'line', who: 'bot', words: 'Tell me the last four digits of your card' })).body, { secret: true });
+  // Afterwards: what was agreed, with times that make sense
+  const said = [{ who: 'bot', words: 'Did you find it?' }, { who: 'user', words: 'Yes, call me at 7' }];
+  const result = { upset: 'no', step_done: 'yes', again_date: '2026-12-27', again_time: '19:00', agreed: 'You found it, and I will call again.' };
+  fake.model = result;
+  assert.deepEqual((await ask({ action: 'after', said, now: '2026-12-27 18:10' })).body, { done: 'yes', agreed: result.agreed, againDate: '2026-12-27', againTime: '19:00' });
+  assert.equal((await ask({ action: 'after', said, now: '2026-12-27 19:10' })).body.againDate, '2026-12-28'); // that time has gone today
+  fake.model = { ...result, again_date: '2026-12-29', again_time: '' };
+  assert.deepEqual([(await ask({ action: 'after', said, now: '2026-12-27 19:10' })).body.againDate], ['2026-12-29']);
+  fake.model = { ...result, upset: 'yes' };
+  assert.deepEqual((await ask({ action: 'after', said, now: '2026-12-27 18:10' })).body, { care: true });
+  assert.deepEqual((await ask({ action: 'after', said: said.slice(0, 1) })).body, { done: 'no' });
+});
+
 test('checkin: after a timer it asks how the step went and ticks nothing', async () => {
   calls = [];
   fake.model = { say: 'How did it go?' };
@@ -541,7 +594,7 @@ test('every language has the same words, names and gaps as English', async () =>
     if (file !== 'en.json') assert.ok(strings.stepsDone.indexOf('{total}') < strings.stepsDone.indexOf('{done}'), `${file} says "of 5, 2 done"`);
   }
   // Every key the page asks for exists, and none is left over.
-  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs') + await read('./public/journey.mjs') + await read('./public/recap.mjs') + await read('./public/guide.mjs') + await read('./public/alive.mjs') + await read('./public/opening.mjs') + await read('./public/reach.mjs') + await read('./public/jokes.mjs') + await read('./public/calendar.mjs') + await read('./public/mascot.mjs') + await read('./public/practice.mjs');
+  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs') + await read('./public/journey.mjs') + await read('./public/recap.mjs') + await read('./public/guide.mjs') + await read('./public/alive.mjs') + await read('./public/opening.mjs') + await read('./public/reach.mjs') + await read('./public/jokes.mjs') + await read('./public/calendar.mjs') + await read('./public/mascot.mjs') + await read('./public/practice.mjs') + await read('./public/ring.mjs');
   const asked = [...page.matchAll(/data-t(?:-\w+)?="(\w+)"|\bt\('(\w+)'/g)].map((m) => m[1] || m[2]);
   assert.deepEqual([...new Set(asked)].filter((key) => !english[key]), []);
   assert.deepEqual(Object.keys(english).filter((key) => !new RegExp(`['"]${key}['"]`).test(page) && !key.startsWith('err')), []);
@@ -551,7 +604,7 @@ test('errors people can meet are ones the page can translate', async () => {
   const { readFile } = await import('node:fs/promises');
   const read = async (path) => readFile(new URL(path, import.meta.url), 'utf8');
   const known = Object.values(JSON.parse(await read('./public/strings/en.json')));
-  const code = await read('./public/gmail.mjs') + (await Promise.all(['capture', 'explain', 'draft'].map((f) => read(`./api/${f}.js`)))).join('') + await read('./lib/limits.js');
+  const code = await read('./public/gmail.mjs') + (await Promise.all(['capture', 'explain', 'draft', 'ring'].map((f) => read(`./api/${f}.js`)))).join('') + await read('./lib/limits.js');
   for (const start of ['Enter one valid', 'Enter a subject', 'Could not confirm', 'Gmail rejected', 'I could not hear', 'I didn’t catch', 'That PDF is too long', 'No text found', 'Could not read the document', 'The translation lost', 'Chaser has reached']) {
     const text = known.find((s) => s.startsWith(start));
     assert.ok(text && code.includes(text), start);

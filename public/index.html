@@ -405,6 +405,36 @@
   <audio id="practiceVoice"></audio>
 </div>
 
+<div id="ring" popover="manual" role="dialog" aria-labelledby="ringName" data-stage="ready">
+  <button class="close" type="button" popovertarget="ring" popovertargetaction="hide" data-t="close"></button>
+  <div class="who"><h2 id="ringName" tabindex="-1"></h2><p id="ringAbout"></p></div>
+  <div id="ringPhone" aria-hidden="true"></div>
+  <div id="ringFace" aria-hidden="true"></div>
+  <div class="offer">
+    <h2 id="ringTitle" tabindex="-1" data-t="ringTitle"></h2>
+    <p data-t="ringIntro"></p>
+    <button id="ringNow" class="main" type="button"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span data-t="ringNow"></span></button>
+    <h3 data-t="ringLater"></h3>
+    <div class="row"><button type="button" data-in="10"></button><button type="button" data-in="30"></button><button type="button" data-in="60"></button></div>
+    <form id="ringForm"><input id="ringTime" type="time" data-t-label="ringLater"><button data-t="ringSet"></button></form>
+    <p class="small" data-t="ringSafe"></p>
+  </div>
+  <p id="ringYou"></p>
+  <p id="ringSay" tabindex="-1" aria-live="polite"></p>
+  <p id="ringStatus" class="status" role="status"></p>
+  <span id="ringClock"></span>
+  <div class="keys pick">
+    <button id="ringDecline" class="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span><span data-t="ringDecline"></span></button>
+    <button id="ringAnswer" class="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span><span data-t="ringAnswer"></span></button>
+  </div>
+  <div class="keys live">
+    <button id="ringMute" class="mic" type="button" aria-pressed="false"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span></span></button>
+    <button id="ringHang" class="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span><span data-t="practiceEnd"></span></button>
+  </div>
+  <div class="instead"><button id="ringTalk" class="main" type="button"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><span data-t="checkIn"></span></button><button type="button" data-in="10" data-t="ringTen"></button></div>
+  <div class="settled"><h2 id="ringOver" tabindex="-1" data-t="ringOver"></h2><p id="ringAgreed"></p><div id="ringAsks"></div></div>
+</div>
+
 <div id="recap" class="panel" popover role="dialog" aria-labelledby="recapTitle">
   <h2 id="recapTitle" tabindex="-1" data-t="recapTitle"></h2>
   <canvas id="recapCanvas" width="1080" height="1350" role="img"></canvas>

@@ -1,5 +1,5 @@
 import { SEND_SCOPE, encodeReply, sendReply } from './gmail.mjs';
-import { LANGUAGES, explain, fillPage, firstLanguage, loadLanguage, longDate, niceDate, t, weekday } from './i18n.mjs';
+import { LANGUAGES, explain, fillPage, firstLanguage, loadLanguage, longDate, niceDate, niceTime, t, weekday } from './i18n.mjs';
 import { badge, chooser, hush, known, portrait, sample as sampleVoice, seat } from './chasers.mjs';
 import { openCare, openExcuse, setUp } from './excuse.mjs';
 import { isCall, openPractice, setUpPractice } from './practice.mjs';
@@ -13,6 +13,7 @@ import { dropDate, googleLink, makeIcs, saveIcs, turnTo } from './calendar.mjs';
 import { finale } from './finish.mjs';
 import { dress, goHome, perch } from './mascot.mjs';
 import { pullUp, setOff } from './jokes.mjs';
+import { openRing, ringNow, ringOpen, setUpRing } from './ring.mjs';
 import { openRecap, setUpRecap } from './recap.mjs';
 import { stampArt, drawJourney, drawStamp } from './journey.mjs';
 import { lastSevenDays, loadState, pickTask, stampTrips, tick, weekOf } from './tasks.mjs';
@@ -582,8 +583,33 @@ function helpers(task, doPart) {
   company.setAttribute('aria-expanded', false);
   const step = task.steps.find((s) => !s.done);
   const calls = isCall(step.text) || (task.help?.kind === 'call' && task.help.step === step.text);
-  return el('div', { className: 'hand' }, el('h3', { textContent: t('needHand') }), ...(calls ? [button(t('practise'), () => openPractice(task, step.text), { iconName: 'phone', className: 'practise' })] : []), el('div', { className: 'helpers' },
+  return el('div', { className: 'hand' }, el('h3', { textContent: t('needHand') }), ...(calls ? [button(t('practise'), () => openPractice(task, step.text), { iconName: 'phone', className: 'practise' })] : []), callRow(task), el('div', { className: 'helpers' },
     button(t('doPart'), doPart, { iconName: 'help' }), company, button(t('noMood'), () => openExcuse(task), { iconName: 'moon' })), stay);
+}
+
+// A call from the chaser: now, or at a time that was picked. It can ring only while Chaser is open.
+function callRow(task) {
+  if (booked()?.id !== task.id) return button(t('ringMe'), () => openRing(task), { iconName: 'phone', className: 'callme' });
+  return el('p', { className: 'booked' }, t('ringBooked', { time: niceTime(state.ring.at) }), button(t('ringCancel'), () => { state.ring = null; update(); }, { className: 'small' }));
+}
+const LATE = 3 * 3600000; // after this a missed call is let go
+function booked() {
+  const { ring } = state;
+  if (!ring) return null;
+  const task = state.tasks.find((x) => x.id === ring.id);
+  if (task && !task.done && Date.now() - ring.at < LATE) return ring;
+  state.ring = null;
+  save();
+  return null;
+}
+// It never rings over something the person is in the middle of; it waits until that is finished.
+function ringIfDue() {
+  if (!booked() || state.ring.at > Date.now() || recorder || requestingMic || guiding() || document.hidden) return;
+  if (['focus', 'checkin'].includes(route.view) || document.activeElement?.matches('input, textarea, select') || document.querySelector(':popover-open')) return;
+  const task = state.tasks.find((x) => x.id === state.ring.id);
+  state.ring = null;
+  update();
+  ringNow(task);
 }
 
 let sound = null;
@@ -1436,6 +1462,22 @@ setUp({
   },
 });
 
+setUpRing({
+  api, language: () => state.language, chaser: () => known(state.chaser), care: openCare, checkin: startCheckin, due: dueText,
+  visitor: () => { // a random name for this browser, so that calls can be counted. It says nothing about the person
+    if (!state.visitor) { state.visitor = crypto.randomUUID(); save(); }
+    return state.visitor;
+  },
+  tick: (task, words) => {
+    const step = task.steps.find((s) => !s.done);
+    if (step?.text !== words) return;
+    tick(state, step, true, today());
+    task.done = task.steps.every((s) => s.done);
+    if (task.done && !showing('task', task)) { save(); location.hash = `#done/${task.id}`; } else update(task);
+  },
+  book: (task, at) => { state.ring = { id: task.id, at }; update(); },
+  remind: (task, date) => { task.remindOn = date; update(); },
+});
 setUpPractice({
   api, record: recordVoice, language: () => state.language, chaser: () => known(state.chaser), care: openCare,
   stop: (mic) => recorder?.button === mic && (recorder.instance.stop(), true),
@@ -1642,7 +1684,7 @@ function navigate() {
   if (recorder) recorder.instance.stop();
   replyAudio.pause();
   hush();
-  document.querySelectorAll(':is(.panel, #practice):popover-open').forEach((panel) => panel.hidePopover());
+  document.querySelectorAll(':is(.panel, #practice, #ring):popover-open').forEach((panel) => panel.hidePopover());
   if (view !== 'done') $('voice').pause(); // the congratulation may finish on the done page
   endGuide();
   notThese = null;
@@ -1717,7 +1759,7 @@ $('guideAgain').addEventListener('click', startGuide);
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.defaultPrevented) return;
   if (e.key === 'Escape' && guiding()) return endGuide();
-  if (e.target.closest?.('input:not([type=checkbox]), textarea, select, [contenteditable]') || document.querySelector('.panel:popover-open')) return; // Esc only closes an open panel
+  if (e.target.closest?.('input:not([type=checkbox]), textarea, select, [contenteditable]') || document.querySelector(':popover-open')) return; // Esc only closes an open panel
   if (e.key === 'n' || e.key === 'N') openAdder();
   else if (e.key === '/') {
     location.hash = '#tasks';
@@ -1838,5 +1880,5 @@ addEventListener('hashchange', () => {
 const quiet = () => document.body.classList.toggle('quiet', document.hidden);
 document.addEventListener('visibilitychange', () => { drawTimer(); keepAwake(); quiet(); });
 for (const [event, on] of [['playing', true], ['pause', false], ['ended', false]]) $('voice').addEventListener(event, () => $('checkin').classList.toggle('speaking', on));
-setInterval(drawTimer, 500);
+setInterval(() => { drawTimer(); ringIfDue(); }, 500);
 navigate();

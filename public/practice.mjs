@@ -34,7 +34,7 @@ export function setUpPractice(page) {
     use.stop($('practiceMic'));
     $('practiceVoice').pause();
   });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('practice').matches(':popover-open')) $('practice').hidePopover(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('practice').matches(':popover-open')) { e.preventDefault(); $('practice').hidePopover(); } }, true);
   $('practiceStart').addEventListener('click', start);
   $('practiceAgain').addEventListener('click', () => { asked++; ready(); });
   $('practiceForm').addEventListener('submit', (e) => {

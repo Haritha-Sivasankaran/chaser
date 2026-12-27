@@ -46,6 +46,7 @@ export const monthName = (date) => (locale.startsWith('pa') ? PUNJABI.months[dat
 export const weekday = (date, length = 'long') => (locale.startsWith('pa') ? PUNJABI[length === 'long' ? 'days' : 'shortDays'][date.getDay()]
   : date.toLocaleDateString(locale, { weekday: length }));
 export const longDate = (date = new Date()) => `${weekday(date)}, ${dayMonth(date, 'long')}`;
+export const niceTime = (at) => new Date(at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
 export const niceDate = (date) => dayMonth(new Date(date + 'T00:00'), 'short');
 
 // Errors from the server and Gmail arrive as the English text in en.json, so they can be shown in any language.
