@@ -968,13 +968,16 @@ footer .inner { display: flex; flex-wrap: wrap; align-items: center; justify-con
 .hand .callme { justify-self: stretch; }
 .hand .nudgeme { justify-self: stretch; }
 .booked { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .875rem; margin: 0; font-weight: 700; }
-.auto-bell { position: absolute; right: 2%; top: -4%; width: 22%; aspect-ratio: 1; display: grid; place-items: center; color: var(--ink); background: var(--sun); border: 3px solid var(--ink); border-radius: 50%; transform-origin: 50% 10%; pointer-events: none; }
-.auto-bell .icon { width: 65%; height: 65%; }
+.auto .auto-bell { position: absolute; inset: 4% auto auto 74%; width: 21%; height: auto; aspect-ratio: 1; min-height: 0; color: var(--ink); background: var(--sun); border: 3px solid var(--ink); border-radius: 50%; transform-origin: 50% 0; pointer-events: none; }
+.auto .auto-bell .icon { position: absolute; inset: 14%; width: 72%; height: 72%; }
 .auto-bell.ring { animation: bell-swing .5s ease-in-out 3; }
 @keyframes bell-swing { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(16deg); } 50% { transform: rotate(-14deg); } 75% { transform: rotate(8deg); } }
-@media (max-width: 899px) { .auto-bell { border-width: 2px; } }
+@media (max-width: 899px) { .auto .auto-bell { border-width: 2px; } }
 #nudge > * { width: 100%; max-width: 30rem; }
-#nudge p { text-align: center; }
+#nudge { gap: .875rem; }
+#nudge .small { margin: 0; line-height: 1.45; }
+#nudge p:not(.small), #nudge ol + p { margin: 0; text-align: center; }
+#nudgeStatus:empty { display: none; }
 #nudge .switch { justify-self: start; }
 #nudge .acts > :not(.main) { grid-column: 1 / -1; }
 #nudgeIphone { display: grid; gap: .5rem; margin: 0; padding-left: 1.5rem; font-weight: 700; }
