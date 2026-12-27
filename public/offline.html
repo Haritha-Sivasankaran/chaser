@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2a1458">
+<title>Chaser</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: #fff3d6;
+    color: #2a1458;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    line-height: 1.5;
+    text-align: center;
+  }
+  main { width: 100%; max-width: 400px; }
+  svg { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto 24px; }
+  h1 { margin: 0 0 10px; font-size: 1.6rem; line-height: 1.25; }
+  p { margin: 0 0 24px; font-size: 1rem; }
+  button {
+    min-height: 48px;
+    padding: 12px 28px;
+    border: 0;
+    border-radius: 999px;
+    background: #dd1f67;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:focus-visible { outline: 3px solid #2a1458; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 300 132" role="img" aria-hidden="true">
+    <rect x="0" y="96" width="300" height="30" rx="6" fill="#2a1458"/>
+    <rect x="18" y="109" width="30" height="4" rx="2" fill="#fff3d6"/>
+    <rect x="68" y="109" width="30" height="4" rx="2" fill="#fff3d6"/>
+    <rect x="118" y="109" width="30" height="4" rx="2" fill="#fff3d6"/>
+    <rect x="168" y="109" width="30" height="4" rx="2" fill="#fff3d6"/>
+    <rect x="218" y="109" width="30" height="4" rx="2" fill="#fff3d6"/>
+    <g fill="#2a1458">
+      <rect x="218" y="64" width="6" height="32" rx="2"/>
+      <rect x="268" y="64" width="6" height="32" rx="2"/>
+    </g>
+    <rect x="210" y="66" width="72" height="14" rx="3" fill="#dd1f67"/>
+    <polygon points="222,66 234,66 226,80 214,80" fill="#fff3d6"/>
+    <polygon points="246,66 258,66 250,80 238,80" fill="#fff3d6"/>
+    <polygon points="270,66 282,66 274,80 262,80" fill="#fff3d6"/>
+    <g>
+      <path d="M58 58 L64 34 Q68 24 80 24 L132 24 Q146 24 152 38 L160 58 Z" fill="#187856" stroke="#2a1458" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="74" y="32" width="30" height="22" rx="4" fill="#fff3d6" stroke="#2a1458" stroke-width="2.5"/>
+      <path d="M112 32 L134 32 Q142 32 146 42 L150 54 L112 54 Z" fill="#fff3d6" stroke="#2a1458" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M48 58 L166 58 Q174 58 174 68 L174 84 L48 84 Q42 84 42 74 L42 66 Q42 58 48 58 Z" fill="#ffc21a" stroke="#2a1458" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="52" y="64" width="110" height="5" rx="2.5" fill="#dd1f67"/>
+      <circle cx="174" cy="72" r="5" fill="#fff3d6" stroke="#2a1458" stroke-width="2.5"/>
+      <circle cx="72" cy="88" r="12" fill="#2a1458"/>
+      <circle cx="72" cy="88" r="4.5" fill="#fff3d6"/>
+      <circle cx="148" cy="88" r="12" fill="#2a1458"/>
+      <circle cx="148" cy="88" r="4.5" fill="#fff3d6"/>
+    </g>
+  </svg>
+  <h1 id="h">The road is out just now</h1>
+  <p id="p">Chaser needs the internet. Your tasks are safe on this device.</p>
+  <button id="retry" type="button">Try again</button>
+</main>
+<script>
+(function () {
+  var copy = {
+    en: ['The road is out just now', 'Chaser needs the internet. Your tasks are safe on this device.', 'Try again'],
+    hi: ['अभी रास्ता बंद है', 'Chaser को इंटरनेट चाहिए। आपके काम इसी डिवाइस पर सुरक्षित हैं।', 'फिर से कोशिश करें'],
+    ta: ['இப்போ வழி அடைபட்டுருக்கு', 'Chaser-க்கு இணையம் தேவை. உங்க வேலைகள் இந்தக் கருவியிலேயே பத்திரமா இருக்கு.', 'மீண்டும் முயற்சி செய்யுங்க'],
+    te: ['ఇప్పుడు దారి మూసి ఉంది', 'Chaserకి ఇంటర్నెట్ కావాలి. మీ పనులు ఈ డివైజ్‌లో భద్రంగా ఉన్నాయి.', 'మళ్లీ ప్రయత్నించండి'],
+    kn: ['ಈಗ ದಾರಿ ಮುಚ್ಚಿದೆ', 'Chaser\u200cಗೆ ಇಂಟರ್ನೆಟ್ ಬೇಕು. ನಿಮ್ಮ ಕೆಲಸಗಳು ಈ ಸಾಧನದಲ್ಲಿ ಸುರಕ್ಷಿತವಾಗಿವೆ.', 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ'],
+    ml: ['വഴി ഇപ്പോൾ അടഞ്ഞിരിക്കുകയാണ്', 'Chaser-ന് ഇന്റർനെറ്റ് വേണം. നിങ്ങളുടെ കാര്യങ്ങൾ ഈ ഉപകരണത്തിൽ സുരക്ഷിതമാണ്.', 'വീണ്ടും ശ്രമിക്കുക'],
+    mr: ['आत्ता रस्ता बंद आहे', 'Chaser ला इंटरनेट हवं आहे. तुमची कामं या डिव्हाइसवर सुरक्षित आहेत.', 'पुन्हा प्रयत्न करा'],
+    bn: ['এখন রাস্তাটা বন্ধ আছে', 'Chaser-এর ইন্টারনেট দরকার। আপনার কাজগুলো এই ডিভাইসেই নিরাপদ আছে।', 'আবার চেষ্টা করুন'],
+    gu: ['હમણાં રસ્તો બંધ છે', 'Chaser ને ઇન્ટરનેટ જોઈએ છે. તમારાં કામ આ ડિવાઇસ પર સુરક્ષિત છે.', 'ફરી પ્રયાસ કરો'],
+    pa: ['ਹੁਣੇ ਰਾਹ ਬੰਦ ਹੈ', 'Chaser ਨੂੰ ਇੰਟਰਨੈੱਟ ਚਾਹੀਦਾ ਹੈ। ਤੁਹਾਡੇ ਕੰਮ ਇਸ ਡਿਵਾਈਸ ’ਤੇ ਸੁਰੱਖਿਅਤ ਹਨ।', 'ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ']
+  };
+  function pick(raw) {
+    if (typeof raw !== 'string') return '';
+    var code = raw.toLowerCase().split(/[-_]/)[0];
+    return copy[code] ? code : '';
+  }
+  var lang = '';
+  try { lang = pick(JSON.parse(localStorage.chaser).language); } catch (e) {}
+  if (!lang) {
+    try { lang = pick(navigator.language); } catch (e) {}
+  }
+  if (!lang) lang = 'en';
+  document.documentElement.lang = lang;
+  var t = copy[lang];
+  document.getElementById('h').textContent = t[0];
+  document.getElementById('p').textContent = t[1];
+  var button = document.getElementById('retry');
+  button.textContent = t[2];
+  button.addEventListener('click', function () {
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>
