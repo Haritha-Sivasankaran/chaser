@@ -1,5 +1,6 @@
 import { SEND_SCOPE, encodeReply, sendReply } from './gmail.mjs';
 import { LANGUAGES, explain, fillPage, firstLanguage, loadLanguage, longDate, niceDate, t, weekday } from './i18n.mjs';
+import { badge, chooser, hush, known, seat } from './chasers.mjs';
 import { dropdown, showChoice } from './picker.mjs';
 import { AUTO, burst, drawNote, drive, onResize, places, still, street } from './scene.mjs';
 import { lastSevenDays, loadState, pickTask, tick } from './tasks.mjs';
@@ -999,7 +1000,7 @@ async function turn(input) {
   setBusy(true);
   $('checkin').classList.add('thinking');
   try {
-    const r = await api('/api/checkin', { task, language: state.language, lastSaid, ...input });
+    const r = await api('/api/checkin', { task, language: state.language, chaser: known(state.chaser), lastSaid, ...input });
     if (from !== visit) return;
     lastSaid = r.say;
     $('say').textContent = r.say;
@@ -1161,6 +1162,38 @@ $('mic').addEventListener('click', () => {
   });
 });
 
+/* ---------- choose your chaser ---------- */
+
+let chaserBefore = '';
+function chooseChaser(name) {
+  state.chaser = name;
+  save();
+  seat(name);
+  document.querySelectorAll('button.who').forEach((b) => badge(b, name));
+}
+
+// The home page has its own copy of the three faces, so both are drawn again after a change of language or chaser.
+function showChaser() {
+  const name = known(state.chaser);
+  seat(name);
+  document.querySelectorAll('button.who').forEach((b) => badge(b, name));
+  chooser($('homeChasers'), name, state.language, chooseChaser);
+}
+document.querySelectorAll('button.who').forEach((b) => b.addEventListener('click', () => {
+  $('voice').pause();
+  chaserBefore = known(state.chaser);
+  chooser($('chasers').children[1], chaserBefore, state.language, chooseChaser);
+  $('chasers').showPopover();
+  $('chasers').querySelector('input:checked').focus();
+}));
+$('chasers').addEventListener('toggle', (e) => {
+  if (e.newState === 'open') return;
+  hush();
+  if (known(state.chaser) === chaserBefore) return;
+  showChaser();
+  if (showing('checkin') && !$('answers').hidden) turn({}); // the new one asks again, in their own voice
+});
+
 /* ---------- say your tasks ---------- */
 
 function openSpeak() {
@@ -1302,6 +1335,8 @@ function navigate() {
   visit++;
   if (recorder) recorder.instance.stop();
   replyAudio.pause();
+  hush();
+  if ($('chasers').matches(':popover-open')) $('chasers').hidePopover();
   if (view !== 'done') $('voice').pause(); // the congratulation may finish on the done page
   notThese = null;
   $('taskBody').replaceChildren(); // drops an unsent reply form, so nothing can be approved off screen
@@ -1396,6 +1431,7 @@ function showLanguage() {
   $('replySay').lang = english ? 'hi' : state.language;
   $('replyMeaning').textContent = english ? `“${t('exReply')}”` : '';
   drawRunners();
+  showChaser();
   if (chosen) $('fileName').textContent = chosen.name;
   if (chosen && chosen.type !== 'application/pdf') $('photoLabel').textContent = t('retake');
 }

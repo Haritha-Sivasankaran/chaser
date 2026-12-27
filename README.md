@@ -38,6 +38,7 @@ It is for anyone who puts things off, and above all for people who would rather 
 | Stay with me | Keeps one step on screen with a 5, 10 or 25 minute timer, then asks how it went |
 | Voice check-in | Speaks to you and understands “done”, “later” and “I’m stuck”, by voice, text or button |
 | Small wins | Shows the steps you finished today and over the last seven days |
+| Choose your chaser | A calm friend, a strict amma or a joking auto driver, each with their own Sarvam voice, way of talking and drawing |
 | Ten languages | English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati and Punjabi, for the whole app and the voice |
 
 ## Design

@@ -376,6 +376,30 @@ test('timer: counts from the saved end time, through pauses and reloads', () => 
   assert.deepEqual([600000, 65000, 60001, 59000, 1, 0].map(clock), ['10:00', '1:05', '1:01', '0:59', '0:01', '0:00']);
 });
 
+test('checkin: each chaser has a manner and a voice, and an unknown one is the calm friend', async () => {
+  const { LANGUAGES } = await import('./lib/sarvam.js');
+  const heard = async (chaser, language) => {
+    calls = [];
+    fake.model = { say: 'Get up!' };
+    assert.equal((await post(checkin, { task: leak, language, chaser })).code, 200);
+    const { speaker, pace } = JSON.parse(calls.find((c) => c.path === '/text-to-speech').body);
+    return { speaker, pace, system: JSON.parse(calls[0].body).messages[0].content };
+  };
+  const friend = await heard('friend', 'ta-IN');
+  assert.match((await heard('amma', 'ta-IN')).system, /strict but loving Indian mother/);
+  assert.match((await heard('driver', 'ta-IN')).system, /auto-rickshaw driver/);
+  for (const odd of [undefined, 'constructor', 'boss', 7]) assert.deepEqual(await heard(odd, 'ta-IN'), friend);
+  for (const language of Object.keys(LANGUAGES)) {
+    const speakers = [];
+    for (const chaser of ['friend', 'amma', 'driver']) {
+      const { speaker, system } = await heard(chaser, language);
+      assert.match(system, /drop the character and the task/);
+      speakers.push(speaker);
+    }
+    assert.equal(new Set(speakers.filter(Boolean)).size, 3, language);
+  }
+});
+
 test('checkin: after a timer it asks how the step went and ticks nothing', async () => {
   calls = [];
   fake.model = { say: 'How did it go?' };
@@ -406,7 +430,7 @@ test('every language has the same words, names and gaps as English', async () =>
     if (file !== 'en.json') assert.ok(strings.stepsDone.indexOf('{total}') < strings.stepsDone.indexOf('{done}'), `${file} says "of 5, 2 done"`);
   }
   // Every key the page asks for exists, and none is left over.
-  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs');
+  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs');
   const asked = [...page.matchAll(/data-t(?:-\w+)?="(\w+)"|\bt\('(\w+)'/g)].map((m) => m[1] || m[2]);
   assert.deepEqual([...new Set(asked)].filter((key) => !english[key]), []);
   assert.deepEqual(Object.keys(english).filter((key) => !new RegExp(`['"]${key}['"]`).test(page) && !key.startsWith('err')), []);

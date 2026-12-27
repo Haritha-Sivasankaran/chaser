@@ -22,6 +22,7 @@
   <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 6h16v15H4zM4 10h16M8 3v4M16 3v4"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="face" viewBox="0 0 120 120"></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></symbol>
@@ -102,6 +103,13 @@
     </div>
   </section>
   <div class="fringe" aria-hidden="true"></div>
+  <section id="whoChases">
+    <div class="inner">
+      <h2 data-t="chaserTitle"></h2>
+      <div id="homeChasers"></div>
+    </div>
+  </section>
+  <div class="fringe" aria-hidden="true"></div>
   <section id="languages">
     <div class="inner">
       <h2 tabindex="-1" data-t="speaksTitle"></h2>
@@ -146,6 +154,7 @@
   <div class="plan">
     <div class="todo">
       <section id="band" data-t-label="nextUp"></section>
+      <button class="who" type="button"></button>
   <section id="quick">
     <h2 data-t="quickTitle"></h2>
     <ul class="quick">
@@ -257,7 +266,7 @@
 </div>
 
 <div id="checkin" class="view" hidden>
-  <div class="backrow"><a id="checkBack" class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="backTask"></span></a></div>
+  <div class="backrow"><a id="checkBack" class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="backTask"></span></a><button class="who" type="button"></button></div>
   <div class="stack">
     <div class="about-task"><h1 id="checkTitle" tabindex="-1"></h1><p id="checkDue"></p></div>
     <p id="say" aria-live="polite"></p>
@@ -300,6 +309,12 @@
   <div class="street" aria-hidden="true"><div class="city"></div><div class="road"></div><div class="caught"><div class="rider"></div><div class="auto" data-art="auto"></div></div></div>
 </div>
 </main>
+
+<div id="chasers" popover role="dialog" aria-labelledby="chasersTitle">
+  <h2 id="chasersTitle" data-t="chaserTitle"></h2>
+  <div></div>
+  <button class="main" type="button" popovertarget="chasers" popovertargetaction="hide" data-t="letsGo"></button>
+</div>
 
 <a id="timerBar" hidden></a>
 <p id="timerNews" class="vh" role="status"></p>

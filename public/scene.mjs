@@ -6,7 +6,7 @@ const wheel = (x) => `<g class="wheel"><circle cx="${x}" cy="190" r="29" fill="$
 
 export const AUTO = `<svg viewBox="0 0 330 235" aria-hidden="true"><g stroke="${K}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
 <path d="M42 172V84Q44 28 104 24H206Q238 24 252 62L272 118H298Q314 122 314 146V176H42Z" fill="#17a673"/><path d="M36 82Q42 18 104 16H208Q240 18 254 60L258 74H36Z" fill="#fff"/><path d="M70 84H150V128H70Z" fill="${K}"/><path d="M170 84H240L254 122H214V170H170Z" fill="#fff3d6"/><path d="M226 84H246L262 122H232Z" fill="#8fe0ff"/><path d="M42 140H168" stroke="#ffc21a" stroke-width="9"/>
-<circle cx="190" cy="86" r="17" fill="#a5603a"/><path d="M173 82Q176 64 194 66 208 68 207 82Z" fill="${K}"/><path d="M172 170V124Q174 106 192 106 208 108 210 126L232 134" fill="#ff5a36"/><path d="M170 146H216V172H170Z" fill="#dd1f67"/><path d="M228 132L240 118" stroke-width="7"/><circle cx="306" cy="136" r="8" fill="#fff3d6"/><path d="M50 172H312" stroke-width="8"/>
+<use href="#face" x="150" y="52" width="80" height="80"/><path d="M172 170V124Q174 106 192 106 208 108 210 126L232 134" style="fill:var(--shirt)"/><path d="M170 146H216V172H170Z" fill="#dd1f67"/><path d="M228 132L240 118" stroke-width="7"/><circle cx="306" cy="136" r="8" fill="#fff3d6"/><path d="M50 172H312" stroke-width="8"/>
 <g stroke-width="3"><circle cx="66" cy="156" r="7" fill="#dd1f67"/><circle cx="90" cy="156" r="7" fill="#ffc21a"/><circle cx="114" cy="156" r="7" fill="#ff5a36"/><circle cx="138" cy="156" r="7" fill="#ffc21a"/></g>${wheel(96)}${wheel(272)}</g></svg>`;
 
 let pen;

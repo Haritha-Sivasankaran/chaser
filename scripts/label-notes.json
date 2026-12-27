@@ -141,5 +141,13 @@
   "translating": "while the draft is being translated",
   "showOriginal": "button: go back to the draft before translation",
   "showTranslation": "button: go to the translated draft",
-  "reading": "on a button while a photo or PDF is being read"
+  "reading": "on a button while a photo or PDF is being read",
+  "chaserTitle": "Heading above three characters. The chosen one does the voice check-ins and reminds the person about tasks.",
+  "chaserFriend": "Name of a character, a calm woman friend.",
+  "chaserAmma": "Name of a character, a strict but loving mother. Use the everyday word for mother.",
+  "chaserDriver": "Name of a character, a cheerful auto-rickshaw driver. A friendly way to address him.",
+  "chaserFriendLine": "Spoken by the calm friend. If you change it, record it again with scripts/voices.mjs.",
+  "chaserAmmaLine": "Spoken by the strict mother to her grown-up child, in the familiar form. If you change it, record it again with scripts/voices.mjs.",
+  "chaserDriverLine": "Spoken by the auto driver as a joke about the ride. If you change it, record it again with scripts/voices.mjs.",
+  "letsGo": "Button that closes the choice of character and carries on."
 }

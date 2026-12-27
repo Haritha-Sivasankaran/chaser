@@ -394,6 +394,38 @@ body:has(#timerBar:not([hidden])) { --timer: 80px; }
 @media (max-width: 899px) { body:not([data-view=about]) #timerBar { padding-bottom: 1.875rem; } }
 @media (min-width: 900px) { body:not([data-view=about]) #timerBar { left: var(--side); } body:has(#timerBar:not([hidden])) :is(.plan, .sheet, #tasks, #speak, #add) { padding-bottom: 7rem; } }
 
+/* ---------- choose your chaser ---------- */
+.portrait { display: block; overflow: hidden; border: var(--line); border-radius: 50%; background: var(--rose); }
+.portrait[data-who=friend] { background: var(--sky); }
+.portrait[data-who=driver] { background: var(--sun); }
+.portrait svg { display: block; width: 100%; }
+#today .who { margin-top: -1rem; }
+button.who { justify-self: start; min-height: 44px; padding: .125rem .75rem .125rem .1875rem; border-radius: 999px; }
+.who .portrait { width: 38px; border-width: 2px; }
+.who .icon { width: 1.125rem; height: 1.125rem; }
+.backrow { align-items: center; justify-content: space-between; }
+.chooser { display: grid; gap: 1.25rem; width: 100%; max-width: 30rem; }
+.faces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; text-align: center; }
+.faces label { position: relative; display: grid; justify-items: center; align-content: start; gap: .375rem; font: 700 1.0625rem/1.25 var(--body); cursor: pointer; }
+.faces input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.faces .portrait { width: min(100%, 94px); transition: transform .2s cubic-bezier(.3, 1.5, .6, 1), box-shadow .15s; }
+.faces label:hover .portrait { transform: translateY(-3px); }
+.faces input:checked + .portrait { transform: scale(1.06); box-shadow: 0 0 0 4px var(--pink); }
+.faces input:focus-visible + .portrait { outline: 3px solid var(--ink); outline-offset: 0; }
+/* what the chosen one says; the tail points at their face */
+button.line, button.line:hover:not(:disabled) { position: relative; justify-content: flex-start; min-height: 5rem; padding: .75rem 1rem; font: 800 1.1875rem/1.3 var(--display); text-align: left; color: var(--ink); background: #fff; border: var(--line); border-radius: 20px; }
+.line::after { content: ""; position: absolute; top: -11px; left: calc((var(--at) * 2 + 1) * 100% / 6 - 9px); width: 16px; height: 16px; background: #fff; border: solid var(--ink); border-width: 3px 0 0 3px; transform: rotate(45deg); transition: left .25s ease-out; }
+#chasers { inset: auto 0 0; width: 100%; max-width: none; max-height: 90vh; margin: 0; padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom)); color: var(--ink); background: var(--cream); border: solid var(--ink); border-width: 3px 0 0; border-radius: 22px 22px 0 0; --from: 40px; }
+#chasers:popover-open { display: grid; justify-items: center; gap: 1.25rem; animation: unfold .2s ease-out; }
+#chasers::backdrop { background: rgb(42 20 88 / .5); animation: enter .16s ease-out; }
+#chasers h2 { text-align: center; }
+#chasers .main { width: 100%; max-width: 30rem; }
+#whoChases { background: var(--mint); }
+#whoChases .chooser { margin-top: 1.75rem; }
+@media (max-width: 599px) { .backrow .who .name { display: none; } :root:lang(ml) .faces .name { font-size: .875rem; } :root:lang(ta) .faces .name { font-size: .8125rem; } }
+@media (min-width: 600px) { #chasers { inset: 0; width: 34rem; height: max-content; margin: auto; padding: 1.75rem; border-width: 3px; border-radius: 24px; } }
+@media (min-width: 900px) { #whoChases .chooser { max-width: none; gap: 1.75rem; } #whoChases .faces .portrait { width: 168px; } #whoChases .faces { font-size: 1.25rem; } #whoChases .line { font-size: 1.5rem; } }
+
 /* ---------- check-in ---------- */
 body[data-view=checkin], body[data-view=checkin] #main { background: var(--sky); }
 #checkin .stack { justify-items: center; text-align: center; }
