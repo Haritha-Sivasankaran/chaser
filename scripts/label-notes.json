@@ -159,5 +159,9 @@
   "twoMinuteTitle": "Above one very small action.",
   "careText": "Shown and spoken to someone who may be in deep distress. Plain, warm and serious, never playful. If you change it, record it again with scripts/voices.mjs.",
   "careLine": "A real helpline of the Indian government. Do not change the numbers.",
-  "callHelp": "Button that phones the helpline."
+  "callHelp": "Button that phones the helpline.",
+  "journeyLine": "City names are put in as they are, so {city} stands alone and takes no ending.",
+  "journeyStart": "{city} stands alone and takes no ending.",
+  "journeyReached": "On the page of a task that was just finished. Cheerful.",
+  "stamped": "Read by screen readers after a city name."
 }

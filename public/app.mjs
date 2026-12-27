@@ -4,14 +4,16 @@ import { badge, chooser, hush, known, seat } from './chasers.mjs';
 import { openExcuse, setUp } from './excuse.mjs';
 import { dropdown, showChoice } from './picker.mjs';
 import { AUTO, burst, drawNote, drive, onResize, places, still, street } from './scene.mjs';
-import { lastSevenDays, loadState, pickTask, tick } from './tasks.mjs';
+import { drawJourney, drawStamp } from './journey.mjs';
+import { lastSevenDays, loadState, pickTask, stampTrips, tick } from './tasks.mjs';
 import { clock, pauseTimer, resumeTimer, startTimer, timeLeft } from './timer.mjs';
 
 const $ = (id) => document.getElementById(id);
 
 // Tasks live only in this browser.
 const state = loadState(JSON.parse(localStorage.getItem('chaser') || '{}'), firstLanguage(navigator.languages));
-const save = () => localStorage.setItem('chaser', JSON.stringify(state));
+stampTrips(state); // tasks finished before there were stamps
+const save = () => { stampTrips(state); localStorage.setItem('chaser', JSON.stringify(state)); };
 
 const today = () => new Date().toLocaleDateString('en-CA');
 const daysTo = (date) => Math.round((Date.parse(date) - Date.parse(today())) / 86400000);
@@ -706,7 +708,14 @@ function renderList() {
     : el('div', { className: 'stack empty' }, el('p', { textContent: t(finished ? 'noFinished' : 'emptyNote') }),
       el('a', { className: 'btn main', href: '#speak' }, icon('mic'), t('sayTasks'))));
   foldAway();
-  $('nothingOpen').hidden = !!route.task || !tasks.length;
+  $('nothingOpen').hidden = finished || !!route.task || !tasks.length;
+}
+
+function renderJourney() {
+  drawJourney($('journey'), state.stamps, state.seen ?? 0, wide() ? 4 : 3);
+  if (state.seen === state.stamps.length) return;
+  state.seen = state.stamps.length;
+  save();
 }
 
 // A deleted task folds away, and the ones below it move up.
@@ -810,6 +819,7 @@ function renderDone(task) {
   doneSay = '';
   $('doneSteps').replaceChildren(...task.steps.map((s) => el('li', { className: 'ticked' }, el('span', { className: 'box' }, icon('check')), el('span', { textContent: s.text }))));
   const next = nextTask();
+  drawStamp($('doneStamp'), state.stamps, task);
   $('doneNext').hidden = !next;
   $('doneNext').textContent = next ? t('nextTask', { title: next.title }) : '';
   $('done').querySelector('.rider').replaceChildren(drawNote(t('answerDone'), { legs: false }));
@@ -1363,6 +1373,7 @@ function navigate() {
   if (arriving) arrival = setTimeout(() => document.body.classList.remove('arriving'), 1000);
   if (view !== 'add') justAdded.clear();
   if (view === 'done') renderDone(task);
+  $('journey').hidden = view !== 'finished';
   if (view === 'speak') openSpeak();
   if (view === 'about') { // answering by voice needs a task to talk about
     const next = nextTask();
@@ -1377,6 +1388,7 @@ function navigate() {
   document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id === 'tasks' ? !lists : v.id !== view));
   if (!lists) $('nothingOpen').hidden = true;
   document.body.dataset.view = view;
+  if (view === 'finished') renderJourney(); // measured, so it has to be on the page first
   setTitle();
   markPlace();
   const section = view === 'about' && ['how', 'languages', 'privacy'].includes(id) ? $(id) : null;
@@ -1479,7 +1491,7 @@ document.querySelectorAll('[data-art=auto]').forEach((box) => (box.innerHTML = A
 await loadLanguage(state.language);
 showLanguage();
 document.fonts.ready.then(drawRunners); // the writing is measured, so it is drawn again in the real typeface
-onResize(() => { if (showing('today')) renderToday(); });
+onResize(() => { if (showing('today')) renderToday(); if (showing('finished')) renderJourney(); });
 // While a ticket grows, the browser shows a picture of the page. A tap then ends the movement and still counts.
 let growing = null;
 addEventListener('pointerdown', () => {

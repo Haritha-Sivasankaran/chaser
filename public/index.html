@@ -185,9 +185,10 @@
 <div id="tasks" class="view" hidden>
   <h1 id="listTitle" tabindex="-1"></h1>
   <div id="list"></div>
-  <div id="caught" aria-hidden="true"><div class="loaded" data-art="loaded"></div><div class="road"></div></div>
 </div>
 <div id="nothingOpen" hidden><div class="loaded" data-art="loaded" aria-hidden="true"></div><p data-t="chooseTask"></p></div>
+
+<section id="journey" aria-labelledby="journeyTitle" hidden><h2 id="journeyTitle" data-t="journeyTitle"></h2><p class="far"></p><div class="map"></div></section>
 
 <div id="add" class="view" hidden>
   <form id="addForm" class="stack">
@@ -300,6 +301,7 @@
       <h1 id="doneTitle" tabindex="-1"></h1>
       <ul id="doneSteps" class="ticks" data-t-label="completedSteps"></ul>
     </div>
+    <a id="doneStamp" href="#finished"><span class="pressed"></span><span><strong class="reached"></strong><span class="see" data-t="seeJourney"></span></span></a>
     <p id="doneSay"></p>
     <div class="actions">
       <button id="doneNext" class="main" type="button"></button>

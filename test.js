@@ -400,6 +400,22 @@ test('checkin: each chaser has a manner and a voice, and an unknown one is the c
   }
 });
 
+test('journey: one stamp for each finished task, kept when the task is deleted', async () => {
+  const { stampTrips } = await import('./public/tasks.mjs');
+  const { roadPath, STOPS } = await import('./public/journey.mjs');
+  const done = (id, on) => ({ id, done: true, steps: [{ text: 'a', done: true, ...(on && { doneOn: on }) }] });
+  const state = { tasks: [done('b', '2026-12-02'), done('a', '2026-12-01'), { id: 'c', done: false, steps: [{ text: 'a', done: false }] }], stamps: [] };
+  const ids = () => { stampTrips(state); return state.stamps.map((s) => s.task).join(); };
+  assert.equal(ids(), 'a,b');
+  assert.equal(ids(), 'a,b'); // doing it again adds nothing
+  state.tasks.shift(); // deleting keeps the stamp
+  assert.equal(ids(), 'a,b');
+  state.tasks[0].done = false; // opened again: a tick by mistake
+  assert.equal(ids(), 'b');
+  assert.equal(STOPS, 12);
+  for (const across of [3, 4]) assert.equal(roadPath(across).match(/C/g).length, STOPS / across - 1);
+});
+
 test('excuse: an everyday excuse gets a line and a tiny version, and distress never does', async () => {
   const { default: excuse } = await import('./api/excuse.js');
   const ask = async (said, more = {}) => { calls = []; return post(excuse, { task: leak, language: 'en-IN', chaser: 'amma', excuse: said, ...more }); };
@@ -453,7 +469,7 @@ test('every language has the same words, names and gaps as English', async () =>
     if (file !== 'en.json') assert.ok(strings.stepsDone.indexOf('{total}') < strings.stepsDone.indexOf('{done}'), `${file} says "of 5, 2 done"`);
   }
   // Every key the page asks for exists, and none is left over.
-  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs');
+  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs') + await read('./public/journey.mjs');
   const asked = [...page.matchAll(/data-t(?:-\w+)?="(\w+)"|\bt\('(\w+)'/g)].map((m) => m[1] || m[2]);
   assert.deepEqual([...new Set(asked)].filter((key) => !english[key]), []);
   assert.deepEqual(Object.keys(english).filter((key) => !new RegExp(`['"]${key}['"]`).test(page) && !key.startsWith('err')), []);
@@ -525,10 +541,10 @@ test('small wins: counts each step on its day, forgives a mistaken tick, keeps s
 test('tasks saved by an older version load with nothing lost', () => {
   const saved = { language: 'ta-IN', tasks: [{ id: '1', title: 'Old', steps: [{ text: 'a', done: true }], done: true, draftReply: 'Hi', replySentId: 'm1' }], timer: { taskId: '1' } };
   const state = loadState(JSON.parse(JSON.stringify(saved)), 'en-IN');
-  assert.deepEqual(state, { ...saved, wins: {} });
+  assert.deepEqual(state, { ...saved, wins: {}, stamps: [] });
   tick(state, state.tasks[0].steps[0], false, '2026-12-27'); // ticked before wins were counted
   assert.deepEqual(state.wins, {});
-  assert.deepEqual(loadState({}, 'hi-IN'), { language: 'hi-IN', tasks: [], timer: null, wins: {} });
+  assert.deepEqual(loadState({}, 'hi-IN'), { language: 'hi-IN', tasks: [], timer: null, wins: {}, stamps: [] });
 });
 
 test('the road shows the stones nearest to the next step', () => {
