@@ -34,7 +34,7 @@ It is for anyone who puts things off, and above all for people who would rather 
 | Quick starts | Everyday tasks to tap when you don’t know where to begin |
 | Add paperwork | Turns a photo or PDF of a bill, notice or letter into a task with a summary, a deadline, steps and a draft reply |
 | Pick one for me | Chooses one of your tasks and says why. “Not this one” gives you another. |
-| Do part of it for me | Drafts a message, plans a phone call or lists what to gather. You send it yourself. |
+| Do part for me | Drafts a message, plans a phone call or lists what to gather. You send it yourself. |
 | Stay with me | Keeps one step on screen with a 5, 10 or 25 minute timer, then asks how it went |
 | Voice check-in | Speaks to you and understands “done”, “later” and “I’m stuck”, by voice, text or button |
 | Small wins | Shows the steps you finished today and over the last seven days |

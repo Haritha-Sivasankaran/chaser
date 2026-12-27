@@ -140,5 +140,6 @@
   "translateDraft": "button",
   "translating": "while the draft is being translated",
   "showOriginal": "button: go back to the draft before translation",
-  "showTranslation": "button: go to the translated draft"
+  "showTranslation": "button: go to the translated draft",
+  "reading": "on a button while a photo or PDF is being read"
 }
