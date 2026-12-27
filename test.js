@@ -487,7 +487,7 @@ test('every language has the same words, names and gaps as English', async () =>
     if (file !== 'en.json') assert.ok(strings.stepsDone.indexOf('{total}') < strings.stepsDone.indexOf('{done}'), `${file} says "of 5, 2 done"`);
   }
   // Every key the page asks for exists, and none is left over.
-  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs') + await read('./public/journey.mjs') + await read('./public/recap.mjs') + await read('./public/guide.mjs') + await read('./public/alive.mjs') + await read('./public/opening.mjs') + await read('./public/reach.mjs') + await read('./public/jokes.mjs');
+  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs') + await read('./public/journey.mjs') + await read('./public/recap.mjs') + await read('./public/guide.mjs') + await read('./public/alive.mjs') + await read('./public/opening.mjs') + await read('./public/reach.mjs') + await read('./public/jokes.mjs') + await read('./public/calendar.mjs');
   const asked = [...page.matchAll(/data-t(?:-\w+)?="(\w+)"|\bt\('(\w+)'/g)].map((m) => m[1] || m[2]);
   assert.deepEqual([...new Set(asked)].filter((key) => !english[key]), []);
   assert.deepEqual(Object.keys(english).filter((key) => !new RegExp(`['"]${key}['"]`).test(page) && !key.startsWith('err')), []);
@@ -733,4 +733,20 @@ test('links for WhatsApp, email and calls carry every character', async () => {
   const cut = emailLink({ to: '', subject: 'x', text: long }, 1900);
   assert.deepEqual([cut.cut, cut.link], [true, 'mailto:?subject=x']);
   assert.doesNotThrow(() => whatsappLink('cut \ud83d', null));
+});
+
+test('the calendar file keeps the right day, reminds twice and moves when it is added again', async () => {
+  const { googleLink, makeIcs, nextDay } = await import('./public/calendar.mjs');
+  const title = 'बिजली का बिल भरना है, ऑनलाइन; या दुकान पर जाकर पैसे देने हैं और रसीद लेनी है';
+  const file = makeIcs({ id: 'abc', title, date: '2026-12-31', about: 'Line one\nLine two', sequence: 2, now: new Date('2026-12-27T10:00:00Z') });
+  for (const line of file.split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75, line);
+  assert.ok(!/[^\r]\n/.test(file), 'every line ends the way the standard asks');
+  const whole = file.replaceAll('\r\n ', '').split('\r\n');
+  for (const line of ['UID:abc', 'SEQUENCE:2', 'DTSTAMP:20261227T100000Z', 'DTSTART;VALUE=DATE:20261231', 'DTEND;VALUE=DATE:20270101', 'TRIGGER:-PT5H', 'TRIGGER:PT8H',
+    'DESCRIPTION:Line one\\nLine two', 'SUMMARY:' + title.replace(',', '\\,').replace(';', '\\;')]) assert.ok(whole.includes(line), line);
+  assert.equal(nextDay('2028-02-28'), '2028-02-29');
+  const link = new URL(googleLink({ title, date: '2026-12-31', about: 'Pay & keep the receipt' }));
+  assert.equal(link.searchParams.get('dates'), '20261231/20270101');
+  assert.equal(link.searchParams.get('text'), title);
+  assert.equal(link.searchParams.get('details'), 'Pay & keep the receipt');
 });

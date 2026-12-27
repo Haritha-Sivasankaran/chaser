@@ -8,6 +8,7 @@ import { drawSky, openHome } from './opening.mjs';
 import { lipSync, react, retell, setUpMotion } from './alive.mjs';
 import { endGuide, guiding, startGuide } from './guide.mjs';
 import { callLink, emailLink, findEmail, findPhone, fly, follow, isEmail, readPhone, whatsappLink } from './reach.mjs';
+import { dropDate, googleLink, makeIcs, saveIcs, turnTo } from './calendar.mjs';
 import { openRecap, setUpRecap } from './recap.mjs';
 import { stampArt, drawJourney, drawStamp } from './journey.mjs';
 import { lastSevenDays, loadState, pickTask, stampTrips, tick, weekOf } from './tasks.mjs';
@@ -884,7 +885,7 @@ function renderTask(task) {
   const later = task.steps.filter((s) => !s.done && s !== current);
 
   const words = el('div', { className: 'words' }, el('h1', { textContent: task.title, tabIndex: -1 }), el('p', { textContent: task.summary }),
-    facts(task, ...(!task.done && task.deadline ? [button(t('calendar'), () => downloadReminder(task), { iconName: 'calendar', className: 'small' })] : [])));
+    facts(task, ...(!task.done ? [button(t('calendar'), () => openCalendar(task), { iconName: 'calendar', className: 'small' })] : [])));
   if (!task.done && task.remindOn > today()) words.append(el('p', { textContent: t('remindOn', { date: niceDate(task.remindOn) }) }));
   const head = el('header', { className: 'scene' }, el('div', { className: 'sun', ariaHidden: 'true' }), words, street(task.steps));
   const body = [];
@@ -970,16 +971,42 @@ function redraw() {
   if (showing('task')) renderTask(route.task);
 }
 
-function downloadReminder(task) {
-  const esc = (s) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//chaser//EN', 'BEGIN:VEVENT',
-    `UID:${task.id}`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, '')}`,
-    `DTSTART;VALUE=DATE:${task.deadline.replaceAll('-', '')}`, `SUMMARY:${esc(task.title)}`,
-    `DESCRIPTION:${esc(task.summary)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const link = el('a', { href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: 'reminder.ics' });
-  link.click();
-  URL.revokeObjectURL(link.href);
+let dated = null; // the task in the calendar panel
+const setPanelDate = () => {
+  const date = $('calDate').value;
+  $('calStatus').textContent = date && date < today() ? t('calPast') : '';
+  turnTo($('calPad'), date, still());
+};
+function openCalendar(task) {
+  dated = task;
+  $('calTitle').textContent = t(task.deadline ? 'calTitle' : 'calAsk');
+  $('calTask').textContent = task.title;
+  $('calDate').min = today();
+  $('calDate').value = task.deadline || '';
+  $('calPad').replaceChildren();
+  setPanelDate();
+  $('calendar').showPopover();
+  $(task.deadline ? 'calTitle' : 'calDate').focus();
 }
+async function addToCalendar(way) {
+  const date = $('calDate').value, task = dated;
+  if (!date || date < today()) {
+    $('calStatus').textContent = t(date ? 'calPast' : 'calPick');
+    return $('calDate').focus();
+  }
+  const step = task.steps.find((s) => !s.done)?.text || '';
+  task.calendarCount = (task.calendarCount ?? -1) + 1;
+  const moved = task.deadline !== date;
+  task.deadline = date;
+  if (moved) update(task); else save();
+  if (!still()) { dropDate($('calPad')); await new Promise((done) => setTimeout(done, 640)); }
+  if (way === 'google') follow(googleLink({ title: task.title, date, about: step }));
+  else saveIcs(makeIcs({ id: task.id, title: task.title, date, about: [step, task.summary].filter(Boolean).join('\n\n'), sequence: task.calendarCount }));
+  $('calStatus').textContent = t(way === 'google' ? 'calGoogleNote' : 'calSaved');
+}
+$('calDate').addEventListener('change', setPanelDate);
+$('calAdd').addEventListener('click', () => addToCalendar('file'));
+$('calGoogle').addEventListener('click', () => addToCalendar('google'));
 
 /* ---------- add paperwork ---------- */
 

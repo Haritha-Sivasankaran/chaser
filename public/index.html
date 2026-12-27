@@ -383,6 +383,20 @@
   <audio id="recapVoice"></audio>
 </div>
 
+<div id="calendar" class="panel" popover role="dialog" aria-labelledby="calTitle">
+  <h2 id="calTitle" tabindex="-1"></h2>
+  <p id="calTask"></p>
+  <div class="wall" aria-hidden="true"><div id="calPad"></div></div>
+  <label class="when"><span data-t="calDay"></span><input id="calDate" type="date"></label>
+  <p id="calStatus" class="status" role="status"></p>
+  <div class="acts">
+    <button id="calAdd" class="main" type="button"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span data-t="calAdd"></span></button>
+    <button id="calGoogle" type="button" data-t="calGoogle"></button>
+    <button type="button" class="plain" popovertarget="calendar" popovertargetaction="hide" data-t="close"></button>
+  </div>
+  <p class="small" data-t="calNote"></p>
+</div>
+
 <div id="chasers" class="panel" popover role="dialog" aria-labelledby="chasersTitle">
   <h2 id="chasersTitle" data-t="chaserTitle"></h2>
   <div></div>

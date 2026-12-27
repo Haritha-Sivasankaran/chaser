@@ -42,6 +42,7 @@ const PUNJABI = {
 };
 const dayMonth = (date, month) => (locale.startsWith('pa') ? `${date.getDate()} ${PUNJABI.months[date.getMonth()]}`
   : date.toLocaleDateString(locale, { day: 'numeric', month }));
+export const monthName = (date) => (locale.startsWith('pa') ? PUNJABI.months[date.getMonth()] : date.toLocaleDateString(locale, { month: 'long' }));
 export const weekday = (date, length = 'long') => (locale.startsWith('pa') ? PUNJABI[length === 'long' ? 'days' : 'shortDays'][date.getDay()]
   : date.toLocaleDateString(locale, { weekday: length }));
 export const longDate = (date = new Date()) => `${weekday(date)}, ${dayMonth(date, 'long')}`;

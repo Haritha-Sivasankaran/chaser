@@ -147,8 +147,8 @@ function live(wait = 900) {
 export function openHome() {
   load();
   paintSign($('.rear'));
-  const seen = sessionStorage.getItem('arrived');
+  const seen = localStorage.getItem('arrived');
   if (scrollY > 200) return settle(), live();
   arrive(!seen);
-  sessionStorage.setItem('arrived', '1');
+  localStorage.setItem('arrived', '1');
 }

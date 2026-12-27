@@ -188,5 +188,9 @@
   "soundCow": "The noise a cow makes, in a cartoon bubble.",
   "signOne": "Painted line on the back of an auto-rickshaw. Not a translation: a natural line in each language.",
   "signTwo": "Painted line on the back of an auto-rickshaw.",
-  "signThree": "Painted line on the back of an auto-rickshaw."
+  "signThree": "Painted line on the back of an auto-rickshaw.",
+  "calTitle": "Title of the calendar panel for a task.",
+  "calAsk": "Title of the calendar panel when the task has no due date.",
+  "calNote": "The quoted words are the button calAdd.",
+  "calSaved": "chaser.ics is a file name."
 }
