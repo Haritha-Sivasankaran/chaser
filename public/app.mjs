@@ -7,6 +7,7 @@ import { dropdown, showChoice } from './picker.mjs';
 import { AUTO, WORLD, catchNote, drawNote, drive, keepUp, onResize, places, still, street, watch } from './scene.mjs';
 import { drawSky, openHome } from './opening.mjs';
 import { lipSync, react, retell, setUpMotion } from './alive.mjs';
+import { redrawTrip, setUpTrip, wipe } from './trip.mjs';
 import { endGuide, guiding, startGuide } from './guide.mjs';
 import { callLink, emailLink, findEmail, findPhone, fly, follow, isEmail, readPhone, whatsappLink } from './reach.mjs';
 import { dropDate, googleLink, makeIcs, saveIcs, turnTo } from './calendar.mjs';
@@ -1841,9 +1842,11 @@ function markPlace() {
 
 const wide = () => matchMedia('(min-width: 900px)').matches; // the list and the task are side by side
 const LISTS = ['tasks', 'finished', 'task'];
+let inTicketTransition = false;
 function navigate() {
   remember();
   let [name, id] = location.hash.slice(1).split('/');
+  const rawName = name;
   if (name === 'journey') name = 'finished'; // its address in older links
   if (name === 'tasks' && wide() && openTasks().length) [name, id] = ['task', openTasks()[0].id]; // there is room to open the first one too
   const view = name || (state.tasks.length ? 'today' : 'about');
@@ -1855,6 +1858,8 @@ function navigate() {
   if (view === 'focus' && timerTask() !== task) return swap(`#task/${id}`);
 
   const first = !route.view;
+  const prevPlace = route.task ? (route.task.done ? 'finished' : 'tasks') : route.view;
+  const nextPlace = rawName === 'journey' ? 'finished' : rawName;
   const arriving = !LISTS.includes(route.view) && LISTS.includes(view) || view === 'today' && route.view !== 'today';
   const enteringToday = view === 'today' && route.view !== 'today';
   const samePage = view === 'about' && route.view === 'about';
@@ -1871,6 +1876,7 @@ function navigate() {
   $('taskBody').replaceChildren(); // drops an unsent reply form, so nothing can be approved off screen
   const fresh = view === 'today' ? state.tasks.filter((x) => justAdded.has(x.id)) : [];
   route = { view, task };
+  if (!first && !inTicketTransition) wipe(prevPlace, nextPlace);
   drawSky();
 
   redraw();
@@ -1910,7 +1916,7 @@ function navigate() {
   if (view === 'done' && !first) celebrate(task);
   if (view === 'today') keepUp($('todayStreet'));
   if (view === 'task' || view === 'you') nudges.ensureKey();
-  if (view === 'about') { retell(); goHome(state.chaser); }
+  if (view === 'about') { retell(); redrawTrip(); goHome(state.chaser); }
   if (view === 'about' && !samePage && !section) openHome();
   if (fresh.length) catchNote($('todayStreet').firstChild, fresh.at(-1).title);
   drawTimer();
@@ -2002,7 +2008,7 @@ async function setLanguage(language) {
   showLanguage();
   setTitle();
   if (showing('finished')) renderJourney();
-  if (showing('about')) showCarryOn();
+  if (showing('about')) { showCarryOn(); redrawTrip(); }
   if (!showing('task')) redraw(); // a half-written reply or draft stays as it is
   else updateNudgeRow();
   $('savedNote').textContent = state.tasks.length ? t('savedNote') : '';
@@ -2015,7 +2021,8 @@ document.querySelectorAll('[data-art=auto]').forEach((box) => (box.innerHTML = A
 document.querySelectorAll('[data-art=world]').forEach((box) => { box.outerHTML = WORLD; });
 document.querySelectorAll('#about .street, #done .street, .chat').forEach(watch);
 document.querySelector('.prize').innerHTML = stampArt(0);
-setUpMotion(state, save, () => { if (!showing('task') && !showing('checkin')) redraw(); if (showing('about')) retell(); });
+setUpMotion(state, save, () => { if (!showing('task') && !showing('checkin')) redraw(); if (showing('about')) retell(); redrawTrip(); });
+setUpTrip();
 const speaking = (id) => () => [...document.querySelectorAll(`${id} .portrait`)];
 lipSync($('voice'), speaking(':is(#checkFace, #doneFace)'));
 lipSync(replyAudio, () => [...document.querySelectorAll('.mascot .portrait')]);
@@ -2054,7 +2061,8 @@ addEventListener('hashchange', () => {
   if (before) before.style.viewTransitionName = 'ticket';
   const change = document.startViewTransition(() => {
     if (before) before.style.viewTransitionName = '';
-    navigate();
+    inTicketTransition = true;
+    try { navigate(); } finally { inTicketTransition = false; }
     const after = opening ? document.querySelector('#taskBody .scene') : ticket(left);
     if (after?.offsetParent) after.style.viewTransitionName = 'ticket';
     document.body.classList.remove('arriving');

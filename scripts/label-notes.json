@@ -215,5 +215,6 @@
   "nudgeWhere": "Must stay exact: which times, 9 pm to 8 am, two a day, what waits with Upstash and until when.",
   "nudgeNothing": "A friendly notification when nothing is due.",
   "nudgeEveDriver": "A notification from an auto-rickshaw driver, the evening before the due date.",
-  "nudgeEveAmma": "A notification from a mother, the evening before the due date."
+  "nudgeEveAmma": "A notification from a mother, the evening before the due date.",
+  "trip1": "A signboard on a road trip through one day, from morning to night. Keep it short."
 }

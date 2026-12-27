@@ -810,6 +810,201 @@ body[data-view=done], body[data-view=done] #main { background: var(--green); }
 
 #about section h2 { font-size: clamp(2rem, 5vw, 3.75rem); }
 #about section { scroll-margin-top: var(--bar); }
+/* ---------- road trip on the home page ---------- */
+#trip { --city: 64px; --road: 76px; --auto: 140px; background: #ffd9c2; }
+.trip-skies { display: none; }
+.trip-content { display: grid; gap: 1.5rem; align-content: start; padding-block: 3rem calc(var(--city) * .6 + 2rem); }
+#about #trip h2 { justify-self: start; width: fit-content; max-width: 100%; padding: .25rem .875rem; font-size: clamp(1.375rem, 4.8vw, 2.5rem); line-height: 1.15; color: var(--ink); background: var(--cream); border: 4px solid var(--ink); border-radius: var(--r-control); }
+#trip .stops { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+#trip .board { position: relative; display: grid; align-content: start; gap: .375rem; height: 100%; min-height: 44px; padding: 1rem 1.125rem; color: var(--ink); text-decoration: none; background: #fff; border: 5px solid var(--ink); border-radius: var(--r-ticket); overflow-wrap: break-word; }
+#trip .board:hover { background: var(--cream); }
+#trip .board h3 { font-size: 1.25rem; line-height: 1.2; color: var(--ink); }
+#trip .board p { font-size: 1rem; line-height: 1.45; color: var(--ink); }
+#trip .trip-street { --far: .4; margin-top: 0; }
+#trip .trip-street .world { pointer-events: none; }
+@media (min-width: 600px) {
+  #trip .stops { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  #trip { --city: 92px; --road: 96px; --auto: 200px; }
+  .trip-content { padding-block: 4rem calc(var(--city) * .6 + 2.5rem); }
+  #trip .stops { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+  #trip .board h3 { font-size: 1.5rem; }
+  #trip .board p { font-size: 1.0625rem; }
+}
+@media (max-width: 899px) {
+  :root:is(:lang(ta), :lang(ml)) #about #trip h2 { font-size: clamp(1.1875rem, 4.4vw, 1.875rem); line-height: 1.25; }
+  :root:is(:lang(ta), :lang(ml)) #trip .board h3 { font-size: 1.0625rem; line-height: 1.25; }
+  :root:is(:lang(ta), :lang(ml)) #trip .board p { font-size: .9375rem; line-height: 1.4; }
+}
+
+:root[data-motion=on] #trip { --city: 52px; --road: 66px; --auto: 120px; }
+:root[data-motion=on] .trip-track { height: 360vh; }
+:root[data-motion=on] .trip-stage {
+  position: sticky;
+  top: var(--bar);
+  height: calc(100vh - var(--bar) - var(--bottom, 0px));
+  height: calc(100svh - var(--bar) - var(--bottom, 0px));
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: clip;
+  background: #ffd9c2;
+}
+:root[data-motion=on] .trip-skies { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+:root[data-motion=on] .trip-sky { position: absolute; inset: 0; }
+.trip-morning { background: #ffd9c2; opacity: 1; }
+.trip-noon { background: var(--sky); opacity: 0; }
+.trip-afternoon { background: #ffd27a; opacity: 0; }
+.trip-evening { background: #ff9e80; opacity: 0; }
+.trip-night { background: #4b2e93; opacity: 0; }
+.trip-stars {
+  position: absolute;
+  inset: 0 0 26% 0;
+  background:
+    radial-gradient(circle at 12% 18%, #fff 2.2px, transparent 2.8px) no-repeat,
+    radial-gradient(circle at 26% 42%, #ffd95c 1.8px, transparent 2.4px) no-repeat,
+    radial-gradient(circle at 44% 14%, #fff 1.6px, transparent 2.2px) no-repeat,
+    radial-gradient(circle at 58% 32%, #fff 2.4px, transparent 3px) no-repeat,
+    radial-gradient(circle at 71% 22%, #ffd95c 1.8px, transparent 2.4px) no-repeat,
+    radial-gradient(circle at 88% 48%, #fff 1.6px, transparent 2.2px) no-repeat,
+    radial-gradient(circle at 19% 68%, #fff 1.8px, transparent 2.4px) no-repeat,
+    radial-gradient(circle at 49% 62%, #ffd95c 1.4px, transparent 2px) no-repeat,
+    radial-gradient(circle at 82% 72%, #fff 2px, transparent 2.6px) no-repeat,
+    radial-gradient(circle at 34% 82%, #fff 1.5px, transparent 2px) no-repeat,
+    radial-gradient(circle at 64% 84%, #fff 1.5px, transparent 2px) no-repeat;
+  opacity: .9;
+  animation: trip-twinkle 3.2s ease-in-out infinite alternate;
+}
+@keyframes trip-twinkle { from { opacity: .65; } to { opacity: 1; } }
+.trip-sun, .trip-moon { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
+.trip-sun { width: 80px; height: 80px; background: var(--sun); border: 4px solid var(--ink); border-radius: 50%; }
+.trip-moon { width: 68px; height: 68px; opacity: 0; }
+.trip-moon svg { display: block; width: 100%; height: 100%; }
+:root[data-motion=on] .trip-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: .625rem;
+  min-height: 0;
+  padding: .75rem 1.25rem calc(var(--city) * .6 + .75rem);
+}
+:root[data-motion=on] #trip .stops {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: 0;
+}
+:root[data-motion=on] #trip .stops > li {
+  grid-area: 1 / 1;
+  width: min(100%, 34rem);
+  min-width: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+:root[data-motion=on] #trip .stops > li > .board { height: auto; pointer-events: none; }
+:root[data-motion=on] #trip .stops > li.is-on > .board { pointer-events: auto; }
+:root[data-motion=on] #trip .board::before,
+:root[data-motion=on] #trip .board::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 100%;
+  width: 14px;
+  height: 240px;
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  border-top: 0;
+  pointer-events: none;
+}
+:root[data-motion=on] #trip .board::before { left: 16%; }
+:root[data-motion=on] #trip .board::after { right: 16%; }
+:root[data-motion=on] #trip .trip-street {
+  position: relative;
+  z-index: 2;
+}
+:root[data-motion=on] #trip .trip-street > .auto { left: 4%; will-change: transform; }
+.trip-stage.is-night :focus-visible { outline-color: var(--sun); }
+.trip-stage.is-night .sky i::before, .trip-stage.is-night .sky i::after { background: #9d8ad6; }
+.trip-stage.is-night .world ~ .auto .car::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 92%;
+  top: 40%;
+  width: 62%;
+  height: 52%;
+  background: linear-gradient(90deg, rgb(255 226 120 / .85), rgb(255 226 120 / 0));
+  clip-path: polygon(0 32%, 100% 0, 100% 100%, 0 50%);
+}
+@media (min-width: 900px) {
+  :root[data-motion=on] #trip { --city: 84px; --road: 92px; --auto: 190px; }
+  :root[data-motion=on] .trip-track { height: 380vh; }
+  :root[data-motion=on] .trip-content { gap: 1.25rem; padding: 1.5rem 64px calc(var(--city) * .6 + 1rem); }
+  :root[data-motion=on] .trip-sun { width: 128px; height: 128px; border-width: 5px; }
+  :root[data-motion=on] .trip-moon { width: 96px; height: 96px; }
+  :root[data-motion=on] #trip .trip-street > .auto { left: 5%; }
+}
+
+/* ---------- auto-rickshaw page wipe ---------- */
+.trip-wipe {
+  position: fixed;
+  z-index: 50;
+  left: 0;
+  top: 50%;
+  width: 112vw;
+  height: min(140px, 24vh);
+  margin-top: calc(min(140px, 24vh) / -2);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  transform: translate3d(-100%, 0, 0);
+  will-change: transform;
+}
+.trip-wipe.is-back { flex-direction: row-reverse; }
+.trip-wipe-bunting {
+  position: relative;
+  flex: 1;
+  height: 44px;
+  margin-right: -12px;
+  background: var(--ink);
+  border-block: 3px solid var(--sun);
+}
+.trip-wipe.is-back .trip-wipe-bunting { margin-right: 0; margin-left: -12px; }
+.trip-wipe-bunting::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 5px;
+  margin-top: -2.5px;
+  background: repeating-linear-gradient(90deg, var(--sun) 0 36px, transparent 36px 66px);
+}
+.trip-wipe-bunting::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 3px);
+  height: 18px;
+  background: var(--fringe-art) 0 0 / auto 100% repeat-x;
+}
+.trip-wipe-auto {
+  position: relative;
+  flex: none;
+  width: clamp(92px, 18vw, 150px);
+}
+.trip-wipe.is-back .trip-wipe-auto { transform: scaleX(-1); }
+.trip-wipe .car { animation: none; }
+.trip-wipe.is-wiping .car { animation: bounce .28s ease-in-out infinite; }
+.trip-wipe.is-wiping span.wheel { animation: spin .28s linear infinite; }
+:root[data-motion=off] .trip-wipe { display: none; }
+
 #asks { background: var(--sky); }
 #languages { color: #fff; background: var(--ink); }
 #privacy { background: var(--rose); }
@@ -1081,3 +1276,12 @@ footer .inner { display: flex; flex-wrap: wrap; align-items: center; justify-con
 #practice:not([data-stage=ready]) .before, #practice:not([data-stage=talk], [data-stage=over]) .during, #practice:not([data-stage=review]) .after, #practice:not([data-stage=talk]) .answer, #practice:not([data-stage=talk], [data-stage=over]) .keys, #practice:is([data-stage=talk], [data-stage=over], [data-stage=wait]) .close, #practice[data-stage=review] #practiceFace { display: none; }
 :root[data-motion=off] :is(.handset, #practiceFace .portrait) { animation: none !important; }
 @media (min-width: 900px) { #practice:popover-open { align-content: center; gap: 1.25rem; } #practice .bar { position: absolute; top: .875rem; left: 50%; translate: -50% 0; width: calc(100% - 2rem); } #practiceFace { width: 9.5rem; } }
+/* the road trip has its own time of day, whatever the clock says */
+:root[data-motion=on] .trip-stage:not(.is-night) .world ~ .auto .car::after { display: none; }
+:root[data-motion=on] .trip-stage:not(.is-night) .sky i::before, :root[data-motion=on] .trip-stage:not(.is-night) .sky i::after { background: #fff; }
+@media (min-width: 900px) {
+  :root[data-motion=on] #trip .stops > li { width: min(100%, 44rem); }
+  :root[data-motion=on] #trip .board { gap: .5rem; padding: 1.5rem 2rem; }
+  :root[data-motion=on] #trip .board h3 { font-size: 2.25rem; }
+  :root[data-motion=on] #trip .board p { font-size: 1.375rem; }
+}
