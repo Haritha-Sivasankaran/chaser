@@ -127,7 +127,7 @@ textarea { min-height: 8rem; resize: none; field-sizing: content; max-height: 24
 .auto svg, .runner svg, .rider svg, .mini svg, .prey svg, .flying svg { display: block; width: 100%; height: auto; overflow: visible; }
 .car { display: block; position: relative; animation: bounce .9s ease-in-out infinite; }
 @keyframes bounce { 30% { transform: translateY(-1.4%) rotate(-.3deg); } 60% { transform: translateY(.4%); } 80% { transform: translateY(-.8%) rotate(.3deg); } }
-.auto span.wheel { position: absolute; top: 67.2%; width: 19.4%; }
+.auto span.wheel, .ride span.wheel { position: absolute; top: 67.2%; width: 19.4%; }
 .world ~ .auto span.wheel, .world ~ .caught span.wheel { animation: spin .8s linear infinite; }
 .world ~ .auto, .world ~ .caught .auto { cursor: pointer; }
 .puffs { position: absolute; left: -2%; bottom: 14%; width: 10%; aspect-ratio: 1; display: none; }
@@ -712,16 +712,43 @@ body[data-view=done], body[data-view=done] #main { background: var(--green); }
 .parked .car { animation: engine .34s ease-in-out infinite; }
 @keyframes engine { 50% { transform: translateY(-.7%); } }
 .dust { position: absolute; background: #fff3d6; border-radius: 50%; pointer-events: none; }
-.passer { position: absolute; left: 0; bottom: calc(var(--road) * .62); pointer-events: none; }
+.passer { position: absolute; left: 0; bottom: calc(var(--road) * .62); }
+.reaching { z-index: 2; pointer-events: none; }
+.car > svg.tiffin { position: absolute; left: 60%; bottom: 93%; width: 11%; transform-origin: 50% 100%; }
+.wiper { position: absolute; left: 76%; bottom: 49%; width: 1.8%; height: 17%; background: var(--ink); border-radius: 9px; transform-origin: 50% 100%; rotate: -14deg; }
+.swirl { display: none; }
+.dizzy .swirl { display: inline; } .dizzy .open { display: none; }
+.swirl path { transform-box: fill-box; transform-origin: 50% 50%; animation: spin .7s linear infinite; }
+.peep { position: absolute; left: 78%; bottom: 78%; padding: .125rem .75rem; color: var(--ink); background: #fff; border: 4px solid var(--ink); border-radius: 999px 999px 999px 4px; font: 800 1.25rem/1.4 var(--display); white-space: nowrap; transform-origin: 0 100%; transform: rotate(-6deg); }
+.cow .peep, .ride .peep { left: 30%; bottom: 100%; }
+.cow .folded, .sits .legs { display: none; } .sits .folded { display: inline; }
+.sits > svg { transform: translateY(20%); }
+.cow .neck { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0); }
+.jaw { transform-box: fill-box; transform-origin: 50% 0; }
+.pupils { transition: transform .22s ease-out; }
+.ride { width: calc(var(--auto) * .62); bottom: calc(var(--road) * .66); }
+.ride .guest { position: absolute; left: 14%; bottom: 40%; width: 34%; }
+.ride .driver { transform: none; }
+.sneak { width: calc(var(--auto) * .42); bottom: calc(var(--road) * .1); }
+.runs svg { animation: jog .2s ease-in-out infinite; }
+.tache { transform-box: fill-box; transform-origin: 50% 50%; }
+.post { width: calc(var(--auto) * .16); bottom: calc(var(--road) * .1); }
+.post svg { transform-origin: 50% 100%; }
+/* the back of an auto, with a painted line, drives home at the end of the page */
+.rear { position: relative; width: min(17rem, 70vw); margin: 2.5rem auto 0; padding: 0; }
+.rear svg { display: block; width: 100%; height: auto; overflow: visible; animation: engine .34s ease-in-out infinite; }
+.rear p { position: absolute; left: 13%; right: 13%; top: 54.500%; height: 17%; display: grid; place-content: center; margin: 0; color: var(--ink); font: 800 1.0625rem/1.15 var(--display); text-align: center; text-wrap: balance; }
+.kite .somebody { position: absolute; left: -40%; top: 92%; width: 180%; transform-origin: 50% 0; animation: swish .5s ease-in-out infinite alternate; }
 .passer svg { display: block; width: 100%; height: auto; overflow: visible; }
-.cow { width: calc(var(--auto) * .58); bottom: calc(var(--road) * .1); }
+.cow { width: calc(var(--auto) * .58); bottom: calc(var(--road) * .3); }
+@media (min-width: 900px) { .cow { width: calc(var(--auto) * .42); bottom: calc(var(--road) * .1); } }
 .cycle { width: calc(var(--auto) * .5); }
 .kite { width: calc(var(--auto) * .2); bottom: calc(var(--road) + var(--city) * 1.3); }
 .passer .leg { transform-box: fill-box; transform-origin: 50% 0; animation: step .8s ease-in-out infinite alternate; }
 .passer .leg.b { animation-direction: alternate-reverse; }
 .passer .nod { transform-box: fill-box; transform-origin: 80% 60%; animation: nod 1.6s ease-in-out infinite alternate; }
 .passer .tail { transform-box: fill-box; transform-origin: 20% 0; animation: swish 1.1s ease-in-out infinite alternate; }
-.passer.cycle .wheel { animation: spin .7s linear infinite; }
+.passer.cycle .wheel, .ride span.wheel { animation: spin .7s linear infinite; }
 .waits .leg { animation-play-state: paused; }
 @keyframes step { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
 @keyframes nod { from { transform: rotate(-3deg); } to { transform: rotate(5deg); } }

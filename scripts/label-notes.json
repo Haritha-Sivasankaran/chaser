@@ -183,5 +183,10 @@
   "guideAgain": "Button that shows the first-visit tips again.",
   "sound": "switch: small sounds such as the horn of the auto; off at first",
   "makeCall": "Button. Opens the phone to call someone.",
-  "sendEmail": "Button. Opens the email app."
+  "sendEmail": "Button. Opens the email app.",
+  "soundHorn": "The noise of an auto-rickshaw horn, in a cartoon bubble.",
+  "soundCow": "The noise a cow makes, in a cartoon bubble.",
+  "signOne": "Painted line on the back of an auto-rickshaw. Not a translation: a natural line in each language.",
+  "signTwo": "Painted line on the back of an auto-rickshaw.",
+  "signThree": "Painted line on the back of an auto-rickshaw."
 }

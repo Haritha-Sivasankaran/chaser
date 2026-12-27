@@ -6,7 +6,7 @@ const wheel = (x) => `<g class="wheel"><circle cx="${x}" cy="190" r="29" fill="$
 
 const drawn = (wheels) => `<svg class="body" viewBox="0 0 330 235" aria-hidden="true"><g stroke="${K}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
 <path d="M42 172V84Q44 28 104 24H206Q238 24 252 62L272 118H298Q314 122 314 146V176H42Z" fill="#17a673"/><path d="M36 82Q42 18 104 16H208Q240 18 254 60L258 74H36Z" fill="#fff"/><path d="M70 84H150V128H70Z" fill="${K}"/><path d="M170 84H240L254 122H214V170H170Z" fill="#fff3d6"/><path d="M226 84H246L262 122H232Z" fill="#8fe0ff"/><path d="M42 140H168" stroke="#ffc21a" stroke-width="9"/>
-<use href="#face" x="150" y="52" width="80" height="80"/><path d="M172 170V124Q174 106 192 106 208 108 210 126L232 134" style="fill:var(--shirt)"/><path d="M170 146H216V172H170Z" fill="#dd1f67"/><path d="M228 132L240 118" stroke-width="7"/><circle cx="306" cy="136" r="8" fill="#fff3d6"/><path d="M50 172H312" stroke-width="8"/>
+<use class="driver" href="#face" x="150" y="52" width="80" height="80"/><path d="M172 170V124Q174 106 192 106 208 108 210 126L232 134" style="fill:var(--shirt)"/><path d="M170 146H216V172H170Z" fill="#dd1f67"/><path d="M228 132L240 118" stroke-width="7"/><circle cx="306" cy="136" r="8" fill="#fff3d6"/><path d="M50 172H312" stroke-width="8"/>
 <g stroke-width="3"><circle cx="66" cy="156" r="7" fill="#dd1f67"/><circle cx="90" cy="156" r="7" fill="#ffc21a"/><circle cx="114" cy="156" r="7" fill="#ff5a36"/><circle cx="138" cy="156" r="7" fill="#ffc21a"/></g>${wheels}</g></svg>`;
 // One picture, for the card of the week.
 export const PICTURE = drawn(wheel(96) + wheel(272));
@@ -59,7 +59,7 @@ export function drawNote(text, { colour = '#fff', legs = true } = {}) {
   const box = document.createElement('div');
   box.innerHTML = `<svg viewBox="0 0 230 210" aria-hidden="true"><g stroke="${K}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
 ${legs ? ['stroke="#fff3d6" stroke-width="15"', ''].map((halo) => `<path ${halo} d="M88 150L64 178 36 170M136 150L160 172 150 200" fill="none"/>`).join('') : ''}<path d="M40 84L14 70M190 86L214 62" fill="none"/><path d="M44 26L186 14 194 142 50 154Z" fill="${colour}"/></g>
-<g fill="${K}"><circle cx="92" cy="106" r="5"/><circle cx="142" cy="102" r="5"/><ellipse cx="119" cy="126" rx="9" ry="8"/></g><g class="writing" fill="${K}" text-anchor="middle" transform="rotate(-4 119 62)"></g></svg>`;
+<g fill="${K}"><g class="open"><circle cx="92" cy="106" r="5"/><circle cx="142" cy="102" r="5"/></g><g class="swirl" fill="none" stroke="${K}" stroke-width="3.500" stroke-linecap="round"><path d="M92 106q4-4 6 1t-6 7-11-7 11-12 15 9"/><path d="M142 102q4-4 6 1t-6 7-11-7 11-12 15 9"/></g><ellipse cx="119" cy="126" rx="9" ry="8"/></g><g class="writing" fill="${K}" text-anchor="middle" transform="rotate(-4 119 62)"></g></svg>`;
   const writing = box.querySelector('.writing');
   lines.forEach((line, i) => {
     const words = document.createElementNS('http://www.w3.org/2000/svg', 'text');
