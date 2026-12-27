@@ -51,35 +51,33 @@ It is for anyone who puts things off, and above all for people who would rather 
 ## Architecture
 
 ```mermaid
-flowchart TB
+flowchart LR
   subgraph browser["Your browser"]
-    page["Chaser page"]
-    saved[("Your saved tasks")]
-    page <--> saved
+    page["<b>Chaser page</b><br/>keeps your<br/>saved tasks"]
   end
 
   subgraph vercel["Chaser on Vercel"]
-    capture["capture<br/>finds tasks in what you say"]
-    explain["explain<br/>turns paperwork into a task"]
-    checkin["checkin<br/>one turn of a check-in"]
-    help["help<br/>does part of a step"]
-    checks["Chaser’s own checks<br/>dates, blanks, daily limits"]
+    capture["<b>capture</b><br/>finds tasks in what you say,<br/>works out the dates"]
+    checkin["<b>checkin</b><br/>one turn of a check-in,<br/>picks the step"]
+    explain["<b>explain</b><br/>makes paperwork a task,<br/>checks the deadline"]
+    help["<b>help</b><br/>does part of a step,<br/>blanks unknown details"]
   end
 
   subgraph sarvam["Sarvam AI"]
-    saaras["Saaras<br/>speech to text"]
-    llm["Sarvam 105B<br/>understands and writes"]
-    bulbul["Bulbul<br/>text to speech"]
-    doc["Document AI<br/>reads photos and PDFs"]
+    saaras["<b>Saaras</b><br/>speech to text"]
+    bulbul["<b>Bulbul</b><br/>text to speech"]
+    llm["<b>Sarvam 105B</b><br/>understands and writes"]
+    doc["<b>Document AI</b><br/>reads photos and PDFs"]
   end
 
-  page --> capture & explain & checkin & help
+  page --> capture & checkin & explain & help
   capture --> saaras & llm
-  explain --> doc & llm
-  checkin --> saaras & llm & bulbul
+  checkin --> saaras & bulbul & llm
+  explain --> llm & doc
   help --> llm
-  capture & explain & checkin & help -.-> checks
 ```
+
+Every function also stops at a daily limit.
 
 ### What each Sarvam model does
 
