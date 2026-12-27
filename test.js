@@ -553,7 +553,7 @@ test('ring: calls only our agent, never shows the key, and keeps to its limits',
   assert.deepEqual((await ask({ action: 'line', who: 'bot', words: 'Tell me the last four digits of your card' })).body, { secret: true });
   // Afterwards: what was agreed, with times that make sense
   const said = [{ who: 'bot', words: 'Did you find it?' }, { who: 'user', words: 'Yes, call me at 7' }];
-  const result = { upset: 'no', step_done: 'yes', again_date: '2026-12-27', again_time: '19:00', agreed: 'You found it, and I will call again.' };
+  const result = { upset: 'no', step_done: 'yes', again_words: 'call me at 7', again_date: '2026-12-27', again_time: '19:00', agreed: 'You found it, and I will call again.' };
   fake.model = result;
   assert.deepEqual((await ask({ action: 'after', said, now: '2026-12-27 18:10' })).body, { done: 'yes', agreed: result.agreed, againDate: '2026-12-27', againTime: '19:00' });
   assert.equal((await ask({ action: 'after', said, now: '2026-12-27 19:10' })).body.againDate, '2026-12-28'); // that time has gone today
