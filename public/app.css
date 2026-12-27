@@ -187,10 +187,10 @@ body[data-view=about] #side { display: none; }
 .track { height: 6px; margin-top: .25rem; background: var(--line); border-radius: 3px; overflow: hidden; }
 .track i { display: block; height: 100%; background: var(--green); border-radius: 3px; transition: width .25s; }
 .steps { list-style: none; margin: 0; padding: 0; }
-.steps label { display: flex; gap: .75rem; min-height: 48px; padding: .625rem 0; font-weight: 400; cursor: pointer; }
+:is(.now, .steps li) > label { display: flex; gap: .75rem; min-height: 48px; padding: .625rem 0; font-weight: 400; cursor: pointer; }
 .now { display: grid; gap: 1rem; padding: 1.25rem; background: var(--straw); border-radius: var(--r-sheet); }
-.now label { gap: 1rem; min-height: 44px; padding: .375rem 0; font: 700 1.625rem/1.25 var(--display); }
-.now input[type=checkbox] { width: 2rem; height: 2rem; }
+.now > label { gap: 1rem; min-height: 44px; padding: .375rem 0; font: 700 1.625rem/1.25 var(--display); }
+.now > label input { width: 2rem; height: 2rem; }
 .now button:not(.main) { background: var(--sheet); }
 .now button:not(.main):hover { background: #fff; }
 .now h3 { margin-top: .25rem; }
@@ -349,7 +349,7 @@ footer .inner { display: flex; flex-wrap: wrap; align-items: center; justify-con
 
 /* Indian scripts have marks above and below the line, and long words */
 :root:not(:lang(en)) { --side: 17.5rem; }
-:root:not(:lang(en)) :is(h1, h2, h3, #band .big, .now label) { line-height: 1.35; overflow-wrap: anywhere; }
+:root:not(:lang(en)) :is(h1, h2, h3, #band .big, .now > label) { line-height: 1.35; overflow-wrap: anywhere; }
 :root:not(:lang(en)) .hero h1 { font-size: clamp(2rem, 4.2vw, 3.25rem); }
 :root:not(:lang(en)) #nav .phone { font-size: .75rem; }
 :root:not(:lang(en)) #top nav a { padding-inline: .5rem; line-height: 1.25; text-align: center; }
