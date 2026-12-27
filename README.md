@@ -1,126 +1,140 @@
 # Chaser
 
-Say what you’ve been putting off, from calling the bank to booking a dentist visit. Chaser breaks it into small steps,
-then checks in with you by voice, in your language, until it is finished.
+Say what you’ve been putting off. Chaser breaks it into small steps, then checks in with you by voice, in your language, until it is finished.
 
 **Try it: https://chaser-henna.vercel.app/**
 
-## What it does
+Chaser is a web app for phones and laptops. There is nothing to install and no account to create. It was made for the Year-End Hackathon and runs on [Sarvam AI](https://www.sarvam.ai/).
 
-1. **Say your tasks:** tell it what you’ve been putting off, in your language, and pick which tasks to keep.
-2. **Or add paperwork:** a photo or PDF of a bill, notice or letter becomes a title, a summary, a deadline, two to five small steps and a draft reply.
-3. **Check in:** it reminds you what needs doing and asks you to do one step now.
-4. **Answer by voice, text or button:** "done" ticks the step, "later" sets a new day, "I'm stuck" gives you a smaller step.
-5. **Do part of it for me:** it drafts the message, plans the phone call or lists what to gather, and leaves blanks for anything it doesn't know. You send it yourself.
-6. **Stay with me:** a 5, 10 or 25 minute timer keeps one step on screen, then Chaser asks how it went. Time running out never ticks a step.
-7. **Quick starts and Pick one for me:** tap an everyday task such as "Pay a bill", or let Chaser choose one of yours and say why.
-8. **Small wins:** see how many steps you finished today and over the last seven days.
-9. **Your language:** the whole app, not only the voice, works in ten languages. Change it from any main screen.
+## What it is for
 
-## Set up Chaser
+Most tasks people put off are small: calling the bank, booking a doctor’s visit, renewing a document, replying to someone, cleaning one corner. They wait because starting is hard, not because the work is.
 
-You need [Git](https://git-scm.com) and [Node.js](https://nodejs.org) 22.9 or newer. To check, run `node --version`. There is nothing else to install.
+Chaser helps with all three parts:
 
-**1. Download Chaser**
+- **Starting:** it turns a vague task into a first step that is meant to take under two minutes.
+- **Doing:** it drafts the message or plans the call, and keeps you company with a timer.
+- **Finishing:** it asks how the step went, then gives you the next one.
 
-```sh
-git clone https://github.com/Haritha-Sivasankaran/chaser.git
-cd chaser
+It is for anyone who puts things off, and above all for people who would rather speak than type, in an Indian language.
+
+## How to use it
+
+1. Open [Chaser](https://chaser-henna.vercel.app/) in your browser and choose your language.
+2. Select **Say your tasks**, allow the microphone and say what you’ve been putting off. You can type it instead.
+3. Look over the tasks Chaser found, change anything that is wrong, and add the ones you want.
+4. Open **Today** and do the one step it shows.
+5. Select **Check in** and tell Chaser how it went.
+
+## What works today
+
+| Feature | What it does |
+|---|---|
+| Say your tasks | Turns what you say or type into tasks with small steps. Nothing is saved until you add it. |
+| Quick starts | Everyday tasks to tap when you don’t know where to begin |
+| Add paperwork | Turns a photo or PDF of a bill, notice or letter into a task with a summary, a deadline, steps and a draft reply |
+| Pick one for me | Chooses one of your tasks and says why. “Not this one” gives you another. |
+| Do part of it for me | Drafts a message, plans a phone call or lists what to gather. You send it yourself. |
+| Stay with me | Keeps one step on screen with a 5, 10 or 25 minute timer, then asks how it went |
+| Voice check-in | Speaks to you and understands “done”, “later” and “I’m stuck”, by voice, text or button |
+| Small wins | Shows the steps you finished today and over the last seven days |
+| Ten languages | English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati and Punjabi, for the whole app and the voice |
+
+## Design
+
+- **One step at a time.** Today shows a single step, not a long list.
+- **Tasks look like sticky notes.** They are familiar, small and easy to finish with.
+- **Voice first, never voice only.** Everything you can say, you can also type or tap.
+- **No guilt.** There are no broken streaks and no scolding. “Later” is a fine answer.
+- **You stay in control.** Chaser suggests and you decide what to save, change, send or delete.
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph browser["Your browser"]
+    page["Chaser page"]
+    saved[("Your saved tasks")]
+    page <--> saved
+  end
+
+  subgraph vercel["Chaser on Vercel"]
+    capture["capture<br/>finds tasks in what you say"]
+    explain["explain<br/>turns paperwork into a task"]
+    checkin["checkin<br/>one turn of a check-in"]
+    help["help<br/>does part of a step"]
+    checks["Chaser’s own checks<br/>dates, blanks, daily limits"]
+  end
+
+  subgraph sarvam["Sarvam AI"]
+    saaras["Saaras<br/>speech to text"]
+    llm["Sarvam 105B<br/>understands and writes"]
+    bulbul["Bulbul<br/>text to speech"]
+    doc["Document AI<br/>reads photos and PDFs"]
+  end
+
+  page --> capture & explain & checkin & help
+  capture --> saaras & llm
+  explain --> doc & llm
+  checkin --> saaras & llm & bulbul
+  help --> llm
+  capture & explain & checkin & help -.-> checks
 ```
 
-**2. Create the settings file**
+### What each Sarvam model does
 
-Mac or Linux:
+| Model | Its job in Chaser |
+|---|---|
+| Saaras v4 | Turns spoken tasks and answers into text |
+| Sarvam 105B | Finds the tasks, plans the steps, understands answers and drafts messages |
+| Bulbul v3 | Speaks the check-in |
+| Document AI | Reads the text in a photo or PDF |
+| Sarvam Translate | Helped translate the app’s own words, once, before release |
 
-```sh
-cp .env.example .env
-```
+### One check-in, from start to finish
 
-Windows:
+1. You select **Check in**. The page sends that task to `checkin`.
+2. Chaser’s code picks the first unfinished step. Sarvam 105B writes one or two short sentences about it, and Bulbul speaks them.
+3. You answer aloud. Saaras turns your answer into text.
+4. Sarvam 105B decides what you meant: step done, whole task done, later, stuck or something else.
+5. Chaser checks the result. If it only heard its own question repeated, the step stays open. “Later” is never earlier than tomorrow.
+6. The page ticks the step, sets the new day or offers a smaller step, and Bulbul speaks the reply.
 
-```bat
-copy .env.example .env
-```
+If the voice fails, the words are still on screen and the check-in carries on.
 
-Open `.env` and put your Sarvam API key after `SARVAM_API_KEY=`. Leave the other line empty.
+### The choices behind it
 
-**3. Start it**
+- **The model understands and the code decides.** For spoken tasks, the model only names the day you said, such as “next Friday”. The code works out the date, and drops it if you never said those words.
+- **Unknown details become blanks.** In a draft, any number of three or more digits, email address or link that isn’t in your task becomes a blank for you to fill.
+- **Time never ticks a step.** A step is finished only when you say so, tick it or send its email.
+- **Incomplete answers get one retry.** If the model’s reply is cut off or the wrong shape, Chaser asks once more, then tells you.
+- **No framework and no packages.** Chaser is plain HTML, CSS and JavaScript, so it stays small and easy to read.
 
-```sh
-npm start
-```
+### Where things are
 
-**4. Open Chaser**
-
-Go to http://localhost:3000 in Chrome, choose **Say your tasks**, and allow the microphone. You can also type.
-
-To stop Chaser, press Ctrl+C in the terminal.
-
-### If something goes wrong
-
-- **"SARVAM_API_KEY is not set":** add the key to `.env`, save it, and start Chaser again.
-- **"running scripts is disabled on this system":** Windows PowerShell is blocking npm. Type `npm.cmd start` instead, or use Command Prompt.
-- **"address already in use":** another program is using port 3000. Start Chaser on port 4000 and open http://localhost:4000 instead.
-
-  Mac or Linux:
-
-  ```sh
-  PORT=4000 npm start
-  ```
-
-  Windows PowerShell:
-
-  ```powershell
-  $env:PORT = 4000; npm start
-  ```
-
-  Windows Command Prompt:
-
-  ```bat
-  set "PORT=4000" && npm start
-  ```
-
-- **The microphone is blocked:** allow it in the browser's site settings for this page, or type your tasks instead.
-
-`npm test` runs the tests and needs no key.
-
-## Send an email reply
-
-This part is off until you add a Gmail client ID, and it is off on the public link. Without it, you can still copy the reply.
-
-Open **Review email reply** on a task with a draft. Check the recipient, subject and message. Chaser suggests an address when it finds just one distinct address in the document. You can enter or replace the address yourself.
-
-Connect Gmail, then use **Send reply** to review the recipient and confirm. You can also use **Read it aloud** to listen to the message in the document language. For voice approval, select **Approve by voice**, say **“Send it”** in English and stop recording. Chaser marks the email step complete when Gmail returns a message ID.
-
-### Gmail setup
-
-1. Enable the Gmail API in your Google Cloud project and configure the OAuth consent screen. If the OAuth app is in Testing, add the sending account as a test user.
-2. Create a **Web application** OAuth client. Add `http://localhost:3000` for local development and your deployment origin for Vercel under **Authorized JavaScript origins**.
-3. Set `GMAIL_CLIENT_ID` in your local `.env` file or in Vercel and restart or redeploy Chaser. Use the OAuth client ID. [Google OAuth setup](https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid)
-
-## Sarvam products used
-
-| Product | What it does here | Code |
-|---|---|---|
-| Document AI | Reads the photo or PDF | `api/explain.js` |
-| Sarvam 105B | Finds your tasks, plans the steps, understands answers, drafts messages | `lib/sarvam.js` |
-| Saaras | Turns spoken tasks and answers into text | `lib/sarvam.js` |
-| Bulbul | Speaks the check-in and reads drafts aloud | `lib/sarvam.js` |
-| Sarvam Translate | Translated the app's words, once, before release | `scripts/translate.mjs` |
-
-Languages offered: English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati and Punjabi.
-
-The app's own words are in `public/strings`, one file per language. Chaser follows the browser's language on a first visit, and there is a picker in the header.
-They were translated once with Sarvam Translate and Sarvam 105B, then corrected, so visitors use no credits for them. No native speaker has checked them yet.
-After changing `en.json`, delete the changed keys from the other files and run `node --env-file=.env scripts/translate.mjs hi ta te kn ml mr bn gu pa`.
-
-## Deploy
-
-1. Import the repo into Vercel and set `SARVAM_API_KEY` as an environment variable.
-2. In the Vercel project's Firewall, add a rate limit rule for paths starting with `/api/`: 30 requests per IP address every 10 minutes.
-
-Anyone with the link can use your Sarvam credits, so Chaser also stops after 60 documents and 400 voice turns a day on each server instance. It refuses PDFs that list more than 5 pages. Change the daily limits with `DAILY_DOCUMENTS` and `DAILY_TALKS`.
+| Folder | What is in it |
+|---|---|
+| `public/` | The page, its styles and the app’s words in ten languages |
+| `api/` | The functions the page calls |
+| `lib/` | Shared code for Sarvam, dates and daily limits |
+| `scripts/` | The translation script used before release |
 
 ## Privacy
 
-Documents, recordings and task details are sent to Sarvam for processing. The audio preview also sends the reply body to Sarvam. Tasks are saved only in your browser. Chaser requests Gmail’s send-only permission and keeps the short-lived access token in page memory. The confirmed email goes directly from the browser to Gmail.
+Your tasks are saved only in your browser. The words, recordings and documents you give Chaser, and the task you are working on, go to Sarvam AI to be processed.
+
+## What we are building now
+
+- Testing on real phones, with real voices and accents.
+- Asking native speakers to check the translations, because none has checked them yet.
+- Sending an email reply with Gmail after you confirm it. This is built, but turned off on the public link, where you can copy the reply instead.
+
+## What we want to add next
+
+These are plans. None of them works yet.
+
+- Reminders when Chaser is closed
+- The same tasks on more than one device
+- Repeating tasks, such as a monthly bill
+- A friend or family member who helps you follow through
+- Check-ins through a messaging app
