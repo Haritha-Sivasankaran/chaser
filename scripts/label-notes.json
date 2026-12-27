@@ -181,5 +181,7 @@
   "guideSkip": "Button: close the tips.",
   "guideDone": "Button that closes the last tip.",
   "guideAgain": "Button that shows the first-visit tips again.",
-  "sound": "switch: small sounds such as the horn of the auto; off at first"
+  "sound": "switch: small sounds such as the horn of the auto; off at first",
+  "makeCall": "Button. Opens the phone to call someone.",
+  "sendEmail": "Button. Opens the email app."
 }

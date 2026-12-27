@@ -13,7 +13,7 @@ const english = JSON.parse(await readFile(at('en')));
 const notes = JSON.parse(await readFile(new URL('label-notes.json', import.meta.url)));
 
 // Names and gaps that must come back unchanged.
-export const KEEP = /\{\w+\}|“Send it”|Gmail Sent|Chaser|Sarvam AI|Sarvam 105B|Sarvam|Gmail|JPEG|PNG|PDF|MB/g;
+export const KEEP = /\{\w+\}|“Send it”|Gmail Sent|WhatsApp|Chaser|Sarvam AI|Sarvam 105B|Sarvam|Gmail|JPEG|PNG|PDF|MB/g;
 export const kept = (text) => (text.match(KEEP) || []).sort().join('|');
 const SCRIPTS = { hi: 'Devanagari', mr: 'Devanagari', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam', bn: 'Bengali', gu: 'Gujarati', pa: 'Gurmukhi' };
 // Right names and gaps, and really in the language's own script rather than copied English.

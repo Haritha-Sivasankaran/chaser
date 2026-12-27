@@ -79,7 +79,7 @@ test('explain: reads blocks in order and returns a task', async () => {
   fake.model = { title: 'Bill', summary: 's', steps: ['a', 'b'], deadline: '2027-01-05', draft_reply: '', reply_subject: '' };
   const res = await post(explain, upload);
   assert.equal(res.code, 200);
-  assert.deepEqual(res.body, { ...fake.model, reply_to: '' });
+  assert.deepEqual(res.body, { ...fake.model, reply_to: '', number_lines: '' });
   assert.match(JSON.parse(calls.at(-1).body).messages[1].content, /first\nsecond/);
 });
 
@@ -487,7 +487,7 @@ test('every language has the same words, names and gaps as English', async () =>
     if (file !== 'en.json') assert.ok(strings.stepsDone.indexOf('{total}') < strings.stepsDone.indexOf('{done}'), `${file} says "of 5, 2 done"`);
   }
   // Every key the page asks for exists, and none is left over.
-  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs') + await read('./public/journey.mjs') + await read('./public/recap.mjs') + await read('./public/guide.mjs') + await read('./public/alive.mjs') + await read('./public/opening.mjs');
+  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs') + await read('./public/journey.mjs') + await read('./public/recap.mjs') + await read('./public/guide.mjs') + await read('./public/alive.mjs') + await read('./public/opening.mjs') + await read('./public/reach.mjs');
   const asked = [...page.matchAll(/data-t(?:-\w+)?="(\w+)"|\bt\('(\w+)'/g)].map((m) => m[1] || m[2]);
   assert.deepEqual([...new Set(asked)].filter((key) => !english[key]), []);
   assert.deepEqual(Object.keys(english).filter((key) => !new RegExp(`['"]${key}['"]`).test(page) && !key.startsWith('err')), []);
@@ -691,4 +691,46 @@ test('draft: dictation is returned to be checked, and bad input never reaches Sa
   assert.equal((await post(draft, { action: 'dictate', language: 'ta-IN', ...audio })).code, 429);
   delete process.env.DAILY_TALKS;
   assert.equal(calls.length, 0);
+});
+
+test('phone numbers as people in India write them', async () => {
+  const { findEmail, findPhone, readPhone } = await import('./public/reach.mjs');
+  const is = (written, kind, dial, whatsapp) => assert.deepEqual(readPhone(written), kind && { kind, dial, ...(whatsapp && { whatsapp }) }, written);
+  for (const same of ['9876543210', '98765 43210', '+91 98765-43210', '+919876543210', '919876543210', '09876543210', '0091 9876543210', '९८७६५४३२१०', '௯௮௭௬௫௪௩௨௧௦']) is(same, 'mobile', '+919876543210', '919876543210');
+  is('044-2345 6789', 'landline', '+914423456789');
+  is('080 2345 6789', 'landline', '+918023456789');
+  is('+91 80 2345 6789', 'landline', '+918023456789');
+  is('0821-2345678', 'landline', '+918212345678');
+  is('1800 123 4567', 'free', '18001234567');
+  is('1800-425-425', 'free', '1800425425');
+  is('1860 500 5555', 'free', '18605005555');
+  is('1912', 'short', '1912');
+  is('+1 415 555 0132', 'abroad', '+14155550132', '14155550132');
+  for (const wrong of ['', '98765', '12', '98765432101234', 'call me', '0000000000']) assert.equal(readPhone(wrong), null, wrong);
+  assert.equal(findPhone('Call the plumber on 98765 43210 by 2026-12-31 for ₹1,840'), '98765 43210');
+  assert.equal(findPhone('Consumer number 9876543210, due 31/12/2026'), '');
+  assert.equal(findPhone('Mobile 9876543210\nHelpline 1800 425 4250'), '1800 425 4250');
+  assert.equal(findPhone('Ravi 9876543210, Meena 9123456780'), ''); // which one is not for us to guess
+  assert.equal(findEmail('Write to Office@school.example.'), 'office@school.example');
+  assert.equal(findEmail('a@b.in or c@d.in'), '');
+});
+
+test('links for WhatsApp, email and calls carry every character', async () => {
+  const { callLink, emailLink, readPhone, whatsappLink } = await import('./public/reach.mjs');
+  const text = 'வணக்கம் & नमस्ते?\n#1: 100% + “हाँ” 🙏';
+  const link = new URL(whatsappLink(text, readPhone('98765 43210')));
+  assert.equal(link.origin + link.pathname, 'https://wa.me/919876543210');
+  assert.equal(link.searchParams.get('text'), text);
+  assert.equal(new URL(whatsappLink(text, null)).pathname, '/');
+  assert.equal(new URL(whatsappLink(text, readPhone('044-23456789'))).pathname, '/'); // a landline has no WhatsApp
+  const long = 'क'.repeat(2000);
+  assert.equal(new URL(whatsappLink(long, null)).searchParams.get('text'), long);
+  assert.equal(callLink(readPhone('1800 425 4250')), 'tel:18004254250');
+  const mail = emailLink({ to: 'a+b@school.example', subject: 'फ़ीस & more', text }, 30000);
+  assert.ok(mail.link.startsWith('mailto:a%2Bb@school.example?subject='));
+  const parts = Object.fromEntries(mail.link.split('?')[1].split('&').map((x) => x.split('=').map(decodeURIComponent)));
+  assert.deepEqual(parts, { subject: 'फ़ीस & more', body: text.replace('\n', '\r\n') });
+  const cut = emailLink({ to: '', subject: 'x', text: long }, 1900);
+  assert.deepEqual([cut.cut, cut.link], [true, 'mailto:?subject=x']);
+  assert.doesNotThrow(() => whatsappLink('cut \ud83d', null));
 });

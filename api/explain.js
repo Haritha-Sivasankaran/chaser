@@ -71,5 +71,7 @@ export default endpoint(async ({ data, type, docLanguage, language }, { pollMs =
     .filter((candidate) => /^[a-z0-9_%+-]+(?:\.[a-z0-9_%+-]+)*@[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?)+$/i.test(candidate));
   const distinct = new Map(addresses.map((address) => [address.toLowerCase(), address]));
   task.reply_to = task.draft_reply && distinct.size === 1 ? addresses[0] : '';
+  // The lines that hold a long number. The page looks for the office's phone number in them.
+  task.number_lines = documentText.split('\n').filter((line) => (line.match(/\p{Nd}/gu) || []).length >= 10).join('\n').slice(0, 1500);
   return task;
 });

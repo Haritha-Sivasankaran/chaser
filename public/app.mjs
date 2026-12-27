@@ -7,6 +7,7 @@ import { AUTO, WORLD, catchNote, drawNote, drive, finale, keepUp, onResize, plac
 import { drawSky, openHome } from './opening.mjs';
 import { lipSync, react, retell, setUpMotion } from './alive.mjs';
 import { endGuide, guiding, startGuide } from './guide.mjs';
+import { callLink, emailLink, findEmail, findPhone, fly, follow, isEmail, readPhone, whatsappLink } from './reach.mjs';
 import { openRecap, setUpRecap } from './recap.mjs';
 import { stampArt, drawJourney, drawStamp } from './journey.mjs';
 import { lastSevenDays, loadState, pickTask, stampTrips, tick, weekOf } from './tasks.mjs';
@@ -121,6 +122,68 @@ function markReplySent(task, messageId) {
   update(task);
 }
 
+/* ---------- send it from your own app ---------- */
+
+// Buttons that open the person's own app with the draft filled in. Chaser cannot see what happens there, so it asks.
+function sendRow(task, { kind, box, subject, email, opened, onYes }) {
+  const facts = [task.title, task.summary, ...task.steps.map((s) => s.text)].join('\n');
+  const contact = task.contact ??= { phone: findPhone(facts), email: task.replyTo || findEmail(facts) };
+  const status = el('p', { className: 'status' });
+  status.setAttribute('role', 'status');
+  const phone = el('input', { type: 'tel', name: 'phone', value: contact.phone, maxLength: 24, autocomplete: 'off' });
+  phone.addEventListener('input', () => { contact.phone = phone.value; save(); });
+  const address = email || el('input', { type: 'email', name: 'email', value: contact.email, maxLength: 254, autocomplete: 'off' });
+  if (!email) address.addEventListener('input', () => { contact.email = address.value; save(); });
+  const call = kind === 'call';
+
+  const asked = el('div', { className: 'stack asked', hidden: !opened.at }, el('p', {}, el('strong', { textContent: t(call ? 'askCall' : 'askMessage'), tabIndex: -1 })),
+    el('div', { className: 'row' }, button(t('yes'), () => { delete opened.at; onYes(); }, { className: 'main' }),
+      button(t('notYet'), () => { delete opened.at; save(); asked.hidden = true; })));
+  const ask = () => { opened.at = Date.now(); save(); asked.hidden = false; };
+
+  const stop = (text, field) => { status.textContent = text; field?.focus(); };
+  const go = async (from, link, note = '') => {
+    if (row.classList.contains('going')) return;
+    row.classList.add('going'); // a second tap must not open it twice
+    status.textContent = note;
+    if (!still()) await fly(box, from);
+    follow(link);
+    ask();
+    setTimeout(() => row.classList.remove('going'), 600);
+  };
+  const ready = () => {
+    if (!box.value.trim()) return stop(t('errSubject'), box);
+    if (blanksIn(box.value).length) return stop(t('fillFirst'));
+    return true;
+  };
+  const written = () => (phone.value.trim() ? readPhone(phone.value) : null);
+  const whatsapp = button(t('sendWhatsapp'), () => {
+    if (!ready()) return;
+    const number = written();
+    if (phone.value.trim() && !number) return stop(t('badPhone'), phone);
+    go(whatsapp, whatsappLink(box.value, number), number?.whatsapp ? '' : t('pickInWhatsapp'));
+  }, { iconName: 'chat' });
+  const mail = button(t('sendEmail'), () => {
+    if (!ready()) return;
+    const to = address.value.trim();
+    if (to && !isEmail(to)) return stop(t('errRecipient'), address);
+    const { link, cut } = emailLink({ to, subject: subject(), text: box.value });
+    if (cut) navigator.clipboard?.writeText(box.value).catch(() => {});
+    go(mail, link, cut ? t('longCopied') : '');
+  }, { iconName: 'mail' });
+  const ring = button(t('makeCall'), () => {
+    if (!phone.value.trim()) return stop(t('needPhone'), phone);
+    const number = written();
+    if (!number) return stop(t('badPhone'), phone);
+    go(ring, callLink(number), t('callFromPhone', { number: phone.value.trim() }));
+  }, { iconName: 'phone' });
+  (call ? ring : whatsapp).classList.add('main');
+  const row = el('div', { className: 'row sending' }, ...(call ? [ring] : [whatsapp, mail, ring]));
+  return el('section', { className: 'reach' }, el('h3', { textContent: t(call ? 'callTitle' : 'sendTitle') }),
+    el('div', { className: 'whom' }, el('label', {}, t('theirPhone'), phone), ...(call || email ? [] : [el('label', {}, t('theirEmail'), address)])),
+    row, el('p', { className: 'small', textContent: t(call ? 'callNote' : 'sendNote') }), status, asked);
+}
+
 /* ---------- email reply ---------- */
 
 function replyEditor(task) {
@@ -151,12 +214,16 @@ function replyEditor(task) {
   const approve = el('button', { type: 'button', textContent: t('approveVoice'), disabled: true });
   const heard = el('p', { className: 'status' });
   heard.setAttribute('role', 'status');
-  form.append(el('div', { className: 'row' }, connect, read, approve, send), status, heard);
+  const gmailRow = el('div', { className: 'row', hidden: true }, connect, approve, send);
+  form.append(sendRow(task, { kind: 'message', box: message, email: to, subject: () => subject.value.trim(), opened: task.replyOpened ??= {}, onYes: () => {
+    const step = task.steps.find((s) => s.kind === 'email_reply' && !s.done);
+    if (step) tick(state, step, true, today());
+    task.done = task.steps.every((s) => s.done);
+    update(task);
+  } }), el('div', { className: 'row' }, read), gmailRow, status, heard);
   gmailReady.then((clientId) => {
-    if (!clientId) {
-      status.textContent = t('gmailOff');
-      return;
-    }
+    if (!clientId) return; // sending from their own app always works
+    gmailRow.hidden = false;
     connect.disabled = send.disabled = approve.disabled = false;
     connect.addEventListener('click', () => connectGmail(clientId, status, connect));
   });
@@ -285,7 +352,7 @@ async function writeHelp(task, language) {
   helping = null;
   redraw();
   if (!showing('task', task) || !$('help')) return;
-  $('help').querySelector('.error').textContent = problem;
+  $('help').querySelector('.error:last-child').textContent = problem;
   (problem ? document.querySelector('#task .helpers button') : $('help').querySelector('h2'))?.focus();
 }
 
@@ -324,13 +391,15 @@ function helpBox(task) {
     save();
   });
 
-  const asked = el('div', { className: 'stack', hidden: true }, el('p', {}, el('strong', { textContent: t(HELP_ASK[help.kind]) })),
-    el('div', { className: 'row' }, button(t('yes'), () => {
-      tick(state, step, true, today());
-      task.done = task.steps.every((s) => s.done);
-      update(task);
-      if (showing('task', task)) $('taskBody').querySelector('h1').focus();
-    }, { className: 'main' }), button(t('notYet'), () => { asked.hidden = true; })));
+  const finish = () => {
+    tick(state, step, true, today());
+    task.done = task.steps.every((s) => s.done);
+    update(task);
+    if (showing('task', task)) $('taskBody').querySelector('h1').focus();
+  };
+  const reach = help.kind === 'checklist' ? null : sendRow(task, { kind: help.kind, box, subject: () => help.title, opened: help, onYes: finish });
+  const asked = reach?.querySelector('.asked') || el('div', { className: 'stack', hidden: true }, el('p', {}, el('strong', { textContent: t(HELP_ASK[help.kind]) })),
+    el('div', { className: 'row' }, button(t('yes'), finish, { className: 'main' }), button(t('notYet'), () => { asked.hidden = true; })));
   const ask = () => { asked.hidden = false; };
 
   const actions = el('div', { className: 'row tools' }, button(t('copy'), async () => {
@@ -372,7 +441,7 @@ function helpBox(task) {
   }, { iconName: 'sound' });
   actions.append(read);
   if (help.kind === 'message' && !task.replySentId) {
-    actions.append(button(t('sendByEmail'), () => {
+    const gmail = button(t('sendByEmail'), () => {
       if (blanksIn(box.value).length) {
         status.textContent = t('fillFirst');
         return;
@@ -387,7 +456,10 @@ function helpBox(task) {
       const reply = $('taskBody').querySelector('.reply');
       reply.open = true;
       reply.querySelector('[name=to]').focus();
-    }));
+    }, { iconName: 'mail' });
+    gmail.hidden = true;
+    gmailReady.then((clientId) => { gmail.hidden = !clientId; });
+    actions.append(gmail);
   }
 
   // Speech is tidied and shown first. The draft changes only when one of these buttons is tapped.
@@ -463,7 +535,7 @@ function helpBox(task) {
     writeHelp(task, picker.value);
   });
   return el('section', { id: 'help', className: 'help' }, el('h2', { textContent: help.title, tabIndex: -1 }),
-    el('label', {}, t('checkEdit'), box), blanks, say, said, actions, status, asked,
+    el('label', {}, t('checkEdit'), box), blanks, say, said, ...(reach ? [reach] : []), actions, status, ...(reach ? [] : [asked]),
     el('h3', { textContent: t('otherLanguage') }), chooser,
     el('div', { className: 'row tools' }, toOther, ...(swap ? [swap] : []), again), error);
 }
@@ -1003,6 +1075,7 @@ $('addForm').addEventListener('submit', async (e) => {
     if (read.draft_reply) taskSteps.push({ text: t('sendEmailStep'), kind: 'email_reply', done: false });
     const task = { id: crypto.randomUUID(), title: read.title, summary: read.summary, deadline: read.deadline,
       draftReply: read.draft_reply, ...(read.draft_reply && { replyTo: read.reply_to, replySubject: read.reply_subject || read.title, replyLanguage: docLanguage }),
+      contact: { phone: findPhone(read.number_lines || '') || findPhone(read.summary), email: read.reply_to || '' },
       steps: taskSteps, remindOn: '', done: false, added: Date.now() };
     state.tasks.push(task);
     justAdded.add(task.id);
