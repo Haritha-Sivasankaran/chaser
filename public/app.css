@@ -275,7 +275,7 @@ button.plain { background: none; border-color: transparent; }
 .which { display: grid; justify-items: start; gap: .25rem; max-width: 40rem; margin-top: .25rem; font-weight: 700; }
 .which:empty { display: none; }
 .facts { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .75rem; font-size: 1.0625rem; font-weight: 700; }
-.facts .due { padding: 0 .625rem; background: #fff; border-radius: 8px; }
+.facts .due { padding: 0 .625rem; color: var(--ink); background: #fff; border-radius: 8px; }
 .which a { padding-block: .625rem; margin-block: -.5rem; text-underline-offset: .2em; text-decoration-thickness: 2px; }
 .which a:hover { text-decoration-thickness: 4px; }
 .plan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; padding: 1rem 1rem 2.5rem; }
@@ -404,8 +404,8 @@ body[data-view=finished] #main, body[data-view=finished] #nothingOpen, body[data
 #recapOpen { width: 100%; max-width: 26rem; }
 #journey .far { margin-block: .25rem 1rem; font-weight: 700; }
 #journey .map { position: relative; max-width: 42rem; margin-inline: 1.25rem; }
-#journey ol { position: relative; display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); grid-auto-rows: 9rem; margin: 0; padding: 0; list-style: none; }
-#journey li { position: relative; display: flex; flex-direction: column; align-items: center; }
+#journey .map ol { position: relative; display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); grid-auto-rows: 9rem; margin: 0; padding: 0; list-style: none; }
+#journey .map li { position: relative; display: flex; flex-direction: column; align-items: center; }
 .cityStamp { display: block; width: 5.25rem; height: 5.25rem; }
 /* the road is 62% of the way down each row, and the name is under it */
 #journey .name { position: absolute; top: calc(62% + 1.125rem); padding-inline: .125rem; font: 800 1.0625rem/1.1 var(--display); text-align: center; }
@@ -419,7 +419,7 @@ body[data-view=finished] #main, body[data-view=finished] #nothingOpen, body[data
 .track .dashes { stroke: var(--sun); stroke-width: 3px; stroke-dasharray: 12 12; }
 #journey .auto { position: absolute; z-index: 1; width: 4.25rem; transform: translate(-50%, -82%); }
 @media (max-width: 899px) { #journey { order: -1; } }
-@media (min-width: 900px) { #journey { align-content: center; display: grid; min-height: calc(100vh - var(--bar)); padding: 2rem; } #journey > * { width: 100%; } #journey h1 { font-size: 2.5rem; } #journey ol { grid-auto-rows: 10.5rem; } .cityStamp { width: 6.25rem; height: 6.25rem; } #journey .auto { width: 5.5rem; } #journey .map { width: calc(100% - 4rem); margin-inline: auto; } }
+@media (min-width: 900px) { #journey { align-content: center; display: grid; min-height: calc(100vh - var(--bar)); padding: 2rem; } #journey > * { width: 100%; } #journey h1 { font-size: 2.5rem; } #journey .map ol { grid-auto-rows: 10.5rem; } .cityStamp { width: 6.25rem; height: 6.25rem; } #journey .auto { width: 5.5rem; } #journey .map { width: calc(100% - 4rem); margin-inline: auto; } }
 #doneStamp { display: flex; align-items: center; gap: 1rem; width: min(100%, 30rem); padding: .75rem 1rem; text-decoration: none; background: var(--mint); border-radius: var(--r-ticket); }
 #doneStamp .cityStamp { width: 5rem; height: 5rem; }
 #doneStamp strong { display: block; font: 800 1.375rem/1.2 var(--display); }
