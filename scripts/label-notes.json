@@ -130,5 +130,15 @@
   "notThis": "button: choose a different task",
   "winsTitle": "heading: small successes",
   "exReply": "what a person answers when asked to take the bill out",
-  "askTitle": "heading: the app asks by voice and the person answers"
+  "askTitle": "heading: the app asks by voice and the person answers",
+  "sayYourWay": "button: speak a new version of the draft",
+  "heardDraft": "above the tidied text of what the person said",
+  "useThis": "button: replace the draft with what they said",
+  "addEnd": "button: add what they said to the end of the draft",
+  "leaveOut": "button: throw away what they said",
+  "otherLanguage": "heading above a language list for the draft",
+  "translateDraft": "button",
+  "translating": "while the draft is being translated",
+  "showOriginal": "button: go back to the draft before translation",
+  "showTranslation": "button: go to the translated draft"
 }

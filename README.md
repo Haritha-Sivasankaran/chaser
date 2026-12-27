@@ -61,20 +61,24 @@ flowchart LR
     checkin["<b>checkin</b><br/>one turn of a check-in,<br/>picks the step"]
     explain["<b>explain</b><br/>makes paperwork a task,<br/>checks the deadline"]
     help["<b>help</b><br/>does part of a step,<br/>blanks unknown details"]
+    draft["<b>draft</b><br/>translates or dictates<br/>that draft"]
   end
 
   subgraph sarvam["Sarvam AI"]
     saaras["<b>Saaras</b><br/>speech to text"]
     bulbul["<b>Bulbul</b><br/>text to speech"]
+    prism["<b>Prism</b><br/>decides what<br/>an answer means"]
     llm["<b>Sarvam 105B</b><br/>understands and writes"]
+    words["<b>Translate, Dictate</b><br/>change a draft"]
     doc["<b>Document AI</b><br/>reads photos and PDFs"]
   end
 
-  page --> capture & checkin & explain & help
+  page --> capture & checkin & explain & help & draft
   capture --> saaras & llm
-  checkin --> saaras & bulbul & llm
+  checkin --> saaras & prism & llm & bulbul
   explain --> llm & doc
   help --> llm
+  draft --> words
 ```
 
 Every function also stops at a daily limit.
@@ -84,18 +88,21 @@ Every function also stops at a daily limit.
 | Model | Its job in Chaser |
 |---|---|
 | Saaras v4 | Turns spoken tasks and answers into text |
-| Sarvam 105B | Finds the tasks, plans the steps, understands answers and drafts messages |
+| Sarvam Prism | Decides what your answer in a check-in means, and how likely it is to be right |
+| Sarvam 105B | Finds the tasks, plans the steps, writes the replies and drafts messages |
 | Bulbul v3 | Speaks the check-in |
 | Document AI | Reads the text in a photo or PDF |
-| Sarvam Translate | Helped translate the app’s own words, once, before release |
+| Sarvam Translate | Puts a draft into another language. It also helped translate the app’s own words before release |
+| Dictate | Turns loose speech into a tidy draft, without the “um”s |
+| Gemma 4, on Sarvam’s Token Factory | Steps in if Sarvam 105B is down or gives nothing usable twice |
 
 ### One check-in, from start to finish
 
 1. You select **Check in**. The page sends that task to `checkin`.
 2. Chaser’s code picks the first unfinished step. Sarvam 105B writes one or two short sentences about it, and Bulbul speaks them.
 3. You answer aloud. Saaras turns your answer into text.
-4. Sarvam 105B decides what you meant: step done, whole task done, later, stuck or something else.
-5. Chaser checks the result. If it only heard its own question repeated, the step stays open. “Later” is never earlier than tomorrow.
+4. If Chaser only heard its own question repeated, the step stays open. Otherwise Prism decides what you meant: step done, whole task done, later, stuck or something else.
+5. A step is ticked only if Prism is at least 85% sure it is finished. Below that, Chaser asks again. Sarvam 105B then writes the reply. “Later” is never earlier than tomorrow.
 6. The page ticks the step, sets the new day or offers a smaller step, and Bulbul speaks the reply.
 
 If the voice fails, the words are still on screen and the check-in carries on.
@@ -105,7 +112,8 @@ If the voice fails, the words are still on screen and the check-in carries on.
 - **The model understands and the code decides.** For spoken tasks, the model only names the day you said, such as “next Friday”. The code works out the date, and drops it if you never said those words.
 - **Unknown details become blanks.** In a draft, any number of three or more digits, email address or link that isn’t in your task becomes a blank for you to fill.
 - **Time never ticks a step.** A step is finished only when you say so, tick it or send its email.
-- **Incomplete answers get one retry.** If the model’s reply is cut off or the wrong shape, Chaser asks once more, then tells you.
+- **Incomplete answers get a second and third chance.** If the model’s reply is cut off or the wrong shape, Chaser asks once more, then asks a backup model, then tells you.
+- **Translation keeps the facts.** Blanks, links and email addresses are held back and put in again afterwards. If a number of three or more digits changes, the translation is not used.
 - **No framework and no packages.** Chaser is plain HTML, CSS and JavaScript, so it stays small and easy to read.
 
 ### Where things are

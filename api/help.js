@@ -5,9 +5,9 @@ import { overLimit } from '../lib/limits.js';
 const text = { type: 'string' };
 const KINDS = ['message', 'call', 'checklist'];
 
-const NUMBER = /\p{Nd}(?:,?\p{Nd}){2,}/gu;
+export const NUMBER = /\p{Nd}(?:,?\p{Nd}){2,}/gu;
 // Every digit in the listed languages' scripts sits a fixed distance from its zero.
-const digits = (run) => [...run.replaceAll(',', '')].map((d) => (d <= '9' ? d : (d.codePointAt(0) - 6) & 15)).join('');
+export const digits = (run) => [...run.replaceAll(',', '')].map((d) => (d <= '9' ? d : (d.codePointAt(0) - 6) & 15)).join('');
 
 // The model is told not to invent details. This catches the ones that would do harm if it does anyway:
 // any number of three digits or more, email address or link that is not in the task becomes a blank.

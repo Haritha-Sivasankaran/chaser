@@ -1,6 +1,6 @@
-// One turn of the voice check-in: Saaras (hear) -> Sarvam 105B (understand) -> Bulbul (speak).
+// One turn of the voice check-in: Saaras (hear) -> Prism (what was meant) -> Sarvam 105B (write the reply) -> Bulbul (speak).
 // With no audio or text it opens the conversation; otherwise it handles the answer.
-import { LANGUAGES, decide, endpoint, indiaDate, isDate, listen, speak } from '../lib/sarvam.js';
+import { LANGUAGES, choose, decide, endpoint, indiaDate, isDate, listen, speak } from '../lib/sarvam.js';
 import { overLimit } from '../lib/limits.js';
 
 const text = { type: 'string' };
@@ -13,6 +13,49 @@ export function isEcho(heard, lastSaid) {
   const answer = words(heard);
   const said = new Set(words(lastSaid));
   return answer.length >= 5 && answer.filter((w) => said.has(w)).length / answer.length >= 0.7;
+}
+
+// What each meaning asks Sarvam 105B to write in "say", which is read out to the person.
+const REPLY = {
+  step_done: 'they have finished current_step. In say, praise them briefly and ask them to do next_step, or congratulate them on finishing if next_step is none.',
+  task_done: 'they have finished the whole task. In say, congratulate them.',
+  later: 'they want to do it another day. In say, tell them that is fine and which day you will remind them.',
+  stuck: 'they need help. In say, answer them and give one much smaller first action they can do now for current_step.',
+  other: 'it is not clear that current_step is finished, so do not praise them or say that it is. In say, ask one short question: did they finish current_step, or is some of it left?',
+};
+// Used only when Prism cannot be reached: Sarvam 105B works out the meaning too.
+const MEANINGS =
+  'Work out what their answer means. intent: step_done only if they clearly say they have finished current_step; ' +
+  'task_done only if they clearly say the whole task is finished; later if they want to postpone; ' +
+  'stuck if they need help or ask a question; other for anything else: an unrelated or unclear answer, only "yes" or "okay", a plan to do it, or your own question repeated back. ' +
+  'If you are not sure it is finished, choose other. A short "done" or "yes, finished" in any language means step_done. ' +
+  INTENTS.map((intent) => `For ${intent}, ${REPLY[intent]}`).join(' ') + ' ';
+
+// Sarvam Prism decides what the answer means. Nothing is ticked unless it is at least this sure.
+// After a bare "done" it can hesitate between the step and the whole task. Either way the step is finished,
+// so those two chances are added up for the step. The whole task needs to reach the bar by itself.
+const SURE = 0.85;
+async function meaning(whole_task, current_step, helper_asked, person_answered) {
+  try {
+    const { choice, chances } = await choose(
+      { whole_task, current_step: current_step || 'none', helper_asked, person_answered },
+      'What does person_answered say about current_step? The answer may be in any Indian language, or in one written with English letters.',
+      {
+        step_done: 'They clearly say current_step is already finished, such as "done", "finished" or "found it"',
+        task_done: 'They say in words that everything, the whole of whole_task, is finished. A short "done" is not enough',
+        later: 'They want to do it at another time',
+        stuck: 'They cannot do it, need help or ask how to do it',
+        other: 'Anything else: only "yes" or "okay", still doing it, partly done, a promise to do it, a question or words repeated from helper_asked, or something unrelated',
+      },
+    );
+    if (!INTENTS.includes(choice)) return null;
+    if (!choice.endsWith('_done')) return choice;
+    if (chances.task_done >= SURE) return 'task_done';
+    return chances.step_done + chances.task_done >= SURE ? 'step_done' : 'other';
+  } catch (err) {
+    console.error(err.message);
+    return null;
+  }
 }
 
 export default endpoint(async ({ task, language, lastSaid = '', audio, audioType = '', answer = '', worked = false }) => {
@@ -71,20 +114,16 @@ export default endpoint(async ({ task, language, lastSaid = '', audio, audioType
     );
     result = { intent: 'other', remind_on: '', say };
   } else {
+    const intent = await meaning(task.title, current?.text, lastSaid, heard);
     result = await decide(
       'turn',
-      { intent: { type: 'string', enum: INTENTS }, remind_on: text, say: text },
-      style +
-        'Work out what their answer means. intent: step_done only if they clearly say they have finished current_step; ' +
-        'task_done only if they clearly say the whole task is finished; later if they want to postpone; ' +
-        'stuck if they need help or ask a question; other for anything else: an unrelated or unclear answer, a plan to do it, or your own question repeated back. ' +
-        'If you are not sure it is finished, choose other. A short "done" or "yes, finished" in any language means step_done. ' +
-        'remind_on is YYYY-MM-DD when intent is later (tomorrow if they name no day), otherwise an empty string. ' +
-        'say: for step_done, praise briefly and ask them to do next_step, or congratulate them on finishing if next_step is none; for task_done, congratulate; for later, confirm the day; ' +
-        'for stuck, break current_step into one smaller action; for other, ask one simple question.',
+      { ...(intent ? {} : { intent: { type: 'string', enum: INTENTS } }), remind_on: text, say: text },
+      style + (intent ? `You have already worked out what their answer means: ${REPLY[intent]} ` : MEANINGS) +
+        'remind_on is YYYY-MM-DD when they want to do it later (tomorrow if they name no day), otherwise an empty string. ',
       `${facts}\nYou last said: ${lastSaid}\nThey answered: ${heard}`,
-      (r) => r.say?.trim() && INTENTS.includes(r.intent),
+      (r) => r.say?.trim() && (intent || INTENTS.includes(r.intent)),
     );
+    if (intent) result.intent = intent;
     if (result.intent === 'later') {
       const tomorrow = indiaDate(1);
       if (!isDate(result.remind_on) || result.remind_on < tomorrow) result.remind_on = tomorrow;

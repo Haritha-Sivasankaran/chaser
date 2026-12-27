@@ -10,6 +10,7 @@ import { lastSevenDays, loadState, pickTask, tick } from './public/tasks.mjs';
 import { fitLines, nearStones } from './public/scene.mjs';
 import { clock, pauseTimer, resumeTimer, startTimer, timeLeft } from './public/timer.mjs';
 import replyVoice from './api/reply-voice.js';
+import draft, { translateDraft } from './api/draft.js';
 import { indiaDate } from './lib/sarvam.js';
 
 process.env.SARVAM_API_KEY = 'fake';
@@ -17,7 +18,7 @@ let calls, fake;
 
 beforeEach(() => {
   calls = [];
-  fake = { job: 'completed', transcript: 'kal karunga', model: {}, documentTail: '', voiceFails: false };
+  fake = { job: 'completed', transcript: 'kal karunga', model: {}, documentTail: '', voiceFails: false, down: 0, prism: null, translate: (text) => `«${text}»`, dictate: 'Tidy words.' };
 });
 
 globalThis.fetch = async (url, options = {}) => {
@@ -35,6 +36,11 @@ globalThis.fetch = async (url, options = {}) => {
   if (path === '/text-to-speech') {
     return fake.voiceFails ? { ok: false, status: 500, statusText: 'down', json: async () => ({}) } : ok({ audios: ['bXAz'] });
   }
+  const fails = (status) => ({ ok: false, status, statusText: 'down', json: async () => ({}) });
+  if (path === '/v2/systemone') return fake.prism ? ok({ answers: { pick: { choice: fake.prism[0], confidence: 0.99, probabilities: { step_done: 0, task_done: 0, [fake.prism[0]]: fake.prism[1], ...fake.prism[2] } } } }) : fails(503);
+  if (path === '/translate') return ok({ translated_text: fake.translate(JSON.parse(options.body).input) });
+  if (path === '/v2/dictate') return ok({ text: fake.dictate, transcript: 'um', degraded: null });
+  if (fake.down && JSON.parse(options.body).model === 'sarvam-105b') return fails(fake.down);
   // An array gives one answer per call; null stands for missing content.
   const model = Array.isArray(fake.model) ? fake.model.shift() : fake.model;
   return ok({ choices: [{ message: { content: model && JSON.stringify(model) } }] });
@@ -103,13 +109,13 @@ test('explain: a missing or blank answer is retried once as plain text', async (
   }
 });
 
-test('explain: two blank answers are an error, not an empty task', async () => {
+test('explain: three blank answers, backup included, are an error, not an empty task', async () => {
   const blank = { title: '', summary: '', steps: [''], deadline: '', draft_reply: '' };
-  fake.model = [blank, blank];
+  fake.model = [blank, blank, blank];
   const res = await post(explain, upload);
   assert.equal(res.code, 502);
   assert.match(res.body.error, /incomplete/);
-  assert.equal(paths().filter((path) => path === '/v2/chat/completions').length, 2);
+  assert.equal(paths().filter((path) => path === '/v2/chat/completions').length, 3);
 });
 
 test('explain: a failed read stops before the model', async () => {
@@ -132,7 +138,7 @@ test('checkin: opens without listening, and speaks', async () => {
 test('checkin: a spoken "later" becomes a future date', async () => {
   fake.model = { intent: 'later', remind_on: '2020-01-01', say: 'Theek hai' };
   const res = await post(checkin, { task, language: 'hi-IN', audio: 'aGk=', audioType: 'audio/webm;codecs=opus' });
-  assert.deepEqual(paths(), ['/speech-to-text', '/v2/chat/completions', '/text-to-speech']);
+  assert.deepEqual(paths(), ['/speech-to-text', '/v2/systemone', '/v2/chat/completions', '/text-to-speech']);
   assert.equal(calls[0].body.get('file').type, 'audio/webm');
   assert.equal(res.body.heard, 'kal karunga');
   assert.equal(res.body.remind_on, indiaDate(1));
@@ -288,7 +294,7 @@ test('capture: blank tasks are retried, then reported', async () => {
   const blank = { tasks: [{ title: '', steps: [] }], no_task_reason: '' };
   fake.model = [blank, { tasks: [found], no_task_reason: '' }];
   assert.equal((await post(capture, { language: 'en-IN', said: 'pay fees' })).code, 200);
-  fake.model = [blank, blank];
+  fake.model = [blank, blank, blank];
   assert.equal((await post(capture, { language: 'en-IN', said: 'pay fees' })).code, 502);
 });
 
@@ -410,8 +416,8 @@ test('errors people can meet are ones the page can translate', async () => {
   const { readFile } = await import('node:fs/promises');
   const read = async (path) => readFile(new URL(path, import.meta.url), 'utf8');
   const known = Object.values(JSON.parse(await read('./public/strings/en.json')));
-  const code = await read('./public/gmail.mjs') + (await Promise.all(['capture', 'explain'].map((f) => read(`./api/${f}.js`)))).join('') + await read('./lib/limits.js');
-  for (const start of ['Enter one valid', 'Enter a subject', 'Could not confirm', 'Gmail rejected', 'I could not hear', 'I didn’t catch', 'That PDF is too long', 'No text found', 'Could not read the document', 'Chaser has reached']) {
+  const code = await read('./public/gmail.mjs') + (await Promise.all(['capture', 'explain', 'draft'].map((f) => read(`./api/${f}.js`)))).join('') + await read('./lib/limits.js');
+  for (const start of ['Enter one valid', 'Enter a subject', 'Could not confirm', 'Gmail rejected', 'I could not hear', 'I didn’t catch', 'That PDF is too long', 'No text found', 'Could not read the document', 'The translation lost', 'Chaser has reached']) {
     const text = known.find((s) => s.startsWith(start));
     assert.ok(text && code.includes(text), start);
   }
@@ -494,4 +500,81 @@ test('writing on a running note is split evenly and shrinks to fit the paper', (
   assert.equal(fitLines('Call the bank', width).size, 23);
   assert.deepEqual(fitLines('Unsplittablelongword', width).lines, ['Unsplittablelongword']);
   assert.ok(fitLines('Unsplittablelongword', width).size < 15);
+});
+
+const said = (answer) => post(checkin, { task, language: 'ta-IN', lastSaid: 'Have you found the number?', answer });
+
+test('checkin: Prism decides, and only a sure answer ticks a step', async () => {
+  fake.model = { intent: 'task_done', remind_on: '', say: 'Good' }; // the writer never overrules Prism
+  for (const [choice, sure, intent, rest] of [['step_done', 0.7, 'step_done', { task_done: 0.2 }], ['task_done', 0.6, 'step_done', { step_done: 0.3 }], ['step_done', 0.6, 'other', { task_done: 0.1 }], ['step_done', 0.85, 'step_done'], ['step_done', 0.84, 'other'], ['task_done', 0.99, 'task_done'], ['task_done', 0.6, 'other'], ['stuck', 0.5, 'stuck'], ['other', 0.9, 'other']]) {
+    fake.prism = [choice, sure, rest];
+    assert.equal((await said('முடிஞ்சுது')).body.intent, intent, `${choice} ${sure}`);
+  }
+  const asked = JSON.parse(calls.find((c) => c.path === '/v2/systemone').body);
+  assert.deepEqual(asked.state, { whole_task: 'Power bill', current_step: 'Find the number', helper_asked: 'Have you found the number?', person_answered: 'முடிஞ்சுது' });
+  assert.deepEqual(Object.keys(asked.questions.pick.criteria), ['step_done', 'task_done', 'later', 'stuck', 'other']);
+  assert.match(JSON.parse(calls.filter((c) => c.path === '/v2/chat/completions').at(-1).body).messages[0].content, /is some of it left/);
+});
+
+test('checkin: an echo never reaches Prism, and Prism being away does not stop the check-in', async () => {
+  fake.model = { intent: 'step_done', remind_on: '', say: 'Good' };
+  fake.prism = ['step_done', 1];
+  await post(checkin, { task, language: 'en-IN', lastSaid: 'Have you found the consumer number on the bill?', answer: 'have you found the consumer number' });
+  assert.ok(!paths().includes('/v2/systemone'));
+  fake.prism = null;
+  assert.equal((await said('Done')).body.intent, 'step_done');
+});
+
+test('backup: another model answers when 105B is down or gives nothing usable twice', async () => {
+  const good = { kind: 'message', title: 'Message', body: 'Hi', items: [] };
+  const models = () => calls.map((c) => JSON.parse(c.body)).map((b) => b.model);
+  fake.model = good;
+  fake.down = 503;
+  assert.equal((await post(help, { task, language: 'en-IN' })).code, 200);
+  assert.deepEqual(models(), ['sarvam-105b', 'gemma4']);
+  assert.equal(JSON.parse(calls[1].body).reasoning_effort, undefined);
+  calls = [];
+  fake.down = 0;
+  fake.model = [null, null, good];
+  assert.equal((await post(help, { task, language: 'en-IN' })).code, 200);
+  assert.deepEqual(models(), ['sarvam-105b', 'sarvam-105b', 'gemma4']);
+  calls = [];
+  fake.down = 429; // too many calls: another model would only add to them
+  assert.equal((await post(help, { task, language: 'en-IN' })).code, 502);
+  assert.deepEqual(models(), ['sarvam-105b']);
+});
+
+test('draft: translation keeps blanks, emails, links and numbers', async () => {
+  const text = 'Hi [your name], pay ₹1,840 at www.example.org or write to meena@example.org by [day].';
+  const res = await post(draft, { action: 'translate', text, title: 'Rent', from: 'en-IN', language: 'hi-IN' });
+  assert.deepEqual(res.body, { text: `«${text}»`, title: '«Rent»' });
+  assert.equal(JSON.parse(calls[0].body).input, 'Hi [1], pay ₹1,840 at [2] or write to [3] by [4].');
+  const asked = JSON.parse(calls[0].body);
+  assert.deepEqual([asked.model, asked.source_language_code, asked.target_language_code], ['sarvam-translate:v1', 'en-IN', 'hi-IN']);
+  fake.translate = () => '[४] १,८४० [२] [३] [१]'; // moved about, in Hindi digits
+  assert.equal(await translateDraft(text, 'en-IN', 'hi-IN'), '[day] १,८४० www.example.org meena@example.org [your name]');
+  for (const bad of ['[1] ₹1,804 [2] [3] [4]', '[1] ₹1,840 [2] [3]', '[1] [1] ₹1,840 [2] [3] [4]', '[1] ₹1,840 [2] [3] [4] 98400', '']) {
+    fake.translate = () => bad;
+    const lost = await post(draft, { action: 'translate', text, from: 'en-IN', language: 'hi-IN' });
+    assert.equal(lost.code, 502, bad);
+    assert.match(lost.body.error, /^The translation lost/);
+  }
+});
+
+test('draft: dictation is returned to be checked, and bad input never reaches Sarvam', async () => {
+  const audio = { audio: 'aGk=', audioType: 'audio/webm;codecs=opus' };
+  assert.deepEqual((await post(draft, { action: 'dictate', language: 'ta-IN', ...audio })).body, { text: 'Tidy words.' });
+  assert.equal(calls[0].body.get('language_code'), 'ta-IN');
+  fake.dictate = ' ';
+  assert.equal((await post(draft, { action: 'dictate', language: 'ta-IN', ...audio })).code, 422);
+  calls = [];
+  for (const body of [{}, { action: 'dictate', language: 'xx', ...audio }, { action: 'dictate', language: 'ta-IN', audio: 'aGk=', audioType: 'video/mp4' }, { action: 'translate', text: 'a', from: 'en-IN', language: 'en-IN' },
+    { action: 'translate', text: 'a'.repeat(2001), from: 'en-IN', language: 'ta-IN' }, { action: 'translate', text: ' ', from: 'en-IN', language: 'ta-IN' }, { action: 'translate', text: 'a', from: 'toString', language: 'ta-IN' }]) {
+    assert.equal((await post(draft, body)).code, 400);
+  }
+  process.env.DAILY_TALKS = '0';
+  assert.equal((await post(draft, { action: 'translate', text: 'a', from: 'en-IN', language: 'ta-IN' })).code, 429);
+  assert.equal((await post(draft, { action: 'dictate', language: 'ta-IN', ...audio })).code, 429);
+  delete process.env.DAILY_TALKS;
+  assert.equal(calls.length, 0);
 });

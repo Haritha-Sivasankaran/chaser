@@ -380,16 +380,78 @@ function helpBox(task) {
     }));
   }
 
+  // Speech is tidied and shown first. The draft changes only when one of these buttons is tapped.
+  const said = el('div', { className: 'stack said', hidden: true });
+  const say = button(el('span', { textContent: t('sayYourWay') }), () => {
+    if (recorder?.button === say) return recorder.instance.stop();
+    if (recorder || requestingMic) return;
+    replyAudio.pause();
+    said.hidden = true;
+    status.textContent = t('listening');
+    recordVoice(say, async (audio) => {
+      status.textContent = t('thinking');
+      say.disabled = true;
+      const { text } = await api('/api/draft', { action: 'dictate', language: help.language, ...audio });
+      status.textContent = '';
+      const put = (value) => {
+        box.value = value.slice(0, 2000);
+        box.dispatchEvent(new Event('input'));
+        said.hidden = true;
+        box.focus();
+      };
+      const words = el('p', { textContent: text, lang: help.language });
+      said.replaceChildren(el('p', {}, el('strong', { textContent: t('heardDraft') })), words, el('div', { className: 'row tools' },
+        button(t('useThis'), () => put(text), { className: 'main' }),
+        button(t('addEnd'), () => put(`${box.value.trimEnd()}\n\n${text}`)),
+        button(t('leaveOut'), () => { said.hidden = true; say.focus(); })));
+      said.hidden = false;
+    }, (error) => { status.textContent = error.message; }, () => { say.disabled = false; });
+  }, { iconName: 'mic' });
+  say.lastChild.setAttribute('data-label', '');
+
   const picker = el('select', {}, ...Object.entries(LANGUAGES).map(([value, name]) => el('option', { value, textContent: name })));
   picker.value = help.language;
+  const redraw = () => {
+    save();
+    if (!showing('task', task) || !$('help')) return;
+    $('help').replaceWith(helpBox(task));
+    $('help').querySelector('h2').focus();
+  };
+  const toOther = button(t('translateDraft'), async () => {
+    if (!box.value.trim()) return;
+    if (picker.value === help.language) {
+      status.textContent = t('chooseOther');
+      return picker.focus();
+    }
+    const [from, language] = [help.language, picker.value];
+    status.textContent = t('translating');
+    const locked = [box, toOther, again, say, picker];
+    locked.forEach((x) => (x.disabled = true));
+    try {
+      const { text, title } = await api('/api/draft', { action: 'translate', text: box.value, title: help.title, from, language });
+      if (task.help !== help) return;
+      const before = { text: help.text, title: help.title, language: from };
+      Object.assign(help, { text: text.slice(0, 2000), title, language, edited: true, other: before, translated: true });
+      redraw();
+    } catch (err) {
+      status.textContent = err.message;
+      locked.forEach((x) => (x.disabled = false));
+    }
+  });
+  const swap = help.other && button(t(help.translated ? 'showOriginal' : 'showTranslation'), () => {
+    const { text, title, language } = help;
+    Object.assign(help, help.other, { other: { text, title, language }, translated: !help.translated });
+    redraw();
+  });
   const again = button(t('writeAgain'), () => {
     if (help.edited && !confirm(t('confirmAgain'))) return;
     replyAudio.pause();
     writeHelp(task, picker.value);
   });
   return el('section', { id: 'help', className: 'help' }, el('h2', { textContent: help.title, tabIndex: -1 }),
-    el('label', {}, t('checkEdit'), box), blanks, actions, status, asked,
-    el('label', {}, t('language'), picker), again, error);
+    el('label', {}, t('checkEdit'), box), blanks, say, said, actions, status, asked,
+    el('h3', { textContent: t('otherLanguage') }), el('label', {}, t('language'), picker),
+    el('div', { className: 'row tools' }, toOther, ...(swap ? [swap] : []), again), error);
 }
 
 /* ---------- stay with me ---------- */

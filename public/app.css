@@ -299,6 +299,7 @@ body[data-view=finished] #main, body[data-view=finished] #nothingOpen, body[data
 .reply form { display: grid; gap: 1rem; padding-bottom: 1rem; }
 .help { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); padding: 1.125rem; background: #fff; border: var(--line); border-radius: var(--r-ticket); }
 .help textarea { min-height: 14rem; field-sizing: content; max-height: 30rem; background: var(--cream); }
+.said { padding: 1rem; background: var(--mint); border: var(--line); border-radius: var(--r-control); white-space: pre-line; overflow-wrap: anywhere; }
 .help button.blank { min-height: 48px; background: var(--sun); border-style: dashed; overflow-wrap: anywhere; }
 .ticking input { transform: scale(1.15); transition: transform .15s; }
 .ticking span { text-decoration: line-through; }
