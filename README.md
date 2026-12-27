@@ -24,7 +24,8 @@ It is for anyone who puts things off, and above all for people who would rather 
 2. Select **Say your tasks**, allow the microphone and say what you’ve been putting off. You can type it instead.
 3. Look over the tasks Chaser found, change anything that is wrong, and add the ones you want.
 4. Open **Today** and do the one step it shows.
-5. Select **Check in** and tell Chaser how it went.
+5. Select **Check in** and tell Chaser how it went. If you don’t feel like starting, select **But…** and say why.
+6. Finish the task to reach the next city on your journey map, under **Finished**.
 
 ## What works today
 
@@ -49,7 +50,7 @@ It is for anyone who puts things off, and above all for people who would rather 
 - **One step at a time.** Today shows a single step, not a long list.
 - **An auto-rickshaw chases your runaway tasks.** Tasks are notes running down a road, steps are kilometre stones, and finishing a step drives the auto to the next one. If your device asks for less movement, it stays still.
 - **Voice first, never voice only.** Everything you can say, you can also type or tap.
-- **No guilt.** There are no broken streaks and no scolding. “Later” is a fine answer.
+- **No guilt.** There are no streaks to lose. Even strict amma only teases, and “later” is a fine answer. If you sound upset, the jokes stop.
 - **You stay in control.** Chaser suggests and you decide what to save, change, send or delete.
 
 ## Architecture
@@ -66,6 +67,8 @@ flowchart LR
     explain["<b>explain</b><br/>makes paperwork a task,<br/>checks the deadline"]
     help["<b>help</b><br/>does part of a step,<br/>blanks unknown details"]
     draft["<b>draft</b><br/>translates or dictates<br/>that draft"]
+    excuse["<b>excuse</b><br/>answers a “But…”,<br/>watches for distress"]
+    recap["<b>recap</b><br/>tells you<br/>about your week"]
   end
 
   subgraph sarvam["Sarvam AI"]
@@ -77,12 +80,14 @@ flowchart LR
     doc["<b>Document AI</b><br/>reads photos and PDFs"]
   end
 
-  page --> capture & checkin & explain & help & draft
+  page --> capture & checkin & explain & help & draft & excuse & recap
   capture --> saaras & llm
   checkin --> saaras & prism & llm & bulbul
   explain --> llm & doc
   help --> llm
   draft --> words
+  excuse --> saaras & prism & llm & bulbul
+  recap --> llm & bulbul
 ```
 
 Every function also stops at a daily limit.
@@ -92,13 +97,13 @@ Every function also stops at a daily limit.
 | Model | Its job in Chaser |
 |---|---|
 | Saaras v4 | Turns spoken tasks and answers into text |
-| Sarvam Prism | Decides what your answer in a check-in means, and how likely it is to be right |
-| Sarvam 105B | Finds the tasks, plans the steps, writes the replies and drafts messages |
-| Bulbul v3 | Speaks the check-in |
+| Sarvam Prism | Decides what your answer in a check-in means, and how likely it is to be right. For a “But…”, it tells an everyday excuse from a real reason or from distress |
+| Sarvam 105B | Finds the tasks, plans the steps, writes the replies, answers excuses, sums up your week and drafts messages |
+| Bulbul v3 | Speaks the check-in, the answer to an excuse and your week, in the voice of the chaser you chose |
 | Document AI | Reads the text in a photo or PDF |
 | Sarvam Translate | Puts a draft into another language. It also helped translate the app’s own words before release |
 | Dictate | Turns loose speech into a tidy draft, without the “um”s |
-| Gemma 4, on Sarvam’s Token Factory | Steps in if Sarvam 105B is down or gives nothing usable twice |
+| Gemma 4, on Sarvam’s Token Factory | Steps in if Sarvam 105B is down or keeps giving nothing usable |
 
 ### One check-in, from start to finish
 
@@ -117,6 +122,8 @@ If the voice fails, the words are still on screen and the check-in carries on.
 - **Unknown details become blanks.** In a draft, any number of three or more digits, email address or link that isn’t in your task becomes a blank for you to fill.
 - **Time never ticks a step.** A step is finished only when you say so, tick it or send its email.
 - **Incomplete answers get a second and third chance.** If the model’s reply is cut off or the wrong shape, Chaser asks once more, then asks a backup model, then tells you.
+- **Distress comes before jokes.** If Prism sees even a 15% chance that someone is in distress, Chaser shows fixed, kind words and the Tele-MANAS helpline, 14416.
+- **The recap uses real numbers.** Any figure in the spoken recap must match your week, or the text is not used.
 - **Translation keeps the facts.** Blanks, links and email addresses are held back and put in again afterwards. If a number of two or more digits changes, the translation is not used.
 - **No framework and no packages.** Chaser is plain HTML, CSS and JavaScript, so it stays small and easy to read.
 
@@ -127,11 +134,11 @@ If the voice fails, the words are still on screen and the check-in carries on.
 | `public/` | The page, its styles and the app’s words in ten languages |
 | `api/` | The functions the page calls |
 | `lib/` | Shared code for Sarvam, dates and daily limits |
-| `scripts/` | The translation script used before release |
+| `scripts/` | The scripts used before release, for translations and the chasers’ recorded lines |
 
 ## Privacy
 
-Your tasks are saved only in your browser. The words, recordings and documents you give Chaser, and the task you are working on, go to Sarvam AI to be processed.
+Your tasks are saved only in your browser. The words, recordings and documents you give Chaser, and the task you are working on, go to Sarvam AI to be processed. For the weekly recap, only counts, the language, the chaser and a city name are sent, never the names of tasks.
 
 ## What we are building now
 
