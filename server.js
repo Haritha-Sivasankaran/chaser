@@ -5,6 +5,7 @@ import explain from './api/explain.js';
 import checkin from './api/checkin.js';
 import capture from './api/capture.js';
 import excuse from './api/excuse.js';
+import rehearse from './api/rehearse.js';
 import recap from './api/recap.js';
 import help from './api/help.js';
 import draft from './api/draft.js';
@@ -12,7 +13,7 @@ import replyVoice from './api/reply-voice.js';
 import gmailConfig from './api/gmail-config.js';
 
 const port = process.env.PORT || 3000;
-const routes = { '/api/explain': explain, '/api/checkin': checkin, '/api/capture': capture, '/api/help': help, '/api/excuse': excuse, '/api/recap': recap, '/api/draft': draft, '/api/gmail-config': gmailConfig, '/api/reply-voice': replyVoice };
+const routes = { '/api/explain': explain, '/api/checkin': checkin, '/api/capture': capture, '/api/help': help, '/api/excuse': excuse, '/api/recap': recap, '/api/rehearse': rehearse, '/api/draft': draft, '/api/gmail-config': gmailConfig, '/api/reply-voice': replyVoice };
 const files = { '/': ['index.html', 'text/html'], '/app.css': ['app.css', 'text/css'] };
 
 createServer(async (req, res) => {

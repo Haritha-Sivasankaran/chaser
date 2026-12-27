@@ -371,6 +371,40 @@
   <audio id="excuseVoice"></audio>
 </div>
 
+<div id="practice" popover="manual" role="dialog" aria-labelledby="practiceTitle" data-stage="ready">
+  <div class="bar"><strong class="tag" data-t="practiceTag"></strong><span id="practiceRole"></span><button class="close" type="button" popovertarget="practice" popovertargetaction="hide" data-t="close"></button></div>
+  <div id="practiceFace" aria-hidden="true"></div>
+  <div class="before">
+    <h2 id="practiceTitle" tabindex="-1" data-t="practiceTitle"></h2>
+    <p data-t="practiceIntro"></p>
+    <fieldset><legend data-t="practiceMood"></legend><label><input type="radio" name="mood" value="easy" checked><span data-t="practiceEasy"></span></label><label><input type="radio" name="mood" value="hard"><span data-t="practiceHard"></span></label></fieldset>
+    <button id="practiceStart" class="main" type="button"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span data-t="practiceStart"></span></button>
+    <p class="small" data-t="practiceSafe"></p>
+  </div>
+  <div class="during">
+    <p id="practiceYou"></p>
+    <p id="practiceSay" tabindex="-1" aria-live="polite"></p>
+    <button id="practiceHear" class="small" type="button"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span data-t="hearAgain"></span></button>
+  </div>
+  <div class="after">
+    <h2 id="practiceDone" tabindex="-1" data-t="practiceGood"></h2>
+    <ul id="practiceGood"></ul>
+    <div class="tiny"><h3 data-t="practiceTry"></h3><p id="practiceLine"></p></div>
+    <div id="practiceReal"></div>
+    <button id="practiceAgain" type="button" data-t="practiceAgain"></button>
+  </div>
+  <p id="practiceStatus" class="status" role="status"></p>
+  <div class="keys">
+    <button id="practiceMic" class="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span data-label data-t="tapSpeak"></span></button>
+    <button id="practiceEnd" class="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span><span data-t="practiceEnd"></span></button>
+  </div>
+  <div class="answer">
+    <form id="practiceForm"><input id="practiceText" maxlength="500" data-t-label="orAnswer" data-t-hint="orAnswer" autocomplete="off"><button data-t="send"></button></form>
+    <span id="practiceLeft"></span>
+  </div>
+  <audio id="practiceVoice"></audio>
+</div>
+
 <div id="recap" class="panel" popover role="dialog" aria-labelledby="recapTitle">
   <h2 id="recapTitle" tabindex="-1" data-t="recapTitle"></h2>
   <canvas id="recapCanvas" width="1080" height="1350" role="img"></canvas>

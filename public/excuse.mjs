@@ -52,6 +52,13 @@ export function openExcuse(about) {
   $('excuseTitle').focus();
 }
 
+// The fixed, kind words and the helpline, for someone who sounded in distress somewhere else.
+export function openCare() {
+  asked++;
+  $('excuse').showPopover();
+  show({ kind: 'distress' });
+}
+
 async function answer(input) {
   const mine = ++asked;
   $('excuseError').textContent = '';

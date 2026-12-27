@@ -1,7 +1,8 @@
 import { SEND_SCOPE, encodeReply, sendReply } from './gmail.mjs';
 import { LANGUAGES, explain, fillPage, firstLanguage, loadLanguage, longDate, niceDate, t, weekday } from './i18n.mjs';
 import { badge, chooser, hush, known, portrait, sample as sampleVoice, seat } from './chasers.mjs';
-import { openExcuse, setUp } from './excuse.mjs';
+import { openCare, openExcuse, setUp } from './excuse.mjs';
+import { isCall, openPractice, setUpPractice } from './practice.mjs';
 import { dropdown, showChoice } from './picker.mjs';
 import { AUTO, WORLD, catchNote, drawNote, drive, keepUp, onResize, places, still, street, watch } from './scene.mjs';
 import { drawSky, openHome } from './opening.mjs';
@@ -579,7 +580,9 @@ function helpers(task, doPart) {
     if (!stay.hidden) stay.querySelector('.main').focus();
   }, { iconName: 'timer' });
   company.setAttribute('aria-expanded', false);
-  return el('div', { className: 'hand' }, el('h3', { textContent: t('needHand') }), el('div', { className: 'helpers' },
+  const step = task.steps.find((s) => !s.done);
+  const calls = isCall(step.text) || (task.help?.kind === 'call' && task.help.step === step.text);
+  return el('div', { className: 'hand' }, el('h3', { textContent: t('needHand') }), ...(calls ? [button(t('practise'), () => openPractice(task, step.text), { iconName: 'phone', className: 'practise' })] : []), el('div', { className: 'helpers' },
     button(t('doPart'), doPart, { iconName: 'help' }), company, button(t('noMood'), () => openExcuse(task), { iconName: 'moon' })), stay);
 }
 
@@ -1433,6 +1436,17 @@ setUp({
   },
 });
 
+setUpPractice({
+  api, record: recordVoice, language: () => state.language, chaser: () => known(state.chaser), care: openCare,
+  stop: (mic) => recorder?.button === mic && (recorder.instance.stop(), true),
+  callRow: (task, box, close) => sendRow(task, { kind: 'call', box, opened: {}, onYes: () => {
+    close();
+    tick(state, task.steps.find((s) => !s.done), true, today());
+    task.done = task.steps.every((s) => s.done);
+    update(task);
+  } }),
+});
+
 setUpRecap({ api, week: () => weekOf(state, today()), language: () => state.language, chaser: () => known(state.chaser) });
 $('recapOpen').addEventListener('click', openRecap);
 
@@ -1628,7 +1642,7 @@ function navigate() {
   if (recorder) recorder.instance.stop();
   replyAudio.pause();
   hush();
-  document.querySelectorAll('.panel:popover-open').forEach((panel) => panel.hidePopover());
+  document.querySelectorAll(':is(.panel, #practice):popover-open').forEach((panel) => panel.hidePopover());
   if (view !== 'done') $('voice').pause(); // the congratulation may finish on the done page
   endGuide();
   notThese = null;
@@ -1782,6 +1796,7 @@ const speaking = (id) => () => [...document.querySelectorAll(`${id} .portrait`)]
 lipSync($('voice'), speaking(':is(#checkFace, #doneFace)'));
 lipSync(replyAudio, () => [...document.querySelectorAll('.mascot .portrait')]);
 lipSync($('excuseVoice'), speaking('#excuseFace'));
+lipSync($('practiceVoice'), speaking('#practiceFace'));
 lipSync($('recapVoice'), speaking('#recapFace'));
 lipSync(sampleVoice, () => [...document.querySelectorAll('.faces input:checked + .portrait')]);
 await loadLanguage(state.language);

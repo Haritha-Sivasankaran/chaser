@@ -196,5 +196,10 @@
   "askFriend": "Small button on a task.",
   "friendAsk": "A note from the person to a close friend, informal. {task} is the task name.",
   "friendDue": "A note from the person to a close friend, informal. {task} is the task name.",
-  "excuseMeter": "A joke sign: an auto-rickshaw meter that counts excuses."
+  "excuseMeter": "A joke sign: an auto-rickshaw meter that counts excuses.",
+  "practiceTag": "Always shown during the pretend call, so nobody takes it for a real one.",
+  "practiceEasy": "How the pretend person on the phone behaves.",
+  "practiceHard": "How the pretend person on the phone behaves.",
+  "practiceLeft": "{count} is how many more times the person can speak in this practice call.",
+  "practiceNoVoice": "The spoken voice has failed, so only text is shown."
 }

@@ -960,3 +960,55 @@ footer .inner { display: flex; flex-wrap: wrap; align-items: center; justify-con
 .half svg { display: block; width: 100%; overflow: visible; }
 .stands .leg { animation-play-state: paused; }
 #done .guest { z-index: 3; width: calc(var(--auto) * .7); bottom: calc(var(--road) * .1); }
+
+/* ---------- practise a call: a whole screen, so nothing behind it can be pressed ---------- */
+.hand .practise { justify-self: stretch; background: var(--sun); }
+#practice { inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; overflow-y: auto; overscroll-behavior: contain; padding: .75rem 1rem calc(1rem + env(safe-area-inset-bottom)); color: #fff; background: var(--ink); }
+#practice:popover-open { display: grid; justify-items: center; align-content: space-between; gap: .875rem; grid-template-columns: minmax(0, 1fr); }
+#practice > * { width: 100%; max-width: 30rem; }
+#practice .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; max-width: 60rem; font-weight: 700; }
+#practice .tag { padding: .25rem .75rem; color: var(--ink); background: var(--sun); border-radius: var(--r-control); }
+#practice .bar button { margin-left: auto; min-height: 44px; color: #fff; background: none; border-color: #fff; }
+#practiceFace { position: relative; width: 8.5rem; }
+#practiceFace .portrait { border-color: #fff; }
+.handset { position: absolute; overflow: visible; right: -6%; top: 14%; width: 25%; transform-origin: 50% 90%; }
+:is([data-stage=ready], [data-stage=ringing]) > #practiceFace .handset { transform: translate(34%, 34%) rotate(24deg); }
+[data-stage=ringing] > #practiceFace .handset { animation: buzz .5s linear infinite; }
+@keyframes buzz { from, 60%, to { transform: translate(34%, 34%) rotate(24deg); } 15%, 45% { transform: translate(34%, 26%) rotate(16deg); } 30% { transform: translate(34%, 26%) rotate(32deg); } }
+#practice .before, #practice .after { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+#practice h2 { text-align: center; }
+#practice h2:focus, #practiceSay:focus { outline: none; }
+#practice .before > p { text-align: center; }
+#practice .small { margin: 0; font-size: 1rem; }
+#practice fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; margin: 0; padding: 0; border: 0; }
+#practice legend { margin-bottom: .5rem; font-weight: 700; }
+#practice fieldset label { display: grid; place-items: center; min-height: 3.5rem; padding: .375rem .5rem; font-weight: 700; line-height: 1.2; text-align: center; border: 2px solid #fff; border-radius: var(--r-control); cursor: pointer; }
+#practice fieldset label { position: relative; } #practice fieldset input { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; opacity: 0; }
+#practice:lang(ml) .bar { font-size: .875rem; column-gap: .5rem; } #practice:lang(ml) .bar button { font-size: .9375rem; padding-inline: .5rem; } #practice:lang(ml) fieldset label { font-size: .875rem; } #practice:lang(ml) #practiceForm button { padding-inline: .625rem; font-size: .9375rem; }
+#practice fieldset label:has(:checked) { color: var(--ink); background: var(--sky); border-color: var(--sky); }
+#practice fieldset label:has(:focus-visible) { outline: 3px solid var(--sun); outline-offset: 3px; }
+#practice .during { display: grid; justify-items: center; gap: .75rem; grid-template-columns: minmax(0, 1fr); }
+#practiceYou { justify-self: end; max-width: 85%; padding: .5rem .875rem; color: var(--ink); background: var(--mint); border-radius: 16px 16px 4px; }
+#practiceYou:empty, #practiceStatus:empty, #practiceRole:empty { display: none; }
+#practiceSay { width: 100%; padding: .875rem 1.125rem; font: 800 1.3125rem/1.35 var(--display); text-align: center; color: var(--ink); background: #fff; border-radius: 20px; }
+:root:not(:lang(en)) #practiceSay { font-size: 1.125rem; }
+#practiceStatus { margin: 0; text-align: center; color: #fff; font-weight: 700; }
+#practice .answer { display: grid; justify-items: center; gap: .625rem; }
+#practice .keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; justify-items: center; }
+#practice .mic .round { width: 5rem; height: 5rem; border-color: #fff; }
+#practiceForm { display: flex; gap: .625rem; width: 100%; }
+#practiceForm input { flex: 1; min-width: 0; margin: 0; }
+#practiceEnd .round { color: #fff; background: var(--late); }
+#practiceEnd .icon { rotate: 135deg; }
+[data-stage=over] > .keys > #practiceMic { display: none; } #practice[data-stage=over] .keys { grid-template-columns: minmax(0, 1fr); }
+#practiceGood { display: grid; gap: .625rem; margin: 0; padding: 0; list-style: none; }
+#practiceGood li { padding: .75rem 1rem; font-weight: 700; color: var(--ink); background: var(--mint); border-radius: var(--r-ticket); }
+#practice .tiny { color: var(--ink); }
+#practice .tiny p { font-size: 1.25rem; }
+#practiceReal .reach { padding: 1rem; color: var(--ink); background: var(--cream); border: 0; border-radius: var(--r-ticket); }
+#practice.waiting :is(.answer, #practiceMic) { opacity: .45; pointer-events: none; }
+#practice.waiting #practiceFace .portrait { animation: hum 1.2s ease-in-out infinite; }
+@keyframes hum { 50% { transform: rotate(-4deg); } }
+#practice:not([data-stage=ready]) .before, #practice:not([data-stage=talk], [data-stage=over]) .during, #practice:not([data-stage=review]) .after, #practice:not([data-stage=talk]) .answer, #practice:not([data-stage=talk], [data-stage=over]) .keys, #practice:is([data-stage=talk], [data-stage=over], [data-stage=wait]) .close, #practice[data-stage=review] #practiceFace { display: none; }
+:root[data-motion=off] :is(.handset, #practiceFace .portrait) { animation: none !important; }
+@media (min-width: 900px) { #practice:popover-open { align-content: center; gap: 1.25rem; } #practice .bar { position: absolute; top: .875rem; left: 50%; translate: -50% 0; width: calc(100% - 2rem); } #practiceFace { width: 9.5rem; } }

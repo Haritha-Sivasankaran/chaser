@@ -457,6 +457,48 @@ test('excuse: an everyday excuse gets a line and a tiny version, and distress ne
   assert.equal((await ask('no', { task: { title: 'x', steps: [{ text: 'a', done: true }] } })).code, 400);
 });
 
+test('rehearse: plays by role, keeps secrets out, and stops after six turns', async () => {
+  const { default: rehearse } = await import('./api/rehearse.js');
+  const { asksSecret, givesSecret, namesSecret } = await import('./lib/secrets.js');
+  const ask = async (more) => { calls = []; return post(rehearse, { task: { title: 'Call the bank', step: 'Ask about the fee' }, language: 'en-IN', role: 'bank', ...more }); };
+  fake.model = { role: 'bank', say: 'Hello, bank help desk. How can I help?' };
+  let { body } = await ask({ action: 'start' });
+  assert.deepEqual([body.role, !!body.voice], ['bank', true]);
+  fake.model = { upset: 'no', say: 'Which month was the fee in?', over: 'no' };
+  const said = [{ who: 'you', words: 'Hello?' }];
+  body = (await ask({ action: 'reply', said, words: 'I see a fee I do not know' })).body;
+  assert.deepEqual([body.heard, body.say, body.over], ['I see a fee I do not know', 'Which month was the fee in?', false]);
+  // A secret goes no further than the check, and is not sent back
+  for (const words of ['My OTP is 482 913', 'the number is 4111 1111 1111 1111', 'it is four one two nine', 'मेरा पिन 4821 है']) {
+    body = (await ask({ action: 'reply', said, words })).body;
+    assert.deepEqual(body, { stop: true }, words);
+    assert.deepEqual(calls, []);
+  }
+  assert.equal(givesSecret('4829', 'My PIN is'), true);
+  for (const fine of ['The bill is 1,37,500 rupees', 'It was on 27-12-2026', 'I never got the OTP', 'I called 3 times in 2026']) assert.equal(givesSecret(fine), false, fine);
+  assert.equal(namesSecret('my pin code'), false);
+  for (const line of ['Could you confirm the last four digits of the account?', 'What is your date of birth?', 'Your customer ID, please.', 'खाते के आखिरी चार अंक बताइए।', 'உங்கள் கணக்கு எண்ணின் கடைசி நான்கு இலக்கங்கள்?', 'അക്കൗണ്ടിന്റെ അവസാന നാല് അക്കങ്ങൾ?']) assert.equal(asksSecret(line, 'my account'), true, line);
+  for (const line of ['I will check that today.', 'Which day did it happen?', 'நான் பார்க்கிறேன்.', 'अभी देखती हूँ।']) assert.equal(asksSecret(line), false, line);
+  assert.equal(asksSecret('Is it a card or something else?'), true);
+  assert.equal(asksSecret('I will block the card now.', 'I lost my card'), false);
+  // It may never ask for one, or make up a number
+  fake.model = [{ upset: 'no', say: 'Please tell me your account number.', over: 'no' }, { upset: 'no', say: 'Your case is 88123.', over: 'no' }, { upset: 'no', say: 'I will check that.', over: 'no' }];
+  assert.equal((await ask({ action: 'reply', said, words: 'Can you look?' })).body.say, 'I will check that.');
+  fake.model = {};
+  const failed = await ask({ action: 'reply', said, words: 'Can you look?' });
+  assert.deepEqual([failed.code, failed.body.heard], [502, 'Can you look?']);
+  fake.model = { upset: 'yes', say: '', over: 'no' };
+  assert.deepEqual((await ask({ action: 'reply', said, words: 'I cannot go on' })).body, { kind: 'distress' });
+  const five = Array.from({ length: 5 }, () => [{ who: 'you', words: 'Yes?' }, { who: 'caller', words: 'Hello' }]).flat();
+  fake.model = { upset: 'no', say: 'Goodbye.', over: 'no' };
+  assert.equal((await ask({ action: 'reply', said: five, words: 'Bye' })).body.over, true);
+  assert.equal((await ask({ action: 'reply', said: [...five, { who: 'caller', words: 'Bye' }], words: 'One more' })).code, 400);
+  fake.model = { good_one: 'You said why you called.', good_two: 'You asked a clear question.', try_line: 'Could you tell me what happens next?' };
+  body = (await ask({ action: 'review', said: five })).body;
+  assert.equal(body.good.length, 2);
+  assert.equal((await ask({ action: 'review', said })).code, 400);
+});
+
 test('checkin: after a timer it asks how the step went and ticks nothing', async () => {
   calls = [];
   fake.model = { say: 'How did it go?' };
@@ -487,7 +529,7 @@ test('every language has the same words, names and gaps as English', async () =>
     if (file !== 'en.json') assert.ok(strings.stepsDone.indexOf('{total}') < strings.stepsDone.indexOf('{done}'), `${file} says "of 5, 2 done"`);
   }
   // Every key the page asks for exists, and none is left over.
-  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs') + await read('./public/journey.mjs') + await read('./public/recap.mjs') + await read('./public/guide.mjs') + await read('./public/alive.mjs') + await read('./public/opening.mjs') + await read('./public/reach.mjs') + await read('./public/jokes.mjs') + await read('./public/calendar.mjs') + await read('./public/mascot.mjs');
+  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs') + await read('./public/journey.mjs') + await read('./public/recap.mjs') + await read('./public/guide.mjs') + await read('./public/alive.mjs') + await read('./public/opening.mjs') + await read('./public/reach.mjs') + await read('./public/jokes.mjs') + await read('./public/calendar.mjs') + await read('./public/mascot.mjs') + await read('./public/practice.mjs');
   const asked = [...page.matchAll(/data-t(?:-\w+)?="(\w+)"|\bt\('(\w+)'/g)].map((m) => m[1] || m[2]);
   assert.deepEqual([...new Set(asked)].filter((key) => !english[key]), []);
   assert.deepEqual(Object.keys(english).filter((key) => !new RegExp(`['"]${key}['"]`).test(page) && !key.startsWith('err')), []);
