@@ -2,8 +2,6 @@
   "sayTasks": "button: speak your to-do items aloud",
   "addFile": "button: upload a photo or PDF of a paper",
   "exBank": "to-do item: phone the bank",
-  "exDentist": "to-do item: get a dentist appointment",
-  "exBill": "to-do item",
   "howTitle": "heading: from postponing things to finishing them",
   "how1": "heading: speak your task, or take a photo of a paper",
   "how2": "heading: do just one small step",
@@ -12,7 +10,7 @@
   "controlTitle": "heading: the user decides everything",
   "language": "label of the language menu",
   "myTasks": "link and heading: list of my to-do items",
-  "nextUp": "heading: the task to do next",
+  "nextUp": "heading: the next step to do, drawn as the next stop on a road",
   "addPaper": "button: add a bill, notice or letter",
   "finished": "heading and status: completed",
   "startCheck": "button: start a short talk about how the task is going",
@@ -115,7 +113,7 @@
   "greetEvening": "greeting",
   "startTen": "button: start a 10 minute timer",
   "checkIn": "button: talk about how the task is going",
-  "dueSoon": "heading: other tasks to do soon",
+  "dueSoon": "heading: other tasks, drawn as passengers waiting for the auto-rickshaw",
   "seeAll": "link: list of all tasks",
   "nowStep": "heading above the current step",
   "laterSteps": "heading above the steps that come later",
@@ -131,6 +129,6 @@
   "pickOne": "button: choose one task for me",
   "notThis": "button: choose a different task",
   "winsTitle": "heading: small successes",
-  "exStep": "one step of a sample task: take the electricity bill out",
-  "exReply": "what a person answers when asked to take the bill out"
+  "exReply": "what a person answers when asked to take the bill out",
+  "askTitle": "heading: the app asks by voice and the person answers"
 }

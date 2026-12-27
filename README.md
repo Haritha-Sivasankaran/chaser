@@ -43,7 +43,7 @@ It is for anyone who puts things off, and above all for people who would rather 
 ## Design
 
 - **One step at a time.** Today shows a single step, not a long list.
-- **Tasks look like sticky notes.** They are familiar, small and easy to finish with.
+- **An auto-rickshaw chases your runaway tasks.** Tasks are notes running down a road, steps are kilometre stones, and finishing a step drives the auto to the next one. If your device asks for less movement, it stays still.
 - **Voice first, never voice only.** Everything you can say, you can also type or tap.
 - **No guilt.** There are no broken streaks and no scolding. “Later” is a fine answer.
 - **You stay in control.** Chaser suggests and you decide what to save, change, send or delete.

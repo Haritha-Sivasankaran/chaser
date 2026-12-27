@@ -7,6 +7,7 @@ import capture, { cleanTasks } from './api/capture.js';
 import { dayFromCode } from './lib/dates.js';
 import help, { blankUnknown } from './api/help.js';
 import { lastSevenDays, loadState, pickTask, tick } from './public/tasks.mjs';
+import { fitLines, nearStones } from './public/scene.mjs';
 import { clock, pauseTimer, resumeTimer, startTimer, timeLeft } from './public/timer.mjs';
 import replyVoice from './api/reply-voice.js';
 import { indiaDate } from './lib/sarvam.js';
@@ -475,4 +476,22 @@ test('tasks saved by an older version load with nothing lost', () => {
   tick(state, state.tasks[0].steps[0], false, '2026-12-27'); // ticked before wins were counted
   assert.deepEqual(state.wins, {});
   assert.deepEqual(loadState({}, 'hi-IN'), { language: 'hi-IN', tasks: [], timer: null, wins: {} });
+});
+
+test('the road shows the stones nearest to the next step', () => {
+  const kinds = (done, most) => nearStones(done, most).map((s) => `${s.number} ${s.kind}`);
+  assert.deepEqual(kinds([true, false, false], 5), ['1 passed', '2 next', '3 ahead']);
+  assert.deepEqual(kinds([true, true, true, false, false, false, false], 3), ['3 passed', '4 next', '5 ahead']);
+  assert.deepEqual(kinds([true, true, true, true, true, true, false], 5), ['3 passed', '4 passed', '5 passed', '6 passed', '7 next']);
+  assert.deepEqual(kinds([true, true], 3), ['1 passed', '2 passed']);
+  assert.deepEqual(kinds([true, false, true, false], 5), ['1 passed', '2 next', '3 passed', '4 ahead']);
+  assert.deepEqual(kinds([], 5), []);
+});
+
+test('writing on a running note is split evenly and shrinks to fit the paper', () => {
+  const width = (text) => text.length * 10;
+  assert.deepEqual(fitLines('Clean one corner', width).lines, ['Clean one', 'corner']);
+  assert.equal(fitLines('Call the bank', width).size, 23);
+  assert.deepEqual(fitLines('Unsplittablelongword', width).lines, ['Unsplittablelongword']);
+  assert.ok(fitLines('Unsplittablelongword', width).size < 15);
 });

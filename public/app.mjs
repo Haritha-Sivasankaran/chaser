@@ -1,5 +1,6 @@
 import { SEND_SCOPE, encodeReply, sendReply } from './gmail.mjs';
 import { LANGUAGES, explain, fillPage, firstLanguage, loadLanguage, longDate, niceDate, t, weekday } from './i18n.mjs';
+import { AUTO, drawNote, drive, onResize, places, street } from './scene.mjs';
 import { lastSevenDays, loadState, pickTask, tick } from './tasks.mjs';
 import { clock, pauseTimer, resumeTimer, startTimer, timeLeft } from './timer.mjs';
 
@@ -485,7 +486,7 @@ function drawTimer() {
   if (onFocus && up) return askHowItWent(task);
   if (onFocus) {
     $('focusTime').textContent = clock(left);
-    $('ring').style.setProperty('--left', `${(left / timer.total) * 100}%`);
+    $('night').style.setProperty('--gone', 1 - left / timer.total);
     const words = timer.paused === null ? '' : t('paused');
     if ($('focusState').textContent !== words) $('focusState').textContent = words;
     $('focusPause').textContent = timer.paused === null ? t('pause') : t('carryOn');
@@ -536,10 +537,13 @@ const isLate = (task) => !task.done && !!task.deadline && daysTo(task.deadline) 
 function taskRows(tasks, chosenTask) {
   return el('ul', { className: 'list' }, ...tasks.map((task) => {
     const done = task.steps.filter((s) => s.done).length;
+    const mini = el('span', { className: 'mini' }, el('i', { innerHTML: AUTO }));
+    mini.setAttribute('aria-hidden', 'true');
+    mini.firstChild.style.setProperty('--far', done / task.steps.length);
     const link = el('a', { href: `#task/${task.id}` },
       el('span', {}, el('strong', { textContent: task.title }),
         el('small', { className: isLate(task) ? 'late' : '', textContent: task.done ? t('stepsDone', { done, total: task.steps.length }) : dueText(task) })),
-      icon('next'));
+      icon('next'), mini);
     if (task === chosenTask) link.setAttribute('aria-current', 'page');
     return el('li', {}, link);
   }));
@@ -566,16 +570,6 @@ function renderWins() {
     el('small', { textContent: weekday(new Date(date + 'T00:00'), 'short') }))));
 }
 
-// The sticky note with one step on it: Today's own, and the sample on the home page.
-const note = ({ title, due, step, why = [], href, start, help, check }) => [
-  el('p', { className: 'which' }, el('a', { href, textContent: title }), el('br'), due),
-  el('h2', { className: 'big', tabIndex: -1, textContent: step }),
-  ...why,
-  el('div', { className: 'acts' },
-    button(t('startTen'), start, { className: 'main', iconName: 'timer' }),
-    button(t('doPart'), help, { iconName: 'help' }),
-    button(t('checkIn'), check, { iconName: 'mic' }))];
-
 function renderToday() {
   const hour = new Date().getHours();
   $('greeting').textContent = t(hour < 12 ? 'greetMorning' : hour < 17 ? 'greetAfternoon' : 'greetEvening');
@@ -584,20 +578,26 @@ function renderToday() {
   const next = picked ? picked.task : nextTask();
   const others = openTasks().filter((x) => x !== next);
   if (next) {
-    $('band').replaceChildren(...note({
-      title: next.title, due: dueText(next), step: next.steps.find((s) => !s.done).text, href: `#task/${next.id}`,
-      why: picked ? [el('p', { className: 'why' }, t(picked.why, { date: next.deadline && niceDate(next.deadline) }),
-        ...(picked.why === 'whyOnly' ? [] : [button(t('notThis'), () => pickOne([...notThese, next.id]))]))] : [],
-      start: () => stayWith(next, 10),
-      help: () => { autoHelp = true; location.hash = `#task/${next.id}`; },
-      check: () => startCheckin(next),
-    }));
+    $('which').replaceChildren(el('a', { href: `#task/${next.id}`, textContent: next.title }), el('span', { textContent: dueText(next) }),
+      el('span', { textContent: t('stepsDone', { done: next.steps.filter((s) => s.done).length, total: next.steps.length }) }));
+    $('band').replaceChildren(
+      el('p', { className: 'stop', textContent: t('nextUp') }),
+      el('h2', { className: 'big', tabIndex: -1, textContent: next.steps.find((s) => !s.done).text }),
+      ...(picked ? [el('p', { className: 'why' }, t(picked.why, { date: next.deadline && niceDate(next.deadline) }),
+        ...(picked.why === 'whyOnly' ? [] : [button(t('notThis'), () => pickOne([...notThese, next.id]))]))] : []),
+      el('div', { className: 'acts' },
+        button(t('startTen'), () => stayWith(next, 10), { className: 'main', iconName: 'timer' }),
+        button(t('doPart'), () => { autoHelp = true; location.hash = `#task/${next.id}`; }, { className: 'dark', iconName: 'help' }),
+        button(t('checkIn'), () => startCheckin(next), { iconName: 'mic' })));
   } else {
+    $('which').textContent = '';
     $('band').replaceChildren(
       el('h2', { className: 'big', textContent: others.length ? t('nothingToday') : t('nothingWaiting') }),
       el('p', { textContent: others.length ? t('laterNote') : t('emptyNote') }),
-      el('div', { className: 'row' }, el('a', { className: 'btn main', href: '#speak' }, icon('mic'), t('sayTasks'))));
+      el('div', { className: 'acts' }, el('a', { className: 'btn main', href: '#speak' }, icon('mic'), t('sayTasks'))));
   }
+  $('todayStreet').replaceChildren(street(next?.steps));
+  if (others.length) document.querySelector('.todo').append($('quick')); else document.querySelector('.beside').prepend($('quick'));
   $('soonBox').hidden = !others.length;
   $('pickOne').hidden = !next || !others.length;
   renderWins();
@@ -643,14 +643,11 @@ function renderTask(task) {
 
   const due = el('div', { className: 'due' }, el('span', { className: isLate(task) ? 'late' : '', textContent: task.done ? t('finished') : dueText(task) }));
   if (!task.done && task.deadline) due.append(button(t('calendar'), () => downloadReminder(task), { iconName: 'calendar' }));
-  const track = el('div', { className: 'track' }, el('i'));
-  track.firstChild.style.width = `${(done.length / task.steps.length) * 100}%`;
-  const head = el('header', {}, el('h1', { textContent: task.title, tabIndex: -1 }), el('p', { textContent: task.summary }), due,
-    track, el('p', { className: 'soft', textContent: t('stepsDone', { done: done.length, total: task.steps.length }) }));
-  if (!task.done && task.remindOn > today()) {
-    head.append(el('p', { className: 'soft', textContent: t('remindOn', { date: niceDate(task.remindOn) }) }));
-  }
-  const body = [head];
+  const words = el('div', { className: 'words' }, el('h1', { textContent: task.title, tabIndex: -1 }), el('p', { textContent: task.summary }), due,
+    el('p', { textContent: t('stepsDone', { done: done.length, total: task.steps.length }) }));
+  if (!task.done && task.remindOn > today()) words.append(el('p', { textContent: t('remindOn', { date: niceDate(task.remindOn) }) }));
+  const head = el('header', { className: 'scene' }, el('div', { className: 'sun', ariaHidden: 'true' }), words, street(task.steps));
+  const body = [];
 
   if (current && !task.done) {
     const now = el('section', { className: 'now steps' }, el('h2', { className: 'vh', textContent: t('nowStep') }), row(current),
@@ -687,7 +684,9 @@ function renderTask(task) {
     drawTimer();
     location.replace(back);
   }, { className: 'danger', iconName: 'trash' }));
-  $('taskBody').replaceChildren(...body);
+  const before = places($('taskBody')); // empty when the page has just been opened, so nothing moves then
+  $('taskBody').replaceChildren(head, el('div', { className: 'fringe' }), el('div', { className: 'stack sheet' }, ...body));
+  drive(before, $('taskBody'));
 }
 
 let doneSay = '';
@@ -699,6 +698,7 @@ function renderDone(task) {
   const next = nextTask();
   $('doneNext').hidden = !next;
   $('doneNext').textContent = next ? t('nextTask', { title: next.title }) : '';
+  $('done').querySelector('.rider').replaceChildren(drawNote(t('answerDone'), { legs: false }));
   $('doneNext').onclick = () => startCheckin(next);
 }
 
@@ -1237,9 +1237,19 @@ function showLanguage() {
   $('replySay').textContent = english ? 'हाँ, निकाल लिया।' : t('exReply');
   $('replySay').lang = english ? 'hi' : state.language;
   $('replyMeaning').textContent = english ? `“${t('exReply')}”` : '';
-  $('demoNote').replaceChildren(...note({ title: t('exBill'), due: t('dueOn', { date: niceDate('2026-12-31') }), step: t('exStep'), href: '#today' }));
+  drawRunners();
   if (chosen) $('fileName').textContent = chosen.name;
   if (chosen && chosen.type !== 'application/pdf') $('photoLabel').textContent = t('retake');
+}
+
+function drawRunners() {
+  document.querySelectorAll('.runner').forEach((link) => {
+    link.querySelector('svg')?.remove();
+    link.append(drawNote(t(link.dataset.say), { colour: link.dataset.colour }));
+  });
+  document.querySelectorAll('[data-art=loaded]').forEach((box) => box.replaceChildren(
+    ...['exBank', 'quickBill', 'quickReply'].map((key, i) => el('div', { className: 'rider' }, drawNote(t(key), { colour: ['#fff', '#8fe0ff', '#ffb3cf'][i], legs: false }))),
+    el('div', { className: 'auto', innerHTML: AUTO })));
 }
 
 async function setLanguage(language) {
@@ -1256,8 +1266,11 @@ async function setLanguage(language) {
 }
 pickers.forEach((picker) => picker.addEventListener('change', () => setLanguage(picker.value)));
 
+document.querySelectorAll('[data-art=auto]').forEach((box) => (box.innerHTML = AUTO));
 await loadLanguage(state.language);
 showLanguage();
+document.fonts.ready.then(drawRunners); // the writing is measured, so it is drawn again in the real typeface
+onResize(() => { if (showing('today')) renderToday(); });
 addEventListener('hashchange', navigate);
 document.addEventListener('visibilitychange', () => { drawTimer(); keepAwake(); });
 setInterval(drawTimer, 500);
