@@ -149,5 +149,15 @@
   "chaserFriendLine": "Spoken by the calm friend. If you change it, record it again with scripts/voices.mjs.",
   "chaserAmmaLine": "Spoken by the strict mother to her grown-up child, in the familiar form. If you change it, record it again with scripts/voices.mjs.",
   "chaserDriverLine": "Spoken by the auto driver as a joke about the ride. If you change it, record it again with scripts/voices.mjs.",
-  "letsGo": "Button that closes the choice of character and carries on."
+  "letsGo": "Button that closes the choice of character and carries on.",
+  "but": "Button a person presses to object to doing a step. The start of an excuse, like \"But...\".",
+  "excuseTitle": "Heading above everyday excuses, friendly.",
+  "exTired": "An excuse the person taps, in their own words.",
+  "exBored": "An excuse the person taps, in their own words.",
+  "exTime": "An excuse the person taps, in their own words.",
+  "exStart": "An excuse the person taps: they do not know how to begin.",
+  "twoMinuteTitle": "Above one very small action.",
+  "careText": "Shown and spoken to someone who may be in deep distress. Plain, warm and serious, never playful. If you change it, record it again with scripts/voices.mjs.",
+  "careLine": "A real helpline of the Indian government. Do not change the numbers.",
+  "callHelp": "Button that phones the helpline."
 }

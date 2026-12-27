@@ -18,7 +18,7 @@ const NAMES = Object.keys(CHASERS);
 export const known = (who) => (NAMES.includes(who) ? who : 'friend');
 
 const lines = (width, inside) => `<g stroke="${K}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round">${inside}</g>`;
-const portrait = (who) => `<span class="portrait" data-who="${who}"><svg viewBox="0 0 120 120" aria-hidden="true">${lines(6, CHASERS[who].face + CHASERS[who].clothes)}</svg></span>`;
+export const portrait = (who) => `<span class="portrait" data-who="${who}"><svg viewBox="0 0 120 120" aria-hidden="true">${lines(6, CHASERS[who].face + CHASERS[who].clothes)}</svg></span>`;
 
 // Every drawn auto shows the same symbol, so changing it once changes the driver everywhere.
 export function seat(who) {
@@ -33,6 +33,9 @@ export function badge(button, who) {
   button.querySelector('.name').textContent = name;
   button.setAttribute('aria-label', `${t('chaserTitle')} ${name}`);
 }
+
+// Recorded once with scripts/voices.mjs.
+export const voiceLine = (language, name) => `/voices/${language.slice(0, 2)}-${name}.mp3`;
 
 // Three faces to choose from, and what the chosen one has to say. Choosing one plays that line.
 const sample = new Audio();
@@ -49,7 +52,7 @@ export function chooser(box, chosen, language, onChoose) {
     line.style.setProperty('--at', NAMES.indexOf(who));
   };
   const play = (who) => {
-    sample.src = `/voices/${language.slice(0, 2)}-${who}.mp3`;
+    sample.src = voiceLine(language, who);
     sample.play().catch(() => {}); // the line is on the page too
   };
   box.querySelectorAll('label').forEach((label) => {

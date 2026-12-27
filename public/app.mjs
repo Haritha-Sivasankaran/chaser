@@ -1,6 +1,7 @@
 import { SEND_SCOPE, encodeReply, sendReply } from './gmail.mjs';
 import { LANGUAGES, explain, fillPage, firstLanguage, loadLanguage, longDate, niceDate, t, weekday } from './i18n.mjs';
 import { badge, chooser, hush, known, seat } from './chasers.mjs';
+import { openExcuse, setUp } from './excuse.mjs';
 import { dropdown, showChoice } from './picker.mjs';
 import { AUTO, burst, drawNote, drive, onResize, places, still, street } from './scene.mjs';
 import { lastSevenDays, loadState, pickTask, tick } from './tasks.mjs';
@@ -475,10 +476,10 @@ function timerTask() {
   return null;
 }
 
-function stayWith(task, minutes) {
+function stayWith(task, minutes, tiny = '') {
   const other = timerTask();
   if (other && other !== task && !confirm(t('confirmTimer', { title: other.title }))) return;
-  state.timer = { ...startTimer(minutes, Date.now()), taskId: task.id, step: task.steps.find((s) => !s.done).text };
+  state.timer = { ...startTimer(minutes, Date.now()), taskId: task.id, step: task.steps.find((s) => !s.done).text, tiny };
   save();
   readyChime();
   location.hash = `#focus/${task.id}`;
@@ -686,6 +687,8 @@ function renderToday() {
       el('p', { textContent: others.length ? t('laterNote') : t('emptyNote') }),
       el('div', { className: 'acts' }, el('a', { className: 'btn main', href: '#speak' }, icon('mic'), t('sayTasks'))));
   }
+  $('todayBut').hidden = !next;
+  $('todayBut').onclick = () => openExcuse(next);
   $('todayStreet').replaceChildren(street(next?.steps));
   if (others.length) document.querySelector('.todo').append($('quick')); else document.querySelector('.beside').prepend($('quick'));
   $('soonBox').hidden = !others.length;
@@ -757,6 +760,7 @@ function renderTask(task) {
 
   if (current && !task.done) {
     const now = el('section', { className: 'now steps' }, el('h2', { className: 'vh', textContent: t('nowStep') }), row(current),
+      button(t('but'), () => openExcuse(task), { className: 'but' }),
       el('div', { className: 'row' }, button(t('checkIn'), () => startCheckin(task), { iconName: 'mic' })));
     now.append(helpBox(task));
     if (timerTask() !== task) now.append(stayRow(task));
@@ -1194,6 +1198,17 @@ $('chasers').addEventListener('toggle', (e) => {
   if (showing('checkin') && !$('answers').hidden) turn({}); // the new one asks again, in their own voice
 });
 
+setUp({
+  api, record: recordVoice, language: () => state.language, chaser: () => known(state.chaser),
+  stop: (mic) => recorder?.button === mic && (recorder.instance.stop(), true),
+  startTwo: (task, tiny) => stayWith(task, 2, tiny),
+  tomorrow: (task) => {
+    task.remindOn = new Date(Date.now() + 86400000).toLocaleDateString('en-CA');
+    save();
+    redraw();
+  },
+});
+
 /* ---------- say your tasks ---------- */
 
 function openSpeak() {
@@ -1336,7 +1351,7 @@ function navigate() {
   if (recorder) recorder.instance.stop();
   replyAudio.pause();
   hush();
-  if ($('chasers').matches(':popover-open')) $('chasers').hidePopover();
+  document.querySelectorAll('.panel:popover-open').forEach((panel) => panel.hidePopover());
   if (view !== 'done') $('voice').pause(); // the congratulation may finish on the done page
   notThese = null;
   $('taskBody').replaceChildren(); // drops an unsent reply form, so nothing can be approved off screen
@@ -1354,7 +1369,7 @@ function navigate() {
     $('howVoice').href = next ? `#checkin/${next.id}` : '#speak';
   }
   if (view === 'focus') {
-    $('focusStep').textContent = state.timer.step;
+    $('focusStep').textContent = state.timer.tiny || state.timer.step;
     $('focusBack').href = `#task/${id}`;
   }
   if (view === 'task') $('task').querySelector('.back').href = task.done ? '#finished' : '#tasks';
@@ -1392,7 +1407,7 @@ function navigate() {
 // N: say a new task. /: the task list. Esc: back. None of them while someone is typing.
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.defaultPrevented) return;
-  if (e.target.closest?.('input:not([type=checkbox]), textarea, select, [contenteditable]')) return;
+  if (e.target.closest?.('input:not([type=checkbox]), textarea, select, [contenteditable]') || document.querySelector('.panel:popover-open')) return; // Esc only closes an open panel
   if (e.key === 'n' || e.key === 'N') location.hash = '#speak';
   else if (e.key === '/') {
     location.hash = '#tasks';

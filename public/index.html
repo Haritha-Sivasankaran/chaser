@@ -154,7 +154,7 @@
   <div class="plan">
     <div class="todo">
       <section id="band" data-t-label="nextUp"></section>
-      <button class="who" type="button"></button>
+      <div class="asks"><button class="who" type="button"></button><button id="todayBut" class="but" type="button" data-t="but"></button></div>
   <section id="quick">
     <h2 data-t="quickTitle"></h2>
     <ul class="quick">
@@ -310,7 +310,33 @@
 </div>
 </main>
 
-<div id="chasers" popover role="dialog" aria-labelledby="chasersTitle">
+<div id="excuse" class="panel" popover role="dialog" aria-labelledby="excuseTitle" data-step="ask">
+  <h2 id="excuseTitle" tabindex="-1"></h2>
+  <div class="ask">
+    <div class="chips"><button type="button" data-excuse="exTired" data-t="exTired"></button><button type="button" data-excuse="exBored" data-t="exBored"></button><button type="button" data-excuse="exTime" data-t="exTime"></button><button type="button" data-excuse="exStart" data-t="exStart"></button></div>
+    <button id="excuseMic" class="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span data-label data-t="tapSpeak"></span></button>
+    <form id="excuseForm"><input id="excuseText" maxlength="500" data-t-label="orAnswer" data-t-hint="orAnswer" autocomplete="off"><button data-t="send"></button></form>
+  </div>
+  <div class="progress"></div>
+  <p id="excuseStatus" class="status" role="status"></p>
+  <p id="excuseError" class="error" role="alert"></p>
+  <div class="comeback">
+    <div class="says"><div id="excuseFace"></div><p id="excuseSay" tabindex="-1"></p></div>
+    <button id="excuseHear" type="button"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span data-t="hearAgain"></span></button>
+    <div class="tiny"><h3 data-t="twoMinuteTitle"></h3><p id="excuseTiny"></p></div>
+    <p class="care" data-t="careLine"></p>
+    <div class="acts">
+      <button id="excuseTwo" class="main" type="button"><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg><span data-t="startTwo"></span></button>
+      <button id="excuseTomorrow" class="main" type="button" data-t="remindTomorrow"></button>
+      <a class="btn main care" href="tel:14416" data-t="callHelp"></a>
+      <button id="excuseAgain" type="button" data-t="excuseAgain"></button>
+      <button type="button" class="close" popovertarget="excuse" popovertargetaction="hide" data-t="close"></button>
+    </div>
+  </div>
+  <audio id="excuseVoice"></audio>
+</div>
+
+<div id="chasers" class="panel" popover role="dialog" aria-labelledby="chasersTitle">
   <h2 id="chasersTitle" data-t="chaserTitle"></h2>
   <div></div>
   <button class="main" type="button" popovertarget="chasers" popovertargetaction="hide" data-t="letsGo"></button>

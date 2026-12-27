@@ -39,6 +39,7 @@ It is for anyone who puts things off, and above all for people who would rather 
 | Voice check-in | Speaks to you and understands “done”, “later” and “I’m stuck”, by voice, text or button |
 | Small wins | Shows the steps you finished today and over the last seven days |
 | Choose your chaser | A calm friend, a strict amma or a joking auto driver, each with their own Sarvam voice, way of talking and drawing |
+| Excuse buster | Tap “But…”, say what is stopping you, and get one funny line and a two-minute version of the step. Someone in distress gets kind words and a helpline instead of a joke |
 | Ten languages | English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati and Punjabi, for the whole app and the voice |
 
 ## Design

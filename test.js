@@ -400,6 +400,29 @@ test('checkin: each chaser has a manner and a voice, and an unknown one is the c
   }
 });
 
+test('excuse: an everyday excuse gets a line and a tiny version, and distress never does', async () => {
+  const { default: excuse } = await import('./api/excuse.js');
+  const ask = async (said, more = {}) => { calls = []; return post(excuse, { task: leak, language: 'en-IN', chaser: 'amma', excuse: said, ...more }); };
+  const kinds = (chances) => { const [choice] = Object.entries(chances).sort((a, b) => b[1] - a[1])[0]; fake.prism = [choice, chances[choice], chances]; };
+  kinds({ excuse: 0.9, cannot: 0.05, distress: 0.05 });
+  fake.model = { say: 'The sofa is tired of you.', tiny: 'Take the bill out' };
+  let { body } = await ask('I am tired');
+  assert.deepEqual([body.kind, body.say, body.tiny, !!body.voice], ['excuse', 'The sofa is tired of you.', 'Take the bill out', true]);
+  kinds({ excuse: 0.1, cannot: 0.8, distress: 0.1 });
+  fake.model = { say: 'It can wait.', tiny: 'Take the bill out' };
+  assert.equal((await ask('My mother is in hospital')).body.tiny, '');
+  kinds({ excuse: 0.75, cannot: 0.05, distress: 0.2 }); // not sure: be gentle
+  body = (await ask('nothing matters')).body;
+  assert.deepEqual(body, { kind: 'distress', heard: 'nothing matters' });
+  assert.ok(!calls.some((c) => /chat|text-to-speech/.test(c.path)));
+  fake.prism = null; // Prism is down, so 105B decides
+  fake.model = { kind: 'distress', say: 'ha ha', tiny: 'x' };
+  assert.equal((await ask('nothing matters')).body.say, undefined);
+  assert.equal((await ask(' ')).code, 422);
+  assert.equal((await ask('a'.repeat(5000))).code, 400);
+  assert.equal((await ask('no', { task: { title: 'x', steps: [{ text: 'a', done: true }] } })).code, 400);
+});
+
 test('checkin: after a timer it asks how the step went and ticks nothing', async () => {
   calls = [];
   fake.model = { say: 'How did it go?' };
@@ -430,7 +453,7 @@ test('every language has the same words, names and gaps as English', async () =>
     if (file !== 'en.json') assert.ok(strings.stepsDone.indexOf('{total}') < strings.stepsDone.indexOf('{done}'), `${file} says "of 5, 2 done"`);
   }
   // Every key the page asks for exists, and none is left over.
-  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs');
+  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs');
   const asked = [...page.matchAll(/data-t(?:-\w+)?="(\w+)"|\bt\('(\w+)'/g)].map((m) => m[1] || m[2]);
   assert.deepEqual([...new Set(asked)].filter((key) => !english[key]), []);
   assert.deepEqual(Object.keys(english).filter((key) => !new RegExp(`['"]${key}['"]`).test(page) && !key.startsWith('err')), []);
