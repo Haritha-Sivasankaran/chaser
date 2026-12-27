@@ -192,5 +192,8 @@
   "calTitle": "Title of the calendar panel for a task.",
   "calAsk": "Title of the calendar panel when the task has no due date.",
   "calNote": "The quoted words are the button calAdd.",
-  "calSaved": "chaser.ics is a file name."
+  "calSaved": "chaser.ics is a file name.",
+  "askFriend": "Small button on a task.",
+  "friendAsk": "A note from the person to a close friend, informal. {task} is the task name.",
+  "friendDue": "A note from the person to a close friend, informal. {task} is the task name."
 }

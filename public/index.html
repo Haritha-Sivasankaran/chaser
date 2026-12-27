@@ -22,6 +22,7 @@
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.5-4.5A8 8 0 1 1 9 18.7zM9 10h6M9 13.5h4"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 2a12 12 0 0 0 5.500 5.500L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3.5"/><path d="M2 20c0-4 3-6.5 6.5-6.5S15 16 15 20zM15 4.7a3.5 3.5 0 0 1 0 6.6M18 14c2.5 1 4 3.200 4 6"/></symbol>
   <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 6h16v15H4zM4 10h16M8 3v4M16 3v4"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
@@ -395,6 +396,20 @@
     <button type="button" class="plain" popovertarget="calendar" popovertargetaction="hide" data-t="close"></button>
   </div>
   <p class="small" data-t="calNote"></p>
+</div>
+
+<div id="friend" class="panel" popover role="dialog" aria-labelledby="friendTitle">
+  <h2 id="friendTitle" tabindex="-1" data-t="friendTitle"></h2>
+  <div class="pair" aria-hidden="true"><div class="ours"></div><div class="theirs"></div></div>
+  <label class="when"><span data-t="message"></span><textarea id="friendText" rows="4" maxlength="600"></textarea></label>
+  <p class="small" data-t="friendHint"></p>
+  <p id="friendStatus" class="status" role="status"></p>
+  <div class="acts">
+    <button id="friendChat" class="main" type="button"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg><span data-t="sendWhatsapp"></span></button>
+    <button id="friendShare" type="button" data-t="share"></button>
+    <button id="friendCopy" type="button" data-t="copy"></button>
+    <button type="button" class="plain" popovertarget="friend" popovertargetaction="hide" data-t="close"></button>
+  </div>
 </div>
 
 <div id="chasers" class="panel" popover role="dialog" aria-labelledby="chasersTitle">

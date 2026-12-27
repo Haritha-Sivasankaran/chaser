@@ -94,6 +94,28 @@ async function stroll(cow, at) {
   cow.remove();
 }
 
+/* ---------- a friend pulls up ---------- */
+
+// The friend drives past, notices, and backs up beside you as if that was the plan all along.
+export async function pullUp(box) {
+  const [ours, theirs] = box.children;
+  ours.innerHTML = AUTO;
+  theirs.innerHTML = AUTO.replaceAll('#17a673', '#dd1f67').replaceAll('#0e8a5e', '#a5124a'); // same auto, another colour
+  if (still()) return;
+  const roll = (ms, turns, delay = 0) => theirs.querySelectorAll('.wheel').forEach((wheel) => wheel.animate({ transform: ['none', `rotate(${turns * 360}deg)`] }, { duration: ms, delay, easing: 'ease-out' }));
+  const far = box.offsetWidth;
+  roll(900, 3);
+  await theirs.animate([{ transform: `translateX(${-far}px)` }, { transform: 'translateX(84px) rotate(5deg)', offset: .82 }, { transform: 'translateX(78px)' }], { duration: 900, easing: 'cubic-bezier(.2, .6, .4, 1)', fill: 'both' }).finished.catch(() => {});
+  await wait(420);
+  roll(800, -1);
+  await theirs.animate([{ transform: 'translateX(78px)' }, { transform: 'translateX(-4px) rotate(-2deg)', offset: .85 }, { transform: 'none' }], { duration: 800, easing: 'ease-in-out', fill: 'both' }).finished.catch(() => {});
+  if (box.isConnected && theirs.offsetParent) beep(theirs);
+}
+export function setOff(box) {
+  if (still()) return;
+  [...box.children].forEach((auto, i) => auto.animate([{ transform: 'none' }, { transform: 'translateX(-12px) rotate(-3deg)', offset: .25 }, { transform: `translateX(${box.offsetWidth}px)` }], { duration: 700, delay: i * 90, easing: 'ease-in' }));
+}
+
 /* ---------- the sign on the back ---------- */
 
 // Autos carry a painted line on the back. This one has a different line on each visit.

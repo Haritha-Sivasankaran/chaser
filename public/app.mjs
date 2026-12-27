@@ -9,6 +9,7 @@ import { lipSync, react, retell, setUpMotion } from './alive.mjs';
 import { endGuide, guiding, startGuide } from './guide.mjs';
 import { callLink, emailLink, findEmail, findPhone, fly, follow, isEmail, readPhone, whatsappLink } from './reach.mjs';
 import { dropDate, googleLink, makeIcs, saveIcs, turnTo } from './calendar.mjs';
+import { pullUp, setOff } from './jokes.mjs';
 import { openRecap, setUpRecap } from './recap.mjs';
 import { stampArt, drawJourney, drawStamp } from './journey.mjs';
 import { lastSevenDays, loadState, pickTask, stampTrips, tick, weekOf } from './tasks.mjs';
@@ -885,7 +886,7 @@ function renderTask(task) {
   const later = task.steps.filter((s) => !s.done && s !== current);
 
   const words = el('div', { className: 'words' }, el('h1', { textContent: task.title, tabIndex: -1 }), el('p', { textContent: task.summary }),
-    facts(task, ...(!task.done ? [button(t('calendar'), () => openCalendar(task), { iconName: 'calendar', className: 'small' })] : [])));
+    facts(task, ...(!task.done ? [button(t('calendar'), () => openCalendar(task), { iconName: 'calendar', className: 'small' }), button(t('askFriend'), () => openFriend(task), { iconName: 'friends', className: 'small' })] : [])));
   if (!task.done && task.remindOn > today()) words.append(el('p', { textContent: t('remindOn', { date: niceDate(task.remindOn) }) }));
   const head = el('header', { className: 'scene' }, el('div', { className: 'sun', ariaHidden: 'true' }), words, street(task.steps));
   const body = [];
@@ -1007,6 +1008,46 @@ async function addToCalendar(way) {
 $('calDate').addEventListener('change', setPanelDate);
 $('calAdd').addEventListener('click', () => addToCalendar('file'));
 $('calGoogle').addEventListener('click', () => addToCalendar('google'));
+
+/* ---------- ask a friend ---------- */
+
+// Only the task's name and its date go in, the person can change every word, and nobody's contact is kept.
+let friendWords = '';
+function openFriend(task) {
+  $('friendText').value = friendWords = t(task.deadline ? 'friendDue' : 'friendAsk', { task: task.title, date: task.deadline && niceDate(task.deadline) });
+  $('friendStatus').textContent = '';
+  $('friendShare').hidden = !navigator.share;
+  $('friend').showPopover();
+  $('friendTitle').focus();
+  pullUp($('friend').querySelector('.pair'));
+}
+const friendNote = () => {
+  const text = $('friendText').value.trim();
+  if (!text) { $('friendText').value = friendWords; $('friendText').focus(); } // an empty note gets its first words back
+  return text;
+};
+$('friendChat').addEventListener('click', async () => {
+  const text = friendNote();
+  if (!text) return;
+  $('friendStatus').textContent = t('pickInWhatsapp');
+  if (!still()) { setOff($('friend').querySelector('.pair')); await new Promise((done) => setTimeout(done, 620)); }
+  follow(whatsappLink(text));
+});
+$('friendShare').addEventListener('click', async () => {
+  const text = friendNote();
+  if (!text) return;
+  try { await navigator.share({ text }); setOff($('friend').querySelector('.pair')); } catch (err) {
+    if (err.name !== 'AbortError') $('friendStatus').textContent = t('shareFailed');
+  }
+});
+$('friendCopy').addEventListener('click', async () => {
+  const text = friendNote();
+  if (!text) return;
+  try { await navigator.clipboard.writeText(text); $('friendStatus').textContent = t('copied'); } catch {
+    $('friendText').select();
+    $('friendStatus').textContent = t('copyBlocked');
+  }
+});
 
 /* ---------- add paperwork ---------- */
 
