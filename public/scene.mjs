@@ -6,8 +6,8 @@ const wheel = (x) => `<g class="wheel"><circle cx="${x}" cy="190" r="29" fill="$
 
 export const AUTO = `<svg viewBox="0 0 330 235" aria-hidden="true"><g stroke="${K}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
 <path d="M42 172V84Q44 28 104 24H206Q238 24 252 62L272 118H298Q314 122 314 146V176H42Z" fill="#17a673"/><path d="M36 82Q42 18 104 16H208Q240 18 254 60L258 74H36Z" fill="#fff"/><path d="M70 84H150V128H70Z" fill="${K}"/><path d="M170 84H240L254 122H214V170H170Z" fill="#fff3d6"/><path d="M226 84H246L262 122H232Z" fill="#8fe0ff"/><path d="M42 140H168" stroke="#ffc21a" stroke-width="9"/>
-<circle cx="190" cy="86" r="17" fill="#a5603a"/><path d="M173 82Q176 64 194 66 208 68 207 82Z" fill="${K}"/><path d="M172 170V124Q174 106 192 106 208 108 210 126L232 134" fill="#ff5a36"/><path d="M170 146H216V172H170Z" fill="#e8266f"/><path d="M228 132L240 118" stroke-width="7"/><circle cx="306" cy="136" r="8" fill="#fff3d6"/><path d="M50 172H312" stroke-width="8"/>
-<g stroke-width="3"><circle cx="66" cy="156" r="7" fill="#e8266f"/><circle cx="90" cy="156" r="7" fill="#ffc21a"/><circle cx="114" cy="156" r="7" fill="#ff5a36"/><circle cx="138" cy="156" r="7" fill="#ffc21a"/></g>${wheel(96)}${wheel(272)}</g></svg>`;
+<circle cx="190" cy="86" r="17" fill="#a5603a"/><path d="M173 82Q176 64 194 66 208 68 207 82Z" fill="${K}"/><path d="M172 170V124Q174 106 192 106 208 108 210 126L232 134" fill="#ff5a36"/><path d="M170 146H216V172H170Z" fill="#dd1f67"/><path d="M228 132L240 118" stroke-width="7"/><circle cx="306" cy="136" r="8" fill="#fff3d6"/><path d="M50 172H312" stroke-width="8"/>
+<g stroke-width="3"><circle cx="66" cy="156" r="7" fill="#dd1f67"/><circle cx="90" cy="156" r="7" fill="#ffc21a"/><circle cx="114" cy="156" r="7" fill="#ff5a36"/><circle cx="138" cy="156" r="7" fill="#ffc21a"/></g>${wheel(96)}${wheel(272)}</g></svg>`;
 
 let pen;
 const wide = (text) => { pen ??= document.createElement('canvas').getContext('2d'); pen.font = '800 23px "Baloo 2", "Baloo Thambi 2", "Baloo Chettan 2", "Baloo Tammudu 2", "Baloo Tamma 2", "Baloo Da 2", "Baloo Bhai 2", "Baloo Paaji 2", "Nirmala UI"'; return pen.measureText(text).width; };
@@ -64,6 +64,7 @@ export function street(steps = []) {
   const stones = nearStones(steps.map((s) => !!s.done), phone().matches ? 3 : 5).map(({ number, kind }) => {
     const stone = part(`stone ${kind}`);
     stone.textContent = number;
+    if (kind === 'passed') stone.append(part('stamp', '<svg class="icon"><use href="#i-check"/></svg>'));
     stone.dataset.key = number;
     return stone;
   });
@@ -80,7 +81,8 @@ export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matche
 export const places = (root) => new Map([...root.querySelectorAll('[data-key]')].map((node) => [node.dataset.key, node.getBoundingClientRect().left]));
 
 // Drives the auto, and slides the stones, from where they were to where they are now.
-export function drive(before, root) {
+const DRIVE = 450; // milliseconds
+export function drive(before, root, passed = new Set()) {
   if (still()) return;
   for (const node of root.querySelectorAll('[data-key]')) {
     const by = (before.get(node.dataset.key) ?? node.getBoundingClientRect().left) - node.getBoundingClientRect().left;
@@ -88,7 +90,27 @@ export function drive(before, root) {
     const frames = node.dataset.key === 'auto'
       ? [{ transform: `translate(${by}px, 0)` }, { transform: `translate(${by * .45}px, -8px)`, offset: .45 }, { transform: 'translate(0, 0)', offset: .85 }, { transform: 'translate(0, -4px)', offset: .92 }, { transform: 'none' }]
       : [{ transform: `translate(${by}px, 0)` }, { transform: 'none' }];
-    node.animate(frames, { duration: 900, easing: 'ease-in-out' });
-    node.querySelectorAll('.wheel').forEach((w) => w.animate([{ transform: 'none' }, { transform: 'rotate(720deg)' }], { duration: 900, easing: 'ease-in-out' }));
+    node.animate(frames, { duration: DRIVE, easing: 'ease-in-out' });
+    node.querySelectorAll('.wheel').forEach((w) => w.animate([{ transform: 'none' }, { transform: 'rotate(360deg)' }], { duration: DRIVE, easing: 'ease-in-out' }));
+  }
+  // the stone that has just been passed gets its stamp, and the next step slides up
+  root.querySelectorAll('.stone.passed').forEach((stone) => {
+    if (!passed.has(stone.dataset.key)) stone.querySelector('.stamp').animate([{ opacity: 0, transform: 'scale(2.2) rotate(-25deg)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3, 1.4, .6, 1)' });
+  });
+  if (before.size) root.querySelector('.now')?.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .3, 1)' });
+}
+
+// A short burst of paper bits, once.
+export function burst(box) {
+  if (still()) return;
+  const colours = ['#ffc21a', '#dd1f67', '#8fe0ff', '#fff3d6', '#ff5a36'];
+  for (let i = 0; i < 18; i++) {
+    const bit = part('bit');
+    bit.style.background = colours[i % colours.length];
+    box.append(bit);
+    const angle = Math.PI * (1.1 + .8 * (i + .5) / 18), far = 90 + (i * 37) % 90;
+    const [x, y] = [Math.cos(angle) * far * 1.4, Math.sin(angle) * far];
+    bit.animate([{ opacity: 0, transform: 'none' }, { opacity: 1, transform: 'none', offset: .02 }, { opacity: 1, transform: `translate(${x}px, ${y}px) rotate(${i * 50}deg)`, offset: .5, easing: 'ease-in' }, { opacity: 0, transform: `translate(${x * 1.15}px, ${y + 110}px) rotate(${i * 95}deg)` }],
+      { duration: 900, delay: 620, easing: 'cubic-bezier(.1, .8, .4, 1)', fill: 'backwards' }).finished.then(() => bit.remove(), () => bit.remove());
   }
 }

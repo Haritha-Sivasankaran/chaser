@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Say what you’ve been putting off. Chaser breaks it into small steps, then checks in by voice, in your language, until it’s finished.">
 <title>Chaser</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23ffc21a'/%3E%3Cpath d='M6 12l4 4 8-8' fill='none' stroke='%23e8266f' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23ffc21a'/%3E%3Cpath d='M6 12l4 4 8-8' fill='none' stroke='%23dd1f67' stroke-width='4'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Baloo+Thambi+2:wght@800&family=Baloo+Chettan+2:wght@800&family=Baloo+Tammudu+2:wght@800&family=Baloo+Tamma+2:wght@800&family=Baloo+Da+2:wght@800&family=Baloo+Bhai+2:wght@800&family=Baloo+Paaji+2:wght@800&family=Mukta:wght@500;700&family=Mukta+Malar:wght@500;700&family=Mukta+Vaani:wght@500;700&family=Mukta+Mahee:wght@500;700&display=swap">
@@ -22,6 +22,8 @@
   <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 6h16v15H4zM4 10h16M8 3v4M16 3v4"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8"/></symbol>
@@ -42,7 +44,7 @@
       <li><a href="#finished"><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg><span class="laptop" data-t="finished"></span><span class="phone" data-t="navDone"></span></a></li>
     </ul>
   </nav>
-  <label class="language"><span class="laptop" data-t="language"></span><select id="language" data-t-label="language"></select></label>
+  <label class="language"><span class="laptop" data-t="language"></span><select id="language" data-icon="globe" data-t-label="language"></select></label>
   <p id="savedNote" role="status"></p>
 </header>
 
@@ -56,7 +58,7 @@
         <a href="#about/languages" data-t="homeLanguages"></a>
         <a href="#about/privacy" data-t="homePrivacy"></a>
       </nav>
-      <label class="language"><select id="homeLanguage" data-t-label="language"></select></label>
+      <label class="language"><select id="homeLanguage" data-icon="globe" data-t-label="language"></select></label>
       <a class="btn" href="#today" data-t="openChaser"></a>
     </div>
   </header>
@@ -136,7 +138,7 @@
     <div class="words">
       <h1 id="greeting" tabindex="-1"></h1>
       <p id="date"></p>
-      <p id="which" class="which"></p>
+      <div id="which" class="which"></div>
     </div>
     <div id="todayStreet"></div>
   </header>
@@ -160,7 +162,7 @@
       <section id="soonBox">
         <div class="head"><h2 data-t="dueSoon"></h2><a class="textlink" href="#tasks" data-t="seeAll"></a></div>
         <div id="soon"></div>
-        <button id="pickOne" class="go" type="button" data-t="pickOne"></button>
+        <button id="pickOne" type="button" data-t="pickOne"></button>
       </section>
       <section id="wins">
         <h2 data-t="winsTitle"></h2>
@@ -173,8 +175,8 @@
 
 <div id="tasks" class="view" hidden>
   <h1 id="listTitle" tabindex="-1"></h1>
-  <div id="caught" class="loaded" data-art="loaded" aria-hidden="true"></div>
   <div id="list"></div>
+  <div id="caught" aria-hidden="true"><div class="loaded" data-art="loaded"></div><div class="road"></div></div>
 </div>
 <div id="nothingOpen" hidden><div class="loaded" data-art="loaded" aria-hidden="true"></div><p data-t="chooseTask"></p></div>
 
@@ -186,7 +188,7 @@
       <img id="preview" data-t-alt="yourDocument" hidden>
       <p id="fileName" class="filename" data-t="paperHint"></p>
       <div class="row">
-        <label class="btn"><input id="photo" class="vh" type="file" accept="image/jpeg,image/png"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span id="photoLabel" data-t="addPhoto"></span></label>
+        <label class="btn dark"><input id="photo" class="vh" type="file" accept="image/jpeg,image/png"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span id="photoLabel" data-t="addPhoto"></span></label>
         <label class="btn"><input id="pdf" class="vh" type="file" accept="application/pdf"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span data-t="choosePdf"></span></label>
       </div>
     </div>
@@ -195,7 +197,7 @@
     <div id="progress" class="progress" hidden></div>
     <p id="addStatus" class="status" role="status"></p>
     <p id="addError" class="error" role="alert"></p>
-    <button id="addButton" class="main wide" data-t="turnInto"></button>
+    <button id="addButton" class="main wide"><span data-t="turnInto"></span></button>
   </form>
 </div>
 
@@ -204,11 +206,10 @@
     <h1 id="speakTitle" tabindex="-1"></h1>
     <p id="speakHeard"></p>
     <div id="speakAsk" class="stack">
-      <p data-t="speakExample"></p>
       <button id="speakMic" class="mic" type="button"><span class="round"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span><span data-label data-t="tapSpeak"></span></button>
       <form id="speakForm" class="stack">
-        <label style="width:100%"><span data-t="orType"></span><textarea id="speakText" maxlength="1000"></textarea></label>
-        <button class="wide" data-t="findTasks"></button>
+        <label style="width:100%"><span data-t="orType"></span><textarea id="speakText" maxlength="1000" data-t-hint="speakExample"></textarea></label>
+        <button id="findButton" class="wide"><span data-t="findTasks"></span></button>
       </form>
       <section class="wide">
         <h2 data-t="quickTitle"></h2>
@@ -258,7 +259,7 @@
 <div id="checkin" class="view" hidden>
   <div class="backrow"><a id="checkBack" class="back" href="#tasks"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span data-t="backTask"></span></a></div>
   <div class="stack">
-    <h1 id="checkTitle" tabindex="-1"></h1>
+    <div class="about-task"><h1 id="checkTitle" tabindex="-1"></h1><p id="checkDue"></p></div>
     <p id="say" aria-live="polite"></p>
     <div class="driver"><div class="auto" data-art="auto" aria-hidden="true"></div>
     <button id="again" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span data-t="hearAgain"></span></button></div>
@@ -284,6 +285,7 @@
 </div>
 
 <div id="done" class="view" hidden>
+  <div id="bits" aria-hidden="true"></div>
   <div class="stack">
     <div class="sticky">
       <h1 id="doneTitle" tabindex="-1"></h1>

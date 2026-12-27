@@ -14,7 +14,7 @@ const files = {
   '/': ['index.html', 'text/html'], '/app.css': ['app.css', 'text/css'],
   '/app.mjs': ['app.mjs', 'text/javascript'], '/gmail.mjs': ['gmail.mjs', 'text/javascript'],
   '/timer.mjs': ['timer.mjs', 'text/javascript'], '/tasks.mjs': ['tasks.mjs', 'text/javascript'], '/i18n.mjs': ['i18n.mjs', 'text/javascript'],
-  '/scene.mjs': ['scene.mjs', 'text/javascript'],
+  '/scene.mjs': ['scene.mjs', 'text/javascript'], '/picker.mjs': ['picker.mjs', 'text/javascript'],
 };
 
 createServer(async (req, res) => {

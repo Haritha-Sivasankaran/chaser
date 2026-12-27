@@ -1,6 +1,7 @@
 import { SEND_SCOPE, encodeReply, sendReply } from './gmail.mjs';
 import { LANGUAGES, explain, fillPage, firstLanguage, loadLanguage, longDate, niceDate, t, weekday } from './i18n.mjs';
-import { AUTO, drawNote, drive, onResize, places, street } from './scene.mjs';
+import { dropdown, showChoice } from './picker.mjs';
+import { AUTO, burst, drawNote, drive, onResize, places, still, street } from './scene.mjs';
 import { lastSevenDays, loadState, pickTask, tick } from './tasks.mjs';
 import { clock, pauseTimer, resumeTimer, startTimer, timeLeft } from './timer.mjs';
 
@@ -291,7 +292,7 @@ function helpBox(task) {
   }
   if (!help) {
     return el('section', { id: 'help', className: 'stack ask' },
-      button(t('doPart'), () => writeHelp(task, state.language), { iconName: 'help' }), error);
+      button(t('doPart'), () => writeHelp(task, state.language), { iconName: 'help', className: 'dark' }), error);
   }
 
   const box = el('textarea', { value: help.text, maxLength: 2000, lang: help.language });
@@ -382,6 +383,9 @@ function helpBox(task) {
 
   const picker = el('select', {}, ...Object.entries(LANGUAGES).map(([value, name]) => el('option', { value, textContent: name })));
   picker.value = help.language;
+  const chooser = el('label', {}, t('language'), picker);
+  picker.ariaLabel = t('language');
+  dropdown(picker);
   const again = button(t('writeAgain'), () => {
     if (help.edited && !confirm(t('confirmAgain'))) return;
     replyAudio.pause();
@@ -389,7 +393,7 @@ function helpBox(task) {
   });
   return el('section', { id: 'help', className: 'help' }, el('h2', { textContent: help.title, tabIndex: -1 }),
     el('label', {}, t('checkEdit'), box), blanks, actions, status, asked,
-    el('label', {}, t('language'), picker), again, error);
+    chooser, again, error);
 }
 
 /* ---------- stay with me ---------- */
@@ -418,7 +422,7 @@ function stayWith(task, minutes) {
 
 function stayRow(task) {
   return el('div', { className: 'stack stay' }, el('h3', { textContent: t('stayTitle') }),
-    el('div', { className: 'row minutes' }, ...[5, 10, 25].map((minutes) => button(t('minutes', { count: minutes }), () => stayWith(task, minutes)))));
+    el('div', { className: 'row minutes' }, ...[5, 10, 25].map((minutes) => button(t('minutes', { count: minutes }), () => stayWith(task, minutes), { className: minutes === 10 ? 'main' : '' }))));
 }
 
 let sound = null;
@@ -532,10 +536,30 @@ function button(label, run, { className = '', iconName } = {}) {
   return b;
 }
 
+// While something is on its way: the button keeps its width, says what is happening and cannot be pressed.
+function busy(button, words) {
+  const label = button.querySelector('span:not(:has(svg))') || button;
+  const before = label.textContent;
+  button.style.minWidth = `${button.offsetWidth}px`;
+  button.classList.add('loading');
+  label.textContent = words;
+  return () => {
+    button.style.minWidth = '';
+    button.classList.remove('loading');
+    label.textContent = before;
+  };
+}
+
+// The due date and progress of a task, side by side.
+const facts = (task, ...more) => el('div', { className: 'facts' },
+  el('span', { className: isLate(task) ? 'due late' : 'due', textContent: task.done ? t('finished') : dueText(task) }),
+  el('span', { textContent: t('stepsDone', { done: task.steps.filter((s) => s.done).length, total: task.steps.length }) }), ...more);
+
 const isLate = (task) => !task.done && !!task.deadline && daysTo(task.deadline) < 0;
 
+const justAdded = new Set(); // new tasks drop into the list the first time they are shown
 function taskRows(tasks, chosenTask) {
-  return el('ul', { className: 'list' }, ...tasks.map((task) => {
+  return el('ul', { className: 'list' }, ...tasks.map((task, i) => {
     const done = task.steps.filter((s) => s.done).length;
     const mini = el('span', { className: 'mini' }, el('i', { innerHTML: AUTO }));
     mini.setAttribute('aria-hidden', 'true');
@@ -545,7 +569,10 @@ function taskRows(tasks, chosenTask) {
         el('small', { className: isLate(task) ? 'late' : '', textContent: task.done ? t('stepsDone', { done, total: task.steps.length }) : dueText(task) })),
       icon('next'), mini);
     if (task === chosenTask) link.setAttribute('aria-current', 'page');
-    return el('li', {}, link);
+    const row = el('li', { className: justAdded.has(task.id) ? 'dropped' : '' }, link);
+    row.style.setProperty('--i', Math.min(i, 8));
+    row.dataset.colour = state.tasks.indexOf(task) % 3; // a task keeps its colour when the list changes
+    return row;
   }));
 }
 
@@ -578,8 +605,7 @@ function renderToday() {
   const next = picked ? picked.task : nextTask();
   const others = openTasks().filter((x) => x !== next);
   if (next) {
-    $('which').replaceChildren(el('a', { href: `#task/${next.id}`, textContent: next.title }), el('span', { textContent: dueText(next) }),
-      el('span', { textContent: t('stepsDone', { done: next.steps.filter((s) => s.done).length, total: next.steps.length }) }));
+    $('which').replaceChildren(el('a', { href: `#task/${next.id}`, textContent: next.title }), facts(next));
     $('band').replaceChildren(
       el('p', { className: 'stop', textContent: t('nextUp') }),
       el('h2', { className: 'big', tabIndex: -1, textContent: next.steps.find((s) => !s.done).text }),
@@ -590,7 +616,7 @@ function renderToday() {
         button(t('doPart'), () => { autoHelp = true; location.hash = `#task/${next.id}`; }, { className: 'dark', iconName: 'help' }),
         button(t('checkIn'), () => startCheckin(next), { iconName: 'mic' })));
   } else {
-    $('which').textContent = '';
+    $('which').replaceChildren();
     $('band').replaceChildren(
       el('h2', { className: 'big', textContent: others.length ? t('nothingToday') : t('nothingWaiting') }),
       el('p', { textContent: others.length ? t('laterNote') : t('emptyNote') }),
@@ -612,7 +638,25 @@ function renderList() {
   $('list').replaceChildren(tasks.length ? taskRows(tasks, route.task)
     : el('div', { className: 'stack empty' }, el('p', { textContent: t(finished ? 'noFinished' : 'emptyNote') }),
       el('a', { className: 'btn main', href: '#speak' }, icon('mic'), t('sayTasks'))));
+  foldAway();
   $('nothingOpen').hidden = !!route.task || !tasks.length;
+}
+
+// A deleted task folds away, and the ones below it move up.
+let folding = null; // { task, at }
+function foldAway() {
+  if (!folding || !$('list').querySelector('li') || still()) return;
+  const rows = [...$('list').querySelectorAll('li')];
+  const ghost = taskRows([folding.task]).firstChild;
+  ghost.inert = true;
+  ghost.classList.add('ghost');
+  const below = rows[folding.at];
+  const list = $('list').firstChild;
+  ghost.style.top = `${below ? below.offsetTop : rows.at(-1).offsetTop + rows.at(-1).offsetHeight + 12}px`;
+  list.append(ghost);
+  const by = ghost.offsetHeight + 12;
+  ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scaleY(.1)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.then(() => ghost.remove(), () => ghost.remove());
+  rows.slice(folding.at).forEach((row) => row.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3, .8, .3, 1)' }));
 }
 
 function renderTask(task) {
@@ -633,7 +677,7 @@ function renderTask(task) {
         if (from !== visit) return;
         update(task);
         if (showing('task', task)) ($('taskBody').querySelector('.now input') || $(`step${i}`))?.focus();
-      }, step.done ? 200 : 0);
+      }, step.done && !still() ? 220 : 0); // time to see the tick being drawn
     });
     return label;
   };
@@ -641,17 +685,15 @@ function renderTask(task) {
   const done = task.steps.filter((s) => s.done);
   const later = task.steps.filter((s) => !s.done && s !== current);
 
-  const due = el('div', { className: 'due' }, el('span', { className: isLate(task) ? 'late' : '', textContent: task.done ? t('finished') : dueText(task) }));
-  if (!task.done && task.deadline) due.append(button(t('calendar'), () => downloadReminder(task), { iconName: 'calendar' }));
-  const words = el('div', { className: 'words' }, el('h1', { textContent: task.title, tabIndex: -1 }), el('p', { textContent: task.summary }), due,
-    el('p', { textContent: t('stepsDone', { done: done.length, total: task.steps.length }) }));
+  const words = el('div', { className: 'words' }, el('h1', { textContent: task.title, tabIndex: -1 }), el('p', { textContent: task.summary }),
+    facts(task, ...(!task.done && task.deadline ? [button(t('calendar'), () => downloadReminder(task), { iconName: 'calendar', className: 'small' })] : [])));
   if (!task.done && task.remindOn > today()) words.append(el('p', { textContent: t('remindOn', { date: niceDate(task.remindOn) }) }));
   const head = el('header', { className: 'scene' }, el('div', { className: 'sun', ariaHidden: 'true' }), words, street(task.steps));
   const body = [];
 
   if (current && !task.done) {
     const now = el('section', { className: 'now steps' }, el('h2', { className: 'vh', textContent: t('nowStep') }), row(current),
-      el('div', { className: 'row' }, button(t('checkIn'), () => startCheckin(task), { className: 'main', iconName: 'mic' })));
+      el('div', { className: 'row' }, button(t('checkIn'), () => startCheckin(task), { iconName: 'mic' })));
     now.append(helpBox(task));
     if (timerTask() !== task) now.append(stayRow(task));
     body.push(now);
@@ -679,14 +721,18 @@ function renderTask(task) {
   body.push(button(t('delete'), () => {
     if (!confirm(t('confirmDelete', { title: task.title }))) return;
     const back = task.done ? '#finished' : '#tasks';
+    const fold = { task, at: (task.done ? state.tasks.filter((x) => x.done).reverse() : openTasks()).indexOf(task) };
     state.tasks = state.tasks.filter((x) => x !== task);
+    folding = fold;
+    setTimeout(() => { if (folding === fold) folding = null; }, 400);
     save();
     drawTimer();
     location.replace(back);
   }, { className: 'danger', iconName: 'trash' }));
+  const passed = new Set([...$('taskBody').querySelectorAll('.stone.passed')].map((stone) => stone.dataset.key));
   const before = places($('taskBody')); // empty when the page has just been opened, so nothing moves then
   $('taskBody').replaceChildren(head, el('div', { className: 'fringe' }), el('div', { className: 'stack sheet' }, ...body));
-  drive(before, $('taskBody'));
+  drive(before, $('taskBody'), passed);
 }
 
 let doneSay = '';
@@ -700,6 +746,8 @@ function renderDone(task) {
   $('doneNext').textContent = next ? t('nextTask', { title: next.title }) : '';
   $('done').querySelector('.rider').replaceChildren(drawNote(t('answerDone'), { legs: false }));
   $('doneNext').onclick = () => startCheckin(next);
+  $('bits').replaceChildren();
+  burst($('bits'));
 }
 
 const showing = (view, task) => route.view === view && (!task || route.task === task);
@@ -813,6 +861,7 @@ $('addForm').addEventListener('submit', async (e) => {
   const controls = $('addForm').querySelectorAll('button, input, select');
   reading = true;
   controls.forEach((c) => (c.disabled = true));
+  const rest = busy($('addButton'), t('reading'));
   $('progress').hidden = false;
   $('addStatus').textContent = t('readingDoc');
   try {
@@ -824,6 +873,7 @@ $('addForm').addEventListener('submit', async (e) => {
       draftReply: read.draft_reply, ...(read.draft_reply && { replyTo: read.reply_to, replySubject: read.reply_subject || read.title, replyLanguage: docLanguage }),
       steps: taskSteps, remindOn: '', done: false, added: Date.now() };
     state.tasks.push(task);
+    justAdded.add(task.id);
     choose(null);
     update();
     if (showing('add')) location.replace(`#task/${task.id}`);
@@ -831,6 +881,7 @@ $('addForm').addEventListener('submit', async (e) => {
     $('addError').textContent = err.message;
   } finally {
     reading = false;
+    rest();
     controls.forEach((c) => (c.disabled = false));
     $('progress').hidden = true;
     $('addStatus').textContent = '';
@@ -856,7 +907,8 @@ function openCheckin(task) {
   talking = false;
   lastSaid = '';
   $('checkBack').href = `#task/${task.id}`;
-  $('checkTitle').textContent = `${task.title} · ${dueText(task)}`;
+  $('checkTitle').textContent = task.title;
+  $('checkDue').textContent = dueText(task);
   $('say').textContent = t('twoMinutes');
   $('heard').textContent = $('checkError').textContent = $('checkStatus').textContent = '';
   $('answer').value = '';
@@ -865,6 +917,7 @@ function openCheckin(task) {
   $('start').hidden = false;
   $('start').textContent = t('startCheck');
   setBusy(false);
+  $('checkin').classList.remove('thinking');
   if (autoStart) turn(worked ? { worked } : {});
   autoStart = worked = false;
 }
@@ -881,6 +934,7 @@ async function turn(input) {
   $('checkStatus').textContent = t('thinking');
   $('voice').pause();
   setBusy(true);
+  $('checkin').classList.add('thinking');
   try {
     const r = await api('/api/checkin', { task, language: state.language, lastSaid, ...input });
     if (from !== visit) return;
@@ -903,6 +957,7 @@ async function turn(input) {
     if (!lastSaid) talking = false;
   } finally {
     if (from === visit) {
+      $('checkin').classList.remove('thinking');
       $('checkStatus').textContent = '';
       setBusy(false);
     }
@@ -958,6 +1013,31 @@ $('typed').addEventListener('submit', (e) => {
   turn({ answer, typed: true });
 });
 
+// The rings round the microphone grow with the real sound, so a person can see that they are heard.
+function followLevel(stream, button, going) {
+  if (still()) return;
+  try {
+    const listener = new AudioContext();
+    const meter = listener.createAnalyser();
+    meter.fftSize = 512;
+    listener.createMediaStreamSource(stream).connect(meter);
+    const wave = new Float32Array(meter.fftSize);
+    let level = 0;
+    const draw = () => {
+      if (!going()) {
+        button.style.removeProperty('--level');
+        return void listener.close();
+      }
+      meter.getFloatTimeDomainData(wave);
+      const loud = Math.min(1, Math.sqrt(wave.reduce((sum, x) => sum + x * x, 0) / wave.length) * 6);
+      level += (loud - level) * (loud > level ? .5 : .12); // quick to rise, slow to fall
+      button.style.setProperty('--level', level.toFixed(3));
+      requestAnimationFrame(draw);
+    };
+    draw();
+  } catch {} // the recording matters, the rings do not
+}
+
 async function recordVoice(button, onAudio, onError, onFinish = () => {}) {
   if (recorder || requestingMic) return;
   requestingMic = true;
@@ -992,6 +1072,7 @@ async function recordVoice(button, onAudio, onError, onFinish = () => {}) {
     };
     instance.start();
     recorder = { button, instance };
+    followLevel(stream, button, () => recorder?.instance === instance);
     text.textContent = t('stopRecording');
     button.classList.add('recording');
   } catch {
@@ -1048,6 +1129,7 @@ async function capture(input) {
   $('speakStatus').textContent = t('finding');
   $('speakProgress').hidden = false;
   speakBusy(true);
+  const rest = busy($('findButton'), t('thinking'));
   const showHeard = (heard) => { $('speakHeard').textContent = heard ? t('youSaid', { text: heard }) : ''; };
   try {
     const { heard, tasks } = await api('/api/capture', { language: state.language, ...input });
@@ -1063,6 +1145,7 @@ async function capture(input) {
     showHeard(err.heard);
     $('speakError').textContent = err.message;
   } finally {
+    rest();
     if (from === visit) {
       $('speakStatus').textContent = '';
       $('speakProgress').hidden = true;
@@ -1106,6 +1189,7 @@ $('speakResults').addEventListener('submit', (e) => {
   if ($('speakError').textContent) return;
   state.tasks.push(...picked.map(({ title, summary, deadline, steps }) => ({ id: crypto.randomUUID(), title, summary, deadline,
     draftReply: '', steps: steps.map((text) => ({ text, done: false })), remindOn: '', done: false, added: Date.now() })));
+  state.tasks.slice(-picked.length).forEach((task) => justAdded.add(task.id));
   save();
   location.replace('#today');
 });
@@ -1125,6 +1209,7 @@ document.querySelectorAll('[data-say]').forEach((link) => link.addEventListener(
 const TITLES = { about: 'aboutTitle', today: 'navToday', tasks: 'myTasks', finished: 'finished', add: 'addPaper', speak: 'sayTasks' };
 const setTitle = () => { document.title = `${route.task ? route.task.title : t(TITLES[route.view])} · Chaser`; };
 let route = {};
+let arrival = 0;
 
 function markPlace() {
   const { view, task } = route;
@@ -1135,8 +1220,11 @@ function markPlace() {
   });
 }
 
+const wide = () => matchMedia('(min-width: 900px)').matches; // the list and the task are side by side
+const LISTS = ['tasks', 'finished', 'task'];
 function navigate() {
-  const [name, id] = location.hash.slice(1).split('/');
+  let [name, id] = location.hash.slice(1).split('/');
+  if (name === 'tasks' && wide() && openTasks().length) [name, id] = ['task', openTasks()[0].id]; // there is room to open the first one too
   const view = name || (state.tasks.length ? 'today' : 'about');
   const needsTask = ['task', 'checkin', 'done', 'focus'].includes(view);
   const task = needsTask ? state.tasks.find((x) => x.id === id) : undefined;
@@ -1146,6 +1234,7 @@ function navigate() {
   if (view === 'focus' && timerTask() !== task) return location.replace(`#task/${id}`);
 
   const first = !route.view;
+  const arriving = !LISTS.includes(route.view) && LISTS.includes(view) || view === 'today' && route.view !== 'today';
   const samePage = view === 'about' && route.view === 'about';
   visit++;
   if (recorder) recorder.instance.stop();
@@ -1156,6 +1245,10 @@ function navigate() {
   route = { view, task };
 
   redraw();
+  document.body.classList.toggle('arriving', arriving); // tickets come in one after another, once a visit
+  clearTimeout(arrival);
+  if (arriving) arrival = setTimeout(() => document.body.classList.remove('arriving'), 1000);
+  if (view !== 'add') justAdded.clear();
   if (view === 'done') renderDone(task);
   if (view === 'speak') openSpeak();
   if (view === 'about') { // answering by voice needs a task to talk about
@@ -1167,7 +1260,7 @@ function navigate() {
     $('focusBack').href = `#task/${id}`;
   }
   if (view === 'task') $('task').querySelector('.back').href = task.done ? '#finished' : '#tasks';
-  const lists = ['tasks', 'finished', 'task'].includes(view); // on a laptop the list stays beside the task
+  const lists = LISTS.includes(view); // on a laptop the list stays beside the task
   document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id === 'tasks' ? !lists : v.id !== view));
   if (!lists) $('nothingOpen').hidden = true;
   document.body.dataset.view = view;
@@ -1208,13 +1301,14 @@ addEventListener('keydown', (e) => {
     setTimeout(() => $('list').querySelector('a')?.focus(), 50);
   } else if (e.key === 'Escape' && !['about', 'today'].includes(route.view)) {
     const back = $(route.view)?.querySelector('.back');
-    location.hash = back ? back.hash : '#today';
+    location.hash = back && back.hash !== location.hash ? back.hash : '#today';
   } else return;
   e.preventDefault();
 });
 
 for (const id of ['homeLanguage', 'language', 'docLanguage', 'explainLanguage']) {
   $(id).append(...Object.entries(LANGUAGES).map(([value, name]) => el('option', { value, textContent: name })));
+  dropdown($(id));
 }
 $('languageList').append(...Object.entries(LANGUAGES).map(([lang, name]) => {
   const choose = el('button', { type: 'button', lang, textContent: name });
@@ -1229,6 +1323,7 @@ function showLanguage() {
   document.documentElement.lang = state.language;
   pickers.forEach((picker) => (picker.value = state.language));
   fillPage(document);
+  [...pickers, $('docLanguage')].forEach(showChoice);
   $('languageList').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.lang === state.language));
   const english = state.language === 'en-IN'; // English readers see it in Hindi, with the meaning below
   $('bubbleSay').textContent = english ? 'बिजली का बिल 31 दिसंबर तक भरना है। क्या अभी बिल निकाल लें?' : t('exSay');
@@ -1271,7 +1366,40 @@ await loadLanguage(state.language);
 showLanguage();
 document.fonts.ready.then(drawRunners); // the writing is measured, so it is drawn again in the real typeface
 onResize(() => { if (showing('today')) renderToday(); });
-addEventListener('hashchange', navigate);
-document.addEventListener('visibilitychange', () => { drawTimer(); keepAwake(); });
+// While a ticket grows, the browser shows a picture of the page. A tap then ends the movement and still counts.
+let growing = null;
+addEventListener('pointerdown', () => {
+  if (!growing) return;
+  growing.skipTransition();
+  addEventListener('click', (tap) => {
+    if (tap.target === document.documentElement) document.elementFromPoint(tap.clientX, tap.clientY)?.closest('a, button, label, input')?.click();
+  }, { once: true });
+});
+
+// Where the browser can, a ticket grows into its task and shrinks back again. Elsewhere the page just changes.
+addEventListener('hashchange', () => {
+  const [name, id] = location.hash.slice(1).split('/');
+  const between = (from, to) => from === 'task' && ['tasks', 'finished'].includes(to);
+  const opening = LISTS.includes(route.view) && name === 'task' && route.task?.id !== id;
+  if (!document.startViewTransition || still() || document.hidden || !(opening || between(route.view, name))) return navigate();
+  const ticket = (which) => document.querySelector(`#list a[href="#task/${which}"]`);
+  const before = opening ? ticket(id) : document.querySelector('#taskBody .scene');
+  const left = route.task?.id;
+  if (before) before.style.viewTransitionName = 'ticket';
+  const change = document.startViewTransition(() => {
+    if (before) before.style.viewTransitionName = '';
+    navigate();
+    const after = opening ? document.querySelector('#taskBody .scene') : ticket(left);
+    if (after?.offsetParent) after.style.viewTransitionName = 'ticket';
+    document.body.classList.remove('arriving');
+  });
+  growing = change;
+  change.ready.catch(() => {}); // skipped, when the next tap comes first
+  change.finished.finally(() => { if (growing === change) growing = null; });
+  change.finished.finally(() => document.querySelectorAll('[style*=view-transition-name]').forEach((node) => (node.style.viewTransitionName = '')));
+});
+const quiet = () => document.body.classList.toggle('quiet', document.hidden);
+document.addEventListener('visibilitychange', () => { drawTimer(); keepAwake(); quiet(); });
+for (const [event, on] of [['playing', true], ['pause', false], ['ended', false]]) $('voice').addEventListener(event, () => $('checkin').classList.toggle('speaking', on));
 setInterval(drawTimer, 500);
 navigate();

@@ -130,5 +130,6 @@
   "notThis": "button: choose a different task",
   "winsTitle": "heading: small successes",
   "exReply": "what a person answers when asked to take the bill out",
-  "askTitle": "heading: the app asks by voice and the person answers"
+  "askTitle": "heading: the app asks by voice and the person answers",
+  "reading": "on a button while a photo or PDF is being read"
 }
