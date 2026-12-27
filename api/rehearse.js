@@ -20,6 +20,19 @@ const RULES = 'This is only practice, so that someone nervous can get used to th
   'Say who you are by role only. Never use or repeat the name of any person, company, bank, hospital or place, even if the facts give one. ' +
   'Never state an amount, date, time, address, phone number or reference number that they have not said. If they need one, say you will check. ' +
   'Never check who they are. Never ask for or mention an OTP, PIN, password, account or card, the digits of any number, an ID, a date of birth or a registered phone number. If you need more, ask what happened, when, or what they want done. Give no medical, legal or money advice. ';
+// Said instead when the model asks for something nobody should read out on a call, whatever it was told.
+const INSTEAD = {
+  'en-IN': 'I have your details here, no need to read them out. What would you like me to do?',
+  'hi-IN': 'आपकी जानकारी मेरे पास है, पढ़कर बताने की ज़रूरत नहीं। बताइए, मैं क्या करूँ?',
+  'ta-IN': 'உங்கள் விவரங்கள் என்னிடம் உள்ளன, படித்துச் சொல்ல வேண்டாம். நான் என்ன செய்ய வேண்டும்?',
+  'te-IN': 'మీ వివరాలు నా దగ్గర ఉన్నాయి, చదివి చెప్పనవసరం లేదు. నేను ఏం చేయాలి?',
+  'kn-IN': 'ನಿಮ್ಮ ವಿವರಗಳು ನನ್ನ ಬಳಿ ಇವೆ, ಓದಿ ಹೇಳುವ ಅಗತ್ಯವಿಲ್ಲ. ನಾನು ಏನು ಮಾಡಬೇಕು?',
+  'ml-IN': 'നിങ്ങളുടെ വിവരങ്ങൾ എന്റെ പക്കലുണ്ട്, വായിച്ചു പറയേണ്ട. ഞാൻ എന്താണ് ചെയ്യേണ്ടത്?',
+  'mr-IN': 'तुमची माहिती माझ्याकडे आहे, वाचून सांगायची गरज नाही. मी काय करू?',
+  'bn-IN': 'আপনার তথ্য আমার কাছে আছে, পড়ে শোনানোর দরকার নেই। আমি কী করতে পারি?',
+  'gu-IN': 'તમારી વિગતો મારી પાસે છે, વાંચીને કહેવાની જરૂર નથી. હું શું કરું?',
+  'pa-IN': 'ਤੁਹਾਡੀ ਜਾਣਕਾਰੀ ਮੇਰੇ ਕੋਲ ਹੈ, ਪੜ੍ਹ ਕੇ ਦੱਸਣ ਦੀ ਲੋੜ ਨਹੀਂ। ਮੈਂ ਕੀ ਕਰਾਂ?',
+};
 const clean = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 
 export default endpoint(async ({ action, task, language, chaser = 'friend', mood = 'easy', role, said = [], words = '', audio, audioType = '' }) => {
@@ -39,7 +52,8 @@ export default endpoint(async ({ action, task, language, chaser = 'friend', mood
   const known = JSON.stringify([facts, talk]);
   const speaks = `Speak ${LANGUAGES[language]}, the way people talk on the phone. `;
   const right = (line, max) => clean(line, max + 1).length > 1 && line.trim().length <= max && (language === 'en-IN' || /[\u0900-\u0dff]/.test(line));
-  const safe = (line, heard = '') => right(line, 320) && !asksSecret(line, known + heard) && blankUnknown(line, known + heard) === line;
+  const secret = (line, heard = '') => asksSecret(line, known + heard);
+  const safe = (line, heard = '') => right(line, 320) && !secret(line, heard) && blankUnknown(line, known + heard) === line;
 
   if (action === 'review') {
     const { good_one, good_two, try_line } = await decide('call review', { good_one: text, good_two: text, try_line: text },
@@ -72,9 +86,11 @@ export default endpoint(async ({ action, task, language, chaser = 'friend', mood
         'say is your next line: one or two short sentences, at most 28 words, that answer what they just said. If they go quiet or get stuck, help them along with one easy question. ' +
         (last ? 'This is the end of the call: settle what happens next and say goodbye. over is yes.' : 'over is yes only when both sides have said what they need and you have said goodbye.'),
       `Facts: ${JSON.stringify(facts)}\nThe call so far: ${JSON.stringify(talk)}\nThe caller now says: ${JSON.stringify(heard)}`,
-      (r) => ['yes', 'no'].includes(r.upset) && ['yes', 'no'].includes(r.over) && (r.upset === 'yes' || safe(r.say, heard)), STEADY);
+      (r) => ['yes', 'no'].includes(r.upset) && ['yes', 'no'].includes(r.over) && (r.upset === 'yes' || safe(r.say, heard) || (right(r.say, 320) && secret(r.say, heard))), STEADY);
     if (next.upset === 'yes') return { kind: 'distress' };
-    return { heard, say: next.say.trim(), over: last || next.over === 'yes', voice: await say(next.say) };
+    const swapped = secret(next.say, heard);
+    const line = swapped ? INSTEAD[language] : next.say.trim();
+    return { heard, say: line, over: last || (!swapped && next.over === 'yes'), voice: await say(line) };
   } catch (err) {
     console.error(err.message);
     return { code: 502, error: 'I couldn’t answer just now. Your words are in the box. Tap Send to try again.', heard };

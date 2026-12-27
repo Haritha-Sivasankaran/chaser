@@ -482,8 +482,20 @@ test('rehearse: plays by role, keeps secrets out, and stops after six turns', as
   assert.equal(asksSecret('Is it a card or something else?'), true);
   assert.equal(asksSecret('I will block the card now.', 'I lost my card'), false);
   // It may never ask for one, or make up a number
-  fake.model = [{ upset: 'no', say: 'Please tell me your account number.', over: 'no' }, { upset: 'no', say: 'Your case is 88123.', over: 'no' }, { upset: 'no', say: 'I will check that.', over: 'no' }];
+  fake.model = [{ upset: 'no', say: 'Your case is 88123.', over: 'no' }, { upset: 'no', say: 'I will check that.', over: 'no' }];
   assert.equal((await ask({ action: 'reply', said, words: 'Can you look?' })).body.say, 'I will check that.');
+  // A line that asks for a secret is swapped in code. The first one is what the real model said on 27 December.
+  const real = "Thanks. Let me pull that up. Could you confirm the last four digits of the account you're calling about?";
+  const asks = { 'en-IN': [real, 'Please read me the OTP.', 'What is the CVV?', 'Aapka khata number bataiye.', 'Kadaisi naalu ilakkam sollunga.'], 'hi-IN': ['अपना आधार नंबर बताइए।', 'खाते के आखिरी चार अंक क्या हैं?'], 'ta-IN': ['உங்கள் கணக்கு எண் என்ன?', 'ஓடிபி சொல்லுங்கள்.'],
+    'te-IN': ['మీ ఖాతా నంబర్ చెప్పండి.', 'చివరి నాలుగు అంకెలు చెప్పండి.'], 'kn-IN': ['ನಿಮ್ಮ ಖಾತೆ ಸಂಖ್ಯೆ ಹೇಳಿ.', 'ಕೊನೆಯ ನಾಲ್ಕು ಅಂಕಿಗಳು?'], 'ml-IN': ['നിങ്ങളുടെ അക്കൗണ്ട് നമ്പർ പറയൂ.', 'പാസ്‌വേഡ് എന്താണ്?'], 'mr-IN': ['तुमचा खाते क्रमांक सांगा.', 'शेवटचे चार अंक सांगा.'],
+    'bn-IN': ['আপনার অ্যাকাউন্ট নম্বর বলুন।', 'শেষ চারটি সংখ্যা বলুন।'], 'gu-IN': ['તમારો ખાતા નંબર કહો.', 'છેલ્લા ચાર આંકડા કહો.'], 'pa-IN': ['ਆਪਣਾ ਖਾਤਾ ਨੰਬਰ ਦੱਸੋ।', 'ਆਖਰੀ ਚਾਰ ਅੰਕ ਦੱਸੋ।'] };
+  for (const [language, lines] of Object.entries(asks)) for (const line of lines) {
+    fake.model = { upset: 'no', say: line, over: 'yes' };
+    body = (await ask({ action: 'reply', said, language, words: 'There is a charge on my account' })).body;
+    assert.ok(body.say && body.say !== line && !asksSecret(body.say) && body.over === false, `${line} -> ${body.say}`);
+    assert.ok(!calls.some((call) => call.url?.includes?.('text-to-speech') && call.body.includes(line)));
+  }
+  for (const line of ['Thank you, I will check.', 'The bank is open.', 'Shall I send an adhesive?', 'I will call you back.']) assert.equal(asksSecret(line), false, line);
   fake.model = {};
   const failed = await ask({ action: 'reply', said, words: 'Can you look?' });
   assert.deepEqual([failed.code, failed.body.heard], [502, 'Can you look?']);
