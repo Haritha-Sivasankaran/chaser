@@ -48,6 +48,15 @@ export function stampTrips(state) {
   state.stamps = [...kept, ...fresh.map((x) => ({ task: x.id, on: x.steps.map((s) => s.doneOn || '').sort().at(-1) || '' })).sort((a, b) => a.on.localeCompare(b.on))];
 }
 
+// The last seven days: steps for each day, the numbers of the stamps earned, and the finished tasks still in the list.
+export function weekOf(state, today) {
+  const days = lastSevenDays(state.wins, today);
+  const from = days[0].date;
+  const stamps = state.stamps.flatMap((s, i) => (s.on >= from ? [i] : []));
+  const finished = stamps.map((i) => state.tasks.find((x) => x.id === state.stamps[i].task)?.title).filter(Boolean);
+  return { days, steps: days.reduce((sum, day) => sum + day.steps, 0), stamps, finished };
+}
+
 export const lastSevenDays = (wins, today) => [6, 5, 4, 3, 2, 1, 0].map((ago) => {
   const date = daysBefore(today, ago);
   return { date, steps: wins[date] || 0 };

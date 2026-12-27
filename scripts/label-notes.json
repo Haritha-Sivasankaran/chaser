@@ -163,5 +163,8 @@
   "journeyLine": "City names are put in as they are, so {city} stands alone and takes no ending.",
   "journeyStart": "{city} stands alone and takes no ending.",
   "journeyReached": "On the page of a task that was just finished. Cheerful.",
-  "stamped": "Read by screen readers after a city name."
+  "stamped": "Read by screen readers after a city name.",
+  "recapCard": "Title on the picture the person shares, so it says \"my\".",
+  "recapSteps": "Under a very large number.",
+  "recapShare": "Opens the phone’s share menu, or saves the picture where there is none."
 }

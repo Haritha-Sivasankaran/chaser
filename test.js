@@ -400,6 +400,23 @@ test('checkin: each chaser has a manner and a voice, and an unknown one is the c
   }
 });
 
+test('recap: only true numbers are spoken, and task names are never sent', async () => {
+  const { default: recap } = await import('./api/recap.js');
+  const { weekOf } = await import('./public/tasks.mjs');
+  const week = { language: 'en-IN', chaser: 'driver', steps: 11, days: 4, finished: 2, city: 'Chennai' };
+  const line = (n) => `What a ride this week! You did ${n} steps on 4 days and finished 2 tasks. Your little auto has reached Chennai. The meter never looked this good.`;
+  calls = [];
+  fake.model = [{ say: line(12) }, { say: line(11) }]; // the first one has a wrong number
+  const { body } = await post(recap, week);
+  assert.equal(body.say, line(11));
+  assert.ok(body.voice);
+  assert.equal(calls.filter((c) => /chat/.test(c.path)).length, 2);
+  for (const bad of [{ steps: 0 }, { days: 8 }, { steps: '11' }, { city: 'x'.repeat(41) }, { language: 'xx' }]) assert.equal((await post(recap, { ...week, ...bad })).code, 400);
+  const state = { wins: { '2026-12-27': 2, '2026-12-22': 1 }, tasks: [{ id: 'b', title: 'Passport' }], stamps: [{ task: 'a', on: '2026-12-01' }, { task: 'gone', on: '2026-12-22' }, { task: 'b', on: '2026-12-27' }] };
+  const { steps, stamps, finished } = weekOf(state, '2026-12-27');
+  assert.deepEqual([steps, stamps, finished], [3, [1, 2], ['Passport']]);
+});
+
 test('journey: one stamp for each finished task, kept when the task is deleted', async () => {
   const { stampTrips } = await import('./public/tasks.mjs');
   const { roadPath, STOPS } = await import('./public/journey.mjs');
@@ -469,7 +486,7 @@ test('every language has the same words, names and gaps as English', async () =>
     if (file !== 'en.json') assert.ok(strings.stepsDone.indexOf('{total}') < strings.stepsDone.indexOf('{done}'), `${file} says "of 5, 2 done"`);
   }
   // Every key the page asks for exists, and none is left over.
-  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs') + await read('./public/journey.mjs');
+  const page = await read('./public/index.html') + await read('./public/app.mjs') + await read('./public/i18n.mjs') + await read('./public/gmail.mjs') + await read('./public/tasks.mjs') + await read('./public/chasers.mjs') + await read('./public/excuse.mjs') + await read('./public/journey.mjs') + await read('./public/recap.mjs');
   const asked = [...page.matchAll(/data-t(?:-\w+)?="(\w+)"|\bt\('(\w+)'/g)].map((m) => m[1] || m[2]);
   assert.deepEqual([...new Set(asked)].filter((key) => !english[key]), []);
   assert.deepEqual(Object.keys(english).filter((key) => !new RegExp(`['"]${key}['"]`).test(page) && !key.startsWith('err')), []);

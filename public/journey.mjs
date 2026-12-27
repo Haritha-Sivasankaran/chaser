@@ -20,7 +20,7 @@ const CITIES = [
   [() => t('cityDarjeeling'), '#ffb3cf', '<path d="M4 42L21 12 32 30 42 17 60 42Z" fill="#17a673"/><path d="M21 12L14 24 20 22 25 26 28 23Z" fill="#fff"/><path d="M10 52V38H24V32H38V52Z" fill="#8fe0ff"/><path d="M38 52V42H53V52Z" fill="#dd1f67"/><path d="M46 42V35"/><circle cx="17" cy="54" r="4" fill="#ffc21a"/><circle cx="32" cy="54" r="4" fill="#ffc21a"/><circle cx="47" cy="54" r="4" fill="#ffc21a"/>'],
 ];
 export const STOPS = CITIES.length;
-const cityName = (number) => CITIES[number % STOPS][0]();
+export const cityName = (number) => CITIES[number % STOPS][0]();
 
 export const stampArt = (number) => {
   const [, colour, art] = CITIES[number % STOPS];

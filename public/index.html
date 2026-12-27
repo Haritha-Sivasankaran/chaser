@@ -177,6 +177,7 @@
         <h2 data-t="winsTitle"></h2>
         <p id="winsText"></p>
         <ol id="winsDays"></ol>
+        <button id="recapOpen" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span data-t="recapOpen"></span></button>
       </section>
     </div>
   </div>
@@ -336,6 +337,19 @@
     </div>
   </div>
   <audio id="excuseVoice"></audio>
+</div>
+
+<div id="recap" class="panel" popover role="dialog" aria-labelledby="recapTitle">
+  <h2 id="recapTitle" tabindex="-1" data-t="recapTitle"></h2>
+  <canvas id="recapCanvas" width="1080" height="1350" role="img"></canvas>
+  <div class="told">
+    <p id="recapStatus" class="status" role="status"></p>
+    <p id="recapError" class="error" role="alert"></p>
+    <div id="recapReply" hidden><div class="says"><div id="recapFace"></div><p id="recapSay"></p></div><button id="recapHear" type="button"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span data-t="hearAgain"></span></button></div>
+    <label class="switch"><input id="recapNames" type="checkbox"><span data-t="recapNames"></span></label>
+    <div class="acts"><button id="recapShare" class="main" type="button" data-t="recapShare"></button><button type="button" popovertarget="recap" popovertargetaction="hide" data-t="close"></button></div>
+  </div>
+  <audio id="recapVoice"></audio>
 </div>
 
 <div id="chasers" class="panel" popover role="dialog" aria-labelledby="chasersTitle">

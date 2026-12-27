@@ -4,8 +4,9 @@ import { badge, chooser, hush, known, seat } from './chasers.mjs';
 import { openExcuse, setUp } from './excuse.mjs';
 import { dropdown, showChoice } from './picker.mjs';
 import { AUTO, burst, drawNote, drive, onResize, places, still, street } from './scene.mjs';
+import { openRecap, setUpRecap } from './recap.mjs';
 import { drawJourney, drawStamp } from './journey.mjs';
-import { lastSevenDays, loadState, pickTask, stampTrips, tick } from './tasks.mjs';
+import { lastSevenDays, loadState, pickTask, stampTrips, tick, weekOf } from './tasks.mjs';
 import { clock, pauseTimer, resumeTimer, startTimer, timeLeft } from './timer.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -657,7 +658,7 @@ function renderWins() {
   const days = lastSevenDays(state.wins, today());
   const week = days.reduce((sum, day) => sum + day.steps, 0);
   $('winsText').textContent = week ? `${t('winsToday', { count: days[6].steps })}. ${t('winsWeek', { count: week })}.` : t('winsNone');
-  $('winsDays').hidden = !week;
+  $('winsDays').hidden = $('recapOpen').hidden = !week;
   $('wins').hidden = !week && !state.tasks.length; // nothing to say to someone who has just arrived
   $('winsDays').replaceChildren(...days.map(({ date, steps }) => el('li', {},
     el('span', { className: steps ? 'day some' : 'day', textContent: steps || '' }),
@@ -1218,6 +1219,9 @@ setUp({
     redraw();
   },
 });
+
+setUpRecap({ api, week: () => weekOf(state, today()), language: () => state.language, chaser: () => known(state.chaser) });
+$('recapOpen').addEventListener('click', openRecap);
 
 /* ---------- say your tasks ---------- */
 
