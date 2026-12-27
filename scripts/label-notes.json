@@ -1,7 +1,6 @@
 {
   "sayTasks": "button: speak your to-do items aloud",
   "addFile": "button: upload a photo or PDF of a paper",
-  "puttingOff": "heading on a list of things someone keeps postponing",
   "exBank": "to-do item: phone the bank",
   "exDentist": "to-do item: get a dentist appointment",
   "exBill": "to-do item",
@@ -111,7 +110,6 @@
   "homeLanguages": "link to a section",
   "homePrivacy": "link to a section about keeping data private",
   "openChaser": "button: open the app named Chaser",
-  "tapSample": "hint under three example tasks",
   "greetMorning": "greeting",
   "greetAfternoon": "greeting",
   "greetEvening": "greeting",
@@ -132,5 +130,7 @@
   "quickBill": "everyday task",
   "pickOne": "button: choose one task for me",
   "notThis": "button: choose a different task",
-  "winsTitle": "heading: small successes"
+  "winsTitle": "heading: small successes",
+  "exStep": "one step of a sample task: take the electricity bill out",
+  "exReply": "what a person answers when asked to take the bill out"
 }

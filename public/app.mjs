@@ -289,7 +289,7 @@ function helpBox(task) {
     return el('section', { id: 'help', className: 'help' }, status, el('div', { className: 'progress' }), error);
   }
   if (!help) {
-    return el('section', { id: 'help', className: 'stack' },
+    return el('section', { id: 'help', className: 'stack ask' },
       button(t('doPart'), () => writeHelp(task, state.language), { iconName: 'help' }), error);
   }
 
@@ -322,7 +322,7 @@ function helpBox(task) {
     }, { className: 'main' }), button(t('notYet'), () => { asked.hidden = true; })));
   const ask = () => { asked.hidden = false; };
 
-  const actions = el('div', { className: 'row' }, button(t('copy'), async () => {
+  const actions = el('div', { className: 'row tools' }, button(t('copy'), async () => {
     try {
       await navigator.clipboard.writeText(box.value);
       status.textContent = t('copied');
@@ -416,7 +416,7 @@ function stayWith(task, minutes) {
 }
 
 function stayRow(task) {
-  return el('div', { className: 'stack' }, el('h3', { textContent: t('stayTitle') }),
+  return el('div', { className: 'stack stay' }, el('h3', { textContent: t('stayTitle') }),
     el('div', { className: 'row minutes' }, ...[5, 10, 25].map((minutes) => button(t('minutes', { count: minutes }), () => stayWith(task, minutes)))));
 }
 
@@ -566,6 +566,16 @@ function renderWins() {
     el('small', { textContent: weekday(new Date(date + 'T00:00'), 'short') }))));
 }
 
+// The sticky note with one step on it: Today's own, and the sample on the home page.
+const note = ({ title, due, step, why = [], href, start, help, check }) => [
+  el('p', { className: 'which' }, el('a', { href, textContent: title }), el('br'), due),
+  el('h2', { className: 'big', tabIndex: -1, textContent: step }),
+  ...why,
+  el('div', { className: 'acts' },
+    button(t('startTen'), start, { className: 'main', iconName: 'timer' }),
+    button(t('doPart'), help, { iconName: 'help' }),
+    button(t('checkIn'), check, { iconName: 'mic' }))];
+
 function renderToday() {
   const hour = new Date().getHours();
   $('greeting').textContent = t(hour < 12 ? 'greetMorning' : hour < 17 ? 'greetAfternoon' : 'greetEvening');
@@ -574,25 +584,24 @@ function renderToday() {
   const next = picked ? picked.task : nextTask();
   const others = openTasks().filter((x) => x !== next);
   if (next) {
-    $('band').replaceChildren(
-      el('p', { className: 'which' }, el('a', { href: `#task/${next.id}`, textContent: next.title }), el('br'), dueText(next)),
-      el('h2', { className: 'big', tabIndex: -1, textContent: next.steps.find((s) => !s.done).text }),
-      ...(picked ? [el('p', { className: 'why' }, t(picked.why, { date: next.deadline && niceDate(next.deadline) }),
-        ...(picked.why === 'whyOnly' ? [] : [button(t('notThis'), () => pickOne([...notThese, next.id]))]))] : []),
-      el('div', { className: 'row' },
-        button(t('startTen'), () => stayWith(next, 10), { className: 'main', iconName: 'timer' }),
-        button(t('doPart'), () => { autoHelp = true; location.hash = `#task/${next.id}`; }, { iconName: 'help' }),
-        button(t('checkIn'), () => startCheckin(next), { iconName: 'mic' })));
+    $('band').replaceChildren(...note({
+      title: next.title, due: dueText(next), step: next.steps.find((s) => !s.done).text, href: `#task/${next.id}`,
+      why: picked ? [el('p', { className: 'why' }, t(picked.why, { date: next.deadline && niceDate(next.deadline) }),
+        ...(picked.why === 'whyOnly' ? [] : [button(t('notThis'), () => pickOne([...notThese, next.id]))]))] : [],
+      start: () => stayWith(next, 10),
+      help: () => { autoHelp = true; location.hash = `#task/${next.id}`; },
+      check: () => startCheckin(next),
+    }));
   } else {
     $('band').replaceChildren(
       el('h2', { className: 'big', textContent: others.length ? t('nothingToday') : t('nothingWaiting') }),
       el('p', { textContent: others.length ? t('laterNote') : t('emptyNote') }),
       el('div', { className: 'row' }, el('a', { className: 'btn main', href: '#speak' }, icon('mic'), t('sayTasks'))));
   }
-  $('soonBox').hidden = !next && !others.length;
+  $('soonBox').hidden = !others.length;
   $('pickOne').hidden = !next || !others.length;
   renderWins();
-  $('soon').replaceChildren(others.length ? taskRows(others.slice(0, 6)) : el('p', { className: 'soft empty', textContent: t('noneSoon') }));
+  $('soon').replaceChildren(taskRows(others.slice(0, 6)));
 }
 
 // The list beside a task shows the tasks of the same kind: open ones, or finished ones.
@@ -646,8 +655,8 @@ function renderTask(task) {
   if (current && !task.done) {
     const now = el('section', { className: 'now steps' }, el('h2', { className: 'vh', textContent: t('nowStep') }), row(current),
       el('div', { className: 'row' }, button(t('checkIn'), () => startCheckin(task), { className: 'main', iconName: 'mic' })));
-    if (timerTask() !== task) now.append(stayRow(task));
     now.append(helpBox(task));
+    if (timerTask() !== task) now.append(stayRow(task));
     body.push(now);
   }
   if (later.length) body.push(el('section', {}, el('h2', { textContent: t('laterSteps') }), rows(later, 'steps later')));
@@ -1225,6 +1234,10 @@ function showLanguage() {
   $('bubbleSay').textContent = english ? 'बिजली का बिल 31 दिसंबर तक भरना है। क्या अभी बिल निकाल लें?' : t('exSay');
   $('bubbleSay').lang = english ? 'hi' : state.language;
   $('bubbleMeaning').textContent = english ? `“${t('exSay')}”` : '';
+  $('replySay').textContent = english ? 'हाँ, निकाल लिया।' : t('exReply');
+  $('replySay').lang = english ? 'hi' : state.language;
+  $('replyMeaning').textContent = english ? `“${t('exReply')}”` : '';
+  $('demoNote').replaceChildren(...note({ title: t('exBill'), due: t('dueOn', { date: niceDate('2026-12-31') }), step: t('exStep'), href: '#today' }));
   if (chosen) $('fileName').textContent = chosen.name;
   if (chosen && chosen.type !== 'application/pdf') $('photoLabel').textContent = t('retake');
 }

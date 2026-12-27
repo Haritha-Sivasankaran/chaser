@@ -4,7 +4,7 @@ Say what you’ve been putting off. Chaser breaks it into small steps, then chec
 
 **Try it: https://chaser-henna.vercel.app/**
 
-Chaser is a web app for phones and laptops. There is nothing to install and no account to create. It was made for the Year-End Hackathon and runs on [Sarvam AI](https://www.sarvam.ai/).
+Chaser is a web app for phones and laptops. There is nothing to install and no account to create. It was made for the **Stop Procrastinating** track of the Year-End Hackathon and runs on [Sarvam AI](https://www.sarvam.ai/).
 
 ## What it is for
 

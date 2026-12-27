@@ -70,20 +70,24 @@
           <a class="btn" href="#add"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span data-t="addFile"></span></a>
         </div>
       </div>
-      <div class="art">
-        <div class="sticky">
-          <h2 data-t="puttingOff"></h2>
-          <ul class="ticks">
-            <li><a href="#speak" data-say="exBank"><span class="box"></span><span data-t="exBank"></span></a></li>
-            <li><a href="#speak" data-say="exDentist"><span class="box"></span><span data-t="exDentist"></span></a></li>
-            <li><a href="#speak" data-say="exBill"><span class="box"></span><span data-t="exBill"></span></a></li>
-          </ul>
-          <p class="hint" data-t="tapSample"></p>
+      <div class="demo">
+        <div class="demo-phone" inert aria-hidden="true">
+          <div class="demo-top"><span class="brand">Chaser</span><svg class="icon"><use href="#i-sound"/></svg></div>
+          <div class="demo-page">
+            <p class="demo-greeting" data-t="greetMorning"></p>
+            <div id="demoNote" class="sticky band"></div>
+            <p class="demo-head" data-t="dueSoon"></p>
+            <div class="demo-row"><strong data-t="exDentist"></strong><svg class="icon"><use href="#i-next"/></svg></div>
+          </div>
+          <div class="demo-nav">
+            <svg class="icon on"><use href="#i-today"/></svg><svg class="icon"><use href="#i-steps"/></svg><span><svg class="icon"><use href="#i-mic"/></svg></span><svg class="icon"><use href="#i-file"/></svg><svg class="icon"><use href="#i-done"/></svg>
+          </div>
         </div>
-        <div class="bubble">
-          <p id="bubbleSay"></p>
-          <p id="bubbleMeaning"></p>
+        <div class="demo-talk">
+          <div class="bubble"><p id="bubbleSay"></p><p id="bubbleMeaning"></p></div>
+          <div class="bubble mine"><p id="replySay"></p><p id="replyMeaning"></p></div>
         </div>
+        <a class="cover" href="#today" data-t-label="openChaser"></a>
       </div>
     </div>
   </div>
@@ -130,12 +134,15 @@
     <h1 id="greeting" tabindex="-1"></h1>
     <p id="date" class="soft"></p>
   </header>
-  <section id="band" class="sticky stack" data-t-label="nextUp"></section>
+  <div class="todo">
+  <section id="band" class="sticky band" data-t-label="nextUp"></section>
   <section id="soonBox">
     <div class="head"><h2 data-t="dueSoon"></h2><a class="textlink" href="#tasks" data-t="seeAll"></a></div>
     <div id="soon"></div>
     <button id="pickOne" type="button" data-t="pickOne"></button>
   </section>
+  </div>
+  <div class="beside">
   <section id="wins">
     <h2 data-t="winsTitle"></h2>
     <p id="winsText"></p>
@@ -152,6 +159,7 @@
       <li><a class="btn" href="#speak" data-say="quickBill" data-t="quickBill"></a></li>
     </ul>
   </section>
+  </div>
 </div>
 
 <div id="tasks" class="view" hidden>
@@ -192,15 +200,17 @@
         <label style="width:100%"><span data-t="orType"></span><textarea id="speakText" maxlength="1000"></textarea></label>
         <button class="wide" data-t="findTasks"></button>
       </form>
-    <h2 data-t="quickTitle"></h2>
-    <ul class="quick">
-      <li><a class="btn" href="#speak" data-say="exBank" data-t="exBank"></a></li>
-      <li><a class="btn" href="#speak" data-say="quickDoctor" data-t="quickDoctor"></a></li>
-      <li><a class="btn" href="#speak" data-say="quickRenew" data-t="quickRenew"></a></li>
-      <li><a class="btn" href="#speak" data-say="quickReply" data-t="quickReply"></a></li>
-      <li><a class="btn" href="#speak" data-say="quickClean" data-t="quickClean"></a></li>
-      <li><a class="btn" href="#speak" data-say="quickBill" data-t="quickBill"></a></li>
-    </ul>
+      <section class="wide">
+        <h2 data-t="quickTitle"></h2>
+        <ul class="quick">
+          <li><a class="btn" href="#speak" data-say="exBank" data-t="exBank"></a></li>
+          <li><a class="btn" href="#speak" data-say="quickDoctor" data-t="quickDoctor"></a></li>
+          <li><a class="btn" href="#speak" data-say="quickRenew" data-t="quickRenew"></a></li>
+          <li><a class="btn" href="#speak" data-say="quickReply" data-t="quickReply"></a></li>
+          <li><a class="btn" href="#speak" data-say="quickClean" data-t="quickClean"></a></li>
+          <li><a class="btn" href="#speak" data-say="quickBill" data-t="quickBill"></a></li>
+        </ul>
+      </section>
     </div>
     <div id="speakProgress" class="progress wide" hidden></div>
     <p id="speakStatus" class="status" role="status"></p>
@@ -225,9 +235,9 @@
     <h1 id="focusStep" tabindex="-1"></h1>
     <div id="ring"><span id="focusTime" role="timer"></span></div>
     <p id="focusState" role="status"></p>
-    <div class="row">
+    <div class="acts">
+      <button id="focusDone" class="main" type="button" data-t="doneEarly"></button>
       <button id="focusPause" type="button"></button>
-      <button id="focusDone" type="button" data-t="doneEarly"></button>
       <button id="focusStuck" type="button" data-t="stuck"></button>
     </div>
     <p data-t="keepOpen"></p>
