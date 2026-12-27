@@ -321,10 +321,10 @@ body[data-view=finished] #main, body[data-view=finished] #nothingOpen, body[data
 @media (max-width: 899px) { #journey { order: -1; } }
 @media (min-width: 900px) { #journey { align-content: center; display: grid; min-height: 100vh; padding: 2rem; } #journey > * { width: 100%; } #journey h2 { font-size: 2.25rem; } #journey ol { grid-auto-rows: 10.5rem; } .cityStamp { width: 6.25rem; height: 6.25rem; } #journey .auto { width: 5.5rem; } #journey .map { width: calc(100% - 4rem); margin-inline: auto; } }
 #doneStamp { display: flex; align-items: center; gap: 1rem; width: min(100%, 30rem); padding: .75rem 1rem; text-decoration: none; background: var(--mint); border-radius: var(--r-ticket); }
-#doneStamp .cityStamp { width: 5rem; height: 5rem; animation: press .3s cubic-bezier(.3, 1.4, .6, 1) .7s backwards; }
+#doneStamp .cityStamp { width: 5rem; height: 5rem; animation: stampdown .3s cubic-bezier(.3, 1.4, .6, 1) .7s backwards; }
 #doneStamp strong { display: block; font: 800 1.375rem/1.2 var(--display); }
 #doneStamp .see { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-@keyframes press { from { opacity: 0; transform: scale(1.9) rotate(-18deg); } }
+@keyframes stampdown { from { opacity: 0; transform: scale(1.9) rotate(-18deg); } }
 
 /* ---------- one task ---------- */
 #task { padding: 0; }
