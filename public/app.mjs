@@ -1630,8 +1630,13 @@ function renderYouNudges() {
 }
 
 $('nudgeHide').addEventListener('change', () => nudges.setHide($('nudgeHide').checked));
+let turningOn = false;
 $('nudgeTurnOn').addEventListener('click', async () => {
-  const res = await nudges.turnOn();
+  if (turningOn) return;
+  turningOn = true;
+  $('nudgeStatus').textContent = t('nudgeTurning'); // a new browser can take half a minute
+  const res = await nudges.turnOn().finally(() => { turningOn = false; });
+  $('nudgeStatus').textContent = '';
   if (res.ok) {
     justTurnedOff = false;
     ringBell = true;

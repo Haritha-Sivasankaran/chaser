@@ -216,5 +216,6 @@
   "nudgeNothing": "A friendly notification when nothing is due.",
   "nudgeEveDriver": "A notification from an auto-rickshaw driver, the evening before the due date.",
   "nudgeEveAmma": "A notification from a mother, the evening before the due date.",
-  "trip1": "A signboard on a road trip through one day, from morning to night. Keep it short."
+  "trip1": "A signboard on a road trip through one day, from morning to night. Keep it short.",
+  "nudgeTurning": "Shown for up to half a minute while the browser sets up nudges."
 }

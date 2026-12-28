@@ -71,6 +71,7 @@
   "nudgeIsOn": "Nudges are on for this browser.",
   "nudgeIsOff": "Nudges are off on this device.",
   "nudgeReady": "All set. I’ll nudge you when a date is close.",
+  "nudgeTurning": "Turning nudges on…",
   "nudgeRefused": "Notifications are blocked. Allow them in your browser’s site settings for Chaser, then tap Turn on nudges again.",
   "nudgeUnsupported": "This browser can’t show nudges when Chaser is closed.",
   "nudgeIphone1": "Tap the Share button in Safari.",
