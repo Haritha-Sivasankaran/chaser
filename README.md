@@ -1,157 +1,122 @@
 # Chaser
 
-Say what you’ve been putting off. Chaser breaks it into small steps, then checks in with you by voice, in your language, until it is finished.
+**Say what you've been putting off. Chaser turns it into small steps, then checks in with you by voice, in your language, until it is done.**
 
-**Try it: https://chaser-henna.vercel.app/**
+**Open Chaser: https://chaser-henna.vercel.app/**
 
-Chaser is a web app for phones and laptops. There is nothing to install and no account to create. It was made for the **Stop Procrastinating** track of the Year-End Hackathon and runs on [Sarvam AI](https://www.sarvam.ai/).
+![A short tour of Chaser: adding a task, today's step, ticking it off and finishing](docs/chaser.gif)
 
-## What it is for
+Chaser is a web app for phones and laptops, in ten languages. There is no account to create. It was built for the **Stop Procrastinating** track of the Year-End Hackathon and runs on [Sarvam AI](https://www.sarvam.ai/).
 
-Most tasks people put off are small: calling the bank, booking a doctor’s visit, renewing a document, replying to someone, cleaning one corner. They wait because starting is hard, not because the work is.
+## The problem
 
-Chaser helps with all three parts:
+The tasks people put off are usually small: calling the bank, booking a doctor's visit, renewing a document, replying to someone. They wait because starting is hard, not because the work is.
 
-- **Starting:** it turns a vague task into a first step that is meant to take under two minutes.
-- **Doing:** it drafts the message or plans the call, and keeps you company with a timer.
-- **Finishing:** it asks how the step went, then gives you the next one.
+A to-do list only stores such a task. A reminder repeats its name. Neither helps with the uncomfortable part: knowing the first move, finding the words, or making the call. Most tools also expect you to type, in English.
 
-It is for anyone who puts things off, and above all for people who would rather speak than type, in an Indian language.
+Chaser is for anyone who puts things off, and above all for people who would rather speak, in an Indian language.
+
+## What Chaser does
+
+### Get it out of your head
+- **Say it, type it or photograph it.** Speak about everything on your mind and Chaser finds the separate tasks. A photo or PDF of a bill, notice or letter becomes a task with a summary, a deadline and a draft reply.
+- **Small steps.** Each task becomes a few plain steps, and the first is meant to take under two minutes. You check everything before it is saved.
+
+### Start
+- **One step at a time.** Today shows the next step, not the whole list.
+- **Pick one for me.** Chaser chooses a task and says why.
+- **Excuse buster.** Say why you don't feel like it. You get one light-hearted line and a two-minute version of the step.
+- **Stay with me.** A 5, 10 or 25 minute timer keeps you company on one step.
+
+### Do the hard part
+- **Do part for me.** Chaser drafts the message, plans the phone call or lists what to gather. It can put the draft in another language.
+- **Rehearse the call.** Practise with Chaser playing the bank, landlord, clinic, repair service, customer care or office. Nobody is really called.
+- **Send it.** Chaser opens your own WhatsApp, email or phone app with everything filled in. You press send.
+
+### Keep going
+- **Voice check-in.** Chaser asks how the step went and understands "done", "later" and "I'm stuck".
+- **Chaser calls you.** Chaser rings on your screen, now or at a time you choose, for a real two-way talk of up to two minutes. Chaser must be open.
+- **Nudges when Chaser is closed.** Turn them on and your device reminds you the evening before a due date and on the morning itself, never between 9 pm and 8 am.
+- **Calendar and Ask a friend.** Put the date in your own calendar, or ask someone you trust to check on you.
+
+### Enjoy finishing
+- **Your journey.** Every finished task drives an auto-rickshaw to the next of twelve Indian cities. There are no streaks to lose.
+- **Weekly recap.** Hear how your week went and make a picture card to share.
+- **Choose your chaser.** A calm friend, a strict amma or a joking auto driver.
 
 ## How to use it
 
-1. Open [Chaser](https://chaser-henna.vercel.app/) in your browser and choose your language.
-2. Select **Say your tasks**, allow the microphone and say what you’ve been putting off. You can type it instead.
-3. Look over the tasks Chaser found, change anything that is wrong, and add the ones you want.
-4. Open **Today** and do the one step it shows.
-5. Select **Check in** and tell Chaser how it went. If you don’t feel like starting, select **But…** and say why.
-6. Finish the task to reach the next city on your journey map, under **Finished**.
+1. Open [Chaser](https://chaser-henna.vercel.app/) and choose your language.
+2. Select **Add a task**, then say it, type it or take a photo of the paper.
+3. Look over the steps, change anything that is wrong, and add the task.
+4. Open **Today** and do the one step it shows. If it is hard to start, use the help below it.
+5. Select **Say how it's going** and tell Chaser what happened.
+6. Finish the task and open **Journey** to see the auto reach its next city.
 
-## What works today
+## Where Sarvam AI is used
 
-| Feature | What it does |
-|---|---|
-| Say your tasks | Turns what you say or type into tasks with small steps. Nothing is saved until you add it. |
-| Quick starts | Everyday tasks to tap when you don’t know where to begin |
-| Add paperwork | Turns a photo or PDF of a bill, notice or letter into a task with a summary, a deadline, steps and a draft reply |
-| Pick one for me | Chooses one of your tasks and says why. “Not this one” gives you another. |
-| Do part for me | Drafts a message, plans a phone call or lists what to gather. You send it yourself. |
-| Stay with me | Keeps one step on screen with a 5, 10 or 25 minute timer, then asks how it went |
-| Voice check-in | Speaks to you and understands “done”, “later” and “I’m stuck”, by voice, text or button |
-| Small wins | Shows the steps you finished today and over the last seven days |
-| Choose your chaser | A calm friend, a strict amma or a joking auto driver, each with their own Sarvam voice, way of talking and drawing |
-| Excuse buster | Tap “But…”, say what is stopping you, and get one funny line and a two-minute version of the step. Someone in distress gets kind words and a helpline instead of a joke |
-| Your journey | Each finished task drives the auto to the next of twelve cities, from Kochi to Darjeeling, and you keep the stamp. There are no streaks to lose |
-| Weekly recap | Your chaser tells you how your week went in under 20 seconds and makes a picture card to share. Task names stay off it unless you turn them on |
-| Ten languages | English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati and Punjabi, for the whole app and the voice |
+| Sarvam product | What it does in Chaser | Main file |
+|---|---|---|
+| Saaras v4 | Turns spoken tasks, answers and practice calls into text | [`lib/sarvam.js`](lib/sarvam.js) |
+| Bulbul v3 | Speaks the check-ins, excuses, practice calls and weekly recap | [`lib/sarvam.js`](lib/sarvam.js) |
+| Sarvam 105B | Finds tasks, plans steps, writes drafts and replies, and plays the other person in a practice call | [`api/capture.js`](api/capture.js), [`api/help.js`](api/help.js), [`api/rehearse.js`](api/rehearse.js) |
+| Sarvam Prism | Decides what an answer means, and tells an everyday excuse from distress | [`api/checkin.js`](api/checkin.js), [`api/excuse.js`](api/excuse.js) |
+| Document AI | Reads the text in a photo or PDF | [`api/explain.js`](api/explain.js) |
+| Voice Agents | Holds the live talk when Chaser calls you | [`api/ring.js`](api/ring.js) |
+| Sarvam Translate | Puts a draft into another language | [`api/draft.js`](api/draft.js) |
+| Dictate | Turns loose speech into a tidy draft | [`api/draft.js`](api/draft.js) |
 
-## Design
+If Sarvam 105B gives nothing usable, a backup model on Sarvam's Token Factory is tried before Chaser reports a problem.
 
-- **One step at a time.** Today shows a single step, not a long list.
-- **An auto-rickshaw chases your runaway tasks.** Tasks are notes running down a road, steps are kilometre stones, and finishing a step drives the auto to the next one. If your device asks for less movement, it stays still.
-- **Voice first, never voice only.** Everything you can say, you can also type or tap.
-- **No guilt.** There are no streaks to lose. Even strict amma only teases, and “later” is a fine answer. If you sound upset, the jokes stop.
-- **You stay in control.** Chaser suggests and you decide what to save, change, send or delete.
+## Design and architecture
 
-## Architecture
+Chaser is plain HTML, CSS and JavaScript, with no framework and no packages. The page keeps the tasks. Small functions on Vercel hold the secret keys, check the limits and talk to Sarvam.
 
 ```mermaid
 flowchart LR
-  subgraph browser["Your browser"]
-    page["<b>Chaser page</b><br/>keeps your<br/>saved tasks"]
-  end
-
-  subgraph vercel["Chaser on Vercel"]
-    capture["<b>capture</b><br/>finds tasks in what you say,<br/>works out the dates"]
-    checkin["<b>checkin</b><br/>one turn of a check-in,<br/>picks the step"]
-    explain["<b>explain</b><br/>makes paperwork a task,<br/>checks the deadline"]
-    help["<b>help</b><br/>does part of a step,<br/>blanks unknown details"]
-    draft["<b>draft</b><br/>translates or dictates<br/>that draft"]
-    excuse["<b>excuse</b><br/>answers a “But…”,<br/>watches for distress"]
-    recap["<b>recap</b><br/>tells you<br/>about your week"]
-  end
-
-  subgraph sarvam["Sarvam AI"]
-    saaras["<b>Saaras</b><br/>speech to text"]
-    bulbul["<b>Bulbul</b><br/>text to speech"]
-    prism["<b>Prism</b><br/>decides what<br/>an answer means"]
-    llm["<b>Sarvam 105B</b><br/>understands and writes"]
-    words["<b>Translate, Dictate</b><br/>change a draft"]
-    doc["<b>Document AI</b><br/>reads photos and PDFs"]
-  end
-
-  page --> capture & checkin & explain & help & draft & excuse & recap
-  capture --> saaras & llm
-  checkin --> saaras & prism & llm & bulbul
-  explain --> llm & doc
-  help --> llm
-  draft --> words
-  excuse --> saaras & prism & llm & bulbul
-  recap --> llm & bulbul
+  you["You<br/>voice, text or photo"] --> page["Chaser page<br/>saves your tasks<br/>in your browser"]
+  page --> api["Functions on Vercel<br/>check limits and rules"]
+  api --> sarvam["Sarvam AI<br/>listens, reads, thinks<br/>and speaks"]
+  api --> clock["Upstash QStash<br/>keeps nudge times"]
+  clock --> api
+  api --> push["Your browser's<br/>push service"]
+  push --> you
 ```
 
-Every function also stops at a daily limit.
+The ideas behind it:
 
-### What each Sarvam model does
-
-| Model | Its job in Chaser |
-|---|---|
-| Saaras v4 | Turns spoken tasks and answers into text |
-| Sarvam Prism | Decides what your answer in a check-in means, and how likely it is to be right. For a “But…”, it tells an everyday excuse from a real reason or from distress |
-| Sarvam 105B | Finds the tasks, plans the steps, writes the replies, answers excuses, sums up your week and drafts messages |
-| Bulbul v3 | Speaks the check-in, the answer to an excuse and your week, in the voice of the chaser you chose |
-| Document AI | Reads the text in a photo or PDF |
-| Sarvam Translate | Puts a draft into another language. It also helped translate the app’s own words before release |
-| Dictate | Turns loose speech into a tidy draft, without the “um”s |
-| Gemma 4, on Sarvam’s Token Factory | Steps in if Sarvam 105B is down or keeps giving nothing usable |
-
-### One check-in, from start to finish
-
-1. You select **Check in**. The page sends that task to `checkin`.
-2. Chaser’s code picks the first unfinished step. Sarvam 105B writes one or two short sentences about it, and Bulbul speaks them.
-3. You answer aloud. Saaras turns your answer into text.
-4. If Chaser only heard its own question repeated, the step stays open. Otherwise Prism decides what you meant: step done, whole task done, later, stuck or something else.
-5. A step is ticked only if Prism is at least 85% sure it is finished. If you say that everything is finished, Chaser ticks that step and asks whether the whole task is done. Only a clear yes finishes it. Below that, Chaser asks again. It also asks again if it is less than 60% sure you mean “later”. Sarvam 105B then writes the reply. “Later” is never earlier than tomorrow.
-6. The page ticks the step, sets the new day or offers a smaller step, and Bulbul speaks the reply.
-
-If the voice fails, the words are still on screen and the check-in carries on.
-
-### The choices behind it
-
-- **The model understands and the code decides.** For spoken tasks, the model only names the day you said, such as “next Friday”. The code works out the date, and drops it if you never said those words.
-- **Unknown details become blanks.** In a draft, any number of three or more digits, email address or link that isn’t in your task becomes a blank for you to fill.
-- **Time never ticks a step.** A step is finished only when you say so, tick it or send its email.
-- **Incomplete answers get a second and third chance.** If the model’s reply is cut off or the wrong shape, Chaser asks once more, then asks a backup model, then tells you.
-- **Distress comes before jokes.** If Prism sees even a 15% chance that someone is in distress, Chaser shows fixed, kind words and the Tele-MANAS helpline, 14416.
-- **The recap uses real numbers.** Any figure in the spoken recap must match your week, or the text is not used.
-- **Translation keeps the facts.** Blanks, links and email addresses are held back and put in again afterwards. If a number of two or more digits changes, the translation is not used.
-- **No framework and no packages.** Chaser is plain HTML, CSS and JavaScript, so it stays small and easy to read.
-
-### Where things are
+- **The model understands, the code decides.** The model picks out the day you named, such as "next Friday". The code works out the date.
+- **Nothing is ticked on a guess.** In a check-in, a step is ticked only when Prism is at least 85% sure you said it is done. After a call, Chaser asks you first.
+- **Unknown details become blanks.** If a phone number, amount, email address or link in a draft isn't in your task, Chaser leaves a gap for you to fill.
+- **Care comes before jokes.** If someone sounds distressed, the jokes stop and Chaser shows kind words with the Tele-MANAS helpline, 14416.
+- **Voice first, never voice only.** Everything you can say, you can also type or tap.
+- **Movement is optional.** One switch turns the animations off, and Chaser follows your device's reduced-motion setting.
 
 | Folder | What is in it |
 |---|---|
-| `public/` | The page, its styles and the app’s words in ten languages |
-| `api/` | The functions the page calls |
-| `lib/` | Shared code for Sarvam, dates and daily limits |
-| `scripts/` | The scripts used before release, for translations and the chasers’ recorded lines |
+| [`public/`](public) | The page, its styles, the nudge worker and the words in ten languages |
+| [`api/`](api) | One function for each thing the page asks for |
+| [`lib/`](lib) | Shared code for Sarvam, dates, nudges and daily limits |
 
-## Privacy
+## Privacy and limits
 
-Your tasks are saved only in your browser. The words, recordings and documents you give Chaser, and the task you are working on, go to Sarvam AI to be processed. For the weekly recap, only counts, the language, the chaser and a city name are sent, never the names of tasks.
+- Your tasks are saved only in your browser. They do not appear on your other devices, and clearing the browser's data removes them.
+- What you say, your documents and the task you are working on are sent to Sarvam AI to be processed. Sarvam may keep a record of calls.
+- For nudges, Upstash holds your browser's push address and the times. Task names are not sent, and you can hide them on your screen.
+- The weekly recap uses counts, not task names.
+- Chaser never sends a message or rings a phone number by itself.
+- Live calls are limited to three a day for each person, and other features have daily limits too.
+- Chaser can make mistakes. Check dates, amounts and drafts before you use them.
 
-## What we are building now
+## What has been tested
 
-- Testing on real phones, with real voices and accents.
-- Asking native speakers to check the translations, because none has checked them yet.
-- Sending an email reply with Gmail after you confirm it. This is built, but turned off on the public link, where you can copy the reply instead.
+- **Tested:** automatic tests of the rules in the code, and the main screens in a desktop browser at phone and laptop sizes. The Sarvam features were also tried with the real services, using computer-made voices. A real nudge arrived on time in a desktop browser with Chaser closed.
+- **Not tested yet:** a wide range of real phones, real voices and accents, and nudges arriving on phones.
+- **Translations:** no native speaker has checked them yet.
 
-## What we want to add next
+## What comes next
 
-These are plans. None of them works yet.
-
-- Reminders when Chaser is closed
+- Checks by native speakers, and trials with real voices and accents
 - The same tasks on more than one device
 - Repeating tasks, such as a monthly bill
-- A friend or family member who helps you follow through
 - Check-ins through a messaging app
