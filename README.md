@@ -6,13 +6,22 @@
 [![Built with Sarvam AI](https://img.shields.io/badge/built_with-Sarvam_AI-2b1457)](https://www.sarvam.ai/)
 ![Node.js 22.9 or later](https://img.shields.io/badge/Node.js-22.9+-17a673)
 
-**[Watch the demo](https://drive.google.com/file/d/1GOtP2gkhWnRsFIbsrrpPk0CGS5oH3wxO/view?usp=sharing)** (2 minutes)
+**[Watch the demo](https://drive.google.com/file/d/1GOtP2gkhWnRsFIbsrrpPk0CGS5oH3wxO/view?usp=sharing)** (2 minutes) or [download it](docs/chaser-demo.mp4)
 
 ![A short tour of Chaser: adding a task, today's step, ticking it off and finishing](docs/chaser.gif)
 
 Chaser is a web app for phones and laptops, in ten languages. It was built for the **Stop Procrastinating** track of the Year-End Hackathon.
 
 **[Why Chaser](#why-chaser)** · **[What it does](#what-it-does)** · **[Try it](#try-it)** · **[Set it up yourself](#set-it-up-yourself)** · **[Sarvam AI](#where-sarvam-ai-is-used)** · **[How it is built](#how-it-is-built)** · **[Privacy](#privacy-and-limits)** · **[Testing](#what-has-been-tested)** · **[What comes next](#what-comes-next)**
+
+## Pictures
+
+<p>
+  <img src="docs/chaser-post.png" height="280" alt="Poster: That thing you keep putting off? Chased until it's done. An auto-rickshaw chases a note that says Call the bank.">
+  <img src="docs/chaser-post-2.png" height="280" alt="Poster: Stop putting it off. Say it, get small steps, hear it check in. Beside it, a drawing of a phone.">
+</p>
+
+These are posters. The phone in the second one is a drawing, so the real app looks a little different.
 
 ## Why Chaser
 
