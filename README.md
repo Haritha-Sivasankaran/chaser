@@ -6,6 +6,8 @@
 [![Built with Sarvam AI](https://img.shields.io/badge/built_with-Sarvam_AI-2b1457)](https://www.sarvam.ai/)
 ![Node.js 22.9 or later](https://img.shields.io/badge/Node.js-22.9+-17a673)
 
+**[Watch the demo](https://drive.google.com/file/d/1GOtP2gkhWnRsFIbsrrpPk0CGS5oH3wxO/view?usp=sharing)** (2 minutes)
+
 ![A short tour of Chaser: adding a task, today's step, ticking it off and finishing](docs/chaser.gif)
 
 Chaser is a web app for phones and laptops, in ten languages. It was built for the **Stop Procrastinating** track of the Year-End Hackathon.
