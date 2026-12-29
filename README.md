@@ -8,7 +8,9 @@
 
 **[Watch the demo](https://drive.google.com/file/d/1GOtP2gkhWnRsFIbsrrpPk0CGS5oH3wxO/view?usp=sharing)** (2 minutes) or [download it](docs/chaser-demo.mp4). No sound? [Read the transcript](docs/demo-transcript.md).
 
-![A short tour of Chaser: adding a task, today's step, ticking it off and finishing](docs/chaser.gif)
+[![Play the demo video: Chaser finds a task from what you say](https://chaser-henna.vercel.app/readme/demo-poster.jpg)](https://drive.google.com/file/d/1GOtP2gkhWnRsFIbsrrpPk0CGS5oH3wxO/view?usp=sharing)
+
+![A short tour of Chaser: adding a task, today's step, ticking it off and finishing](https://chaser-henna.vercel.app/readme/chaser.gif)
 
 Chaser is a web app for phones and laptops, in ten languages. It was built for the **Stop Procrastinating** track of the Year-End Hackathon.
 
@@ -17,8 +19,8 @@ Chaser is a web app for phones and laptops, in ten languages. It was built for t
 ## Pictures
 
 <p>
-  <img src="docs/chaser-post.png" height="280" alt="Poster: That thing you keep putting off? Chased until it's done. An auto-rickshaw chases a note that says Call the bank.">
-  <img src="docs/chaser-post-2.png" height="280" alt="Poster: Stop putting it off. Say it, get small steps, hear it check in. Beside it, a drawing of a phone.">
+  <img src="https://chaser-henna.vercel.app/readme/chaser-post.png" height="280" alt="Poster: That thing you keep putting off? Chased until it's done. An auto-rickshaw chases a note that says Call the bank.">
+  <img src="https://chaser-henna.vercel.app/readme/chaser-post-2.png" height="280" alt="Poster: Stop putting it off. Say it, get small steps, hear it check in. Beside it, a drawing of a phone.">
 </p>
 
 These are posters. The phone in the second one is a drawing, so the real app looks a little different.
